@@ -1,0 +1,92 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "refundTiles",
+      "vulnerability": "calls-loop (Low impact, Medium confidence)",
+      "category": "dos",
+      "severity": "low",
+      "lines": [
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135,
+        136,
+        137,
+        138
+      ],
+      "code": "    function refundTiles() private {\n        Tile memory currTile;\n        for (uint i = 0; i < SIDE_LENGTH; i++) {\n            for (uint j = 0; j < SIDE_LENGTH; j++) {\n                currTile = tiles[i][j];\n                if (currTile.gameClaimed == currentGameNumber) {\n                    if (currTile.claimedBy.send(currentGameCost)) {\n                        tiles[i][j] = Tile(0, 0x0);\n                    }\n                }\n            }\n        }\n    }",
+      "reason": "Tiles.refundTiles() (2018-17987.sol#126-138) has external calls inside a loop: currTile.claimedBy.send(currentGameCost) (2018-17987.sol#132) Calls stack containing the loop: Tiles.cancelContract()",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:calls-loop"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "refundWinnings",
+      "vulnerability": "calls-loop (Low impact, Medium confidence)",
+      "category": "dos",
+      "severity": "low",
+      "lines": [
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152
+      ],
+      "code": "    function refundWinnings() private {\n        address currAddress;\n        uint currAmount;\n        for (uint i = STARTING_GAME_NUMBER; i < currentGameNumber; i++) {\n            currAddress = gameToWinner[i];\n            currAmount = pendingWithdrawals[currAddress];\n            if (currAmount != 0) {\n                if (currAddress.send(currAmount)) {\n                    pendingWithdrawals[currAddress] = 0;\n                }\n            }\n        }\n    }",
+      "reason": "Tiles.refundWinnings() (2018-17987.sol#140-152) has external calls inside a loop: currAddress.send(currAmount) (2018-17987.sol#147) Calls stack containing the loop: Tiles.cancelContract()",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:calls-loop"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "updateGameCost",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        165,
+        166,
+        167,
+        168,
+        169,
+        170
+      ],
+      "code": "    function updateGameCost(uint newGameCost) onlyOwner returns (bool) {\n        if (newGameCost > 0) {\n            nextGameCost = newGameCost;\n            willChangeCost = true;\n        }\n    }",
+      "reason": "Tiles.updateGameCost(uint256) (2018-17987.sol#165-170) should emit an event for: - nextGameCost = newGameCost (2018-17987.sol#167)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    }
+  ],
+  "duration_s": 1.7832820415496826
+}

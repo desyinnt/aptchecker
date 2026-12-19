@@ -1,0 +1,101 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "guess",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "code": "    function guess(uint8 n) public payable {\n        require(msg.value == 1 ether);\n\n        if (n == answer) {\n            msg.sender.transfer(2 ether);\n        }\n    }",
+      "reason": "GuessTheRandomNumberChallenge.guess(uint8) (SWC-120.sol#15-21) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(2000000000000000000) (SWC-120.sol#19)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "isComplete",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        11,
+        12,
+        13
+      ],
+      "code": "    function isComplete() public view returns (bool) {\n        return address(this).balance == 0;\n    }",
+      "reason": "GuessTheRandomNumberChallenge.isComplete() (SWC-120.sol#11-13) uses a dangerous strict equality: - address(this).balance == 0 (SWC-120.sol#12)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "guess",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "code": "    function guess(uint8 n) public payable {\n        require(msg.value == 1 ether);\n\n        if (n == answer) {\n            msg.sender.transfer(2 ether);\n        }\n    }",
+      "reason": "GuessTheRandomNumberChallenge.guess(uint8) (SWC-120.sol#15-21) uses a dangerous strict equality: - n == answer (SWC-120.sol#18)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "guess",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21
+      ],
+      "code": "    function guess(uint8 n) public payable {\n        require(msg.value == 1 ether);\n\n        if (n == answer) {\n            msg.sender.transfer(2 ether);\n        }\n    }",
+      "reason": "GuessTheRandomNumberChallenge.guess(uint8) (SWC-120.sol#15-21) uses timestamp for comparisons Dangerous comparisons: - n == answer (SWC-120.sol#18)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    }
+  ],
+  "duration_s": 1.268259048461914
+}

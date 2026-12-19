@@ -1,0 +1,73 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "SPXToken",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        217
+      ],
+      "code": "  function SPXToken(address _ico, address _migrationMaster) public {\n    require(_ico != 0);\n    ico = _ico;\n    migrationMaster = _migrationMaster;\n  }",
+      "reason": "SPXToken.SPXToken(address,address)._migrationMaster (2018-11335.sol#214) lacks a zero-check on : - migrationMaster = _migrationMaster (2018-11335.sol#217)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "migrate",
+      "vulnerability": "reentrancy-events (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        256,
+        257,
+        258,
+        259,
+        260,
+        261,
+        262,
+        263,
+        264,
+        265,
+        266
+      ],
+      "code": "  function migrate(uint value) external {\n    require(migrationAgent != 0);\n    require(value > 0);\n    require(value <= balances[msg.sender]);\n\n    balances[msg.sender] -= value;\n    totalSupply -= value;\n    totalMigrated += value;\n    MigrationAgent(migrationAgent).migrateFrom(msg.sender, value);\n    Migrate(msg.sender, migrationAgent, value);\n  }",
+      "reason": "Reentrancy in SPXToken.migrate(uint256) (2018-11335.sol#256-266): External calls: - MigrationAgent(migrationAgent).migrateFrom(msg.sender,value) (2018-11335.sol#264) Event emitted after the call(s): - Migrate(msg.sender,migrationAgent,value) (2018-11335.sol#265)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-events"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setMigrationAgent",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        272
+      ],
+      "code": "  function setMigrationAgent(address _agent) external {\n    require(migrationAgent == 0);\n    require(msg.sender == migrationMaster);\n    migrationAgent = _agent;\n  }",
+      "reason": "SPXToken.setMigrationAgent(address)._agent (2018-11335.sol#269) lacks a zero-check on : - migrationAgent = _agent (2018-11335.sol#272)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.8758671283721924
+}

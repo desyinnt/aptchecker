@@ -1,0 +1,136 @@
+"""Orchestration: static analysis -> auditor agents -> critic agent -> ranker -> report."""
+
+from __future__ import annotations
+
+import logging
+import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+
+from .agents.auditor import run_auditor
+from .agents.critic import run_critic
+from .agents.ranker import RankerConfig, rank
+from .llm import GenerationConfig, LLMProvider, get_provider
+from .models import AuditReport, Finding, TokenUsage
+from .prompts import LENSES
+from .tools.static import tool_available
+from .tools.workspace import ContractWorkspace
+
+log = logging.getLogger("aptchecker")
+
+_STATIC_EXECUTABLE = {"slither": "slither", "mythril": "myth"}
+
+
+@dataclass
+class AuditConfig:
+    provider: str = "anthropic"
+    model: str | None = None
+    base_url: str | None = None
+    lenses: tuple[str, ...] = ("generalist", "economic", "low_level")
+    num_auditors: int = 2
+    top_k: int = 5
+    static_tools: tuple[str, ...] = ("slither",)
+    static_mode: str = "agent"  # agent: tools the auditors may call | prompt: results pasted in | off
+    static_candidates: bool = True  # also pass raw static findings to the critic (as APTChecker v1 did)
+    use_critic: bool = True
+    critic_batch_size: int = 20
+    max_turns: int = 16
+    max_tokens: int = 32000
+    effort: str | None = "high"
+    auditor_temperature: float = 0.7  # only used by providers that accept sampling parameters
+    critic_temperature: float = 0.0
+    ranker: RankerConfig = field(default_factory=RankerConfig)
+    static_options: dict = field(default_factory=dict)
+
+    def to_dict(self) -> dict:
+        data = asdict(self)
+        data["lenses"] = list(self.lenses)
+        data["static_tools"] = list(self.static_tools)
+        return data
+
+
+def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
+    if cfg.static_mode == "off" and not cfg.static_candidates:
+        return []
+    tools = []
+    for tool in cfg.static_tools:
+        if tool not in _STATIC_EXECUTABLE:
+            errors.append(f"unknown static tool {tool!r}")
+        elif tool_available(_STATIC_EXECUTABLE[tool]):
+            tools.append(tool)
+        else:
+            errors.append(f"{tool} is not installed; continuing without it")
+    return tools
+
+
+def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: LLMProvider | None = None) -> AuditReport:
+    cfg = cfg or AuditConfig()
+    started = time.time()
+    provider = provider or get_provider(cfg.provider, cfg.model, base_url=cfg.base_url)
+    ws = ContractWorkspace.load(path, cfg.static_options)
+    errors: list[str] = []
+    static_tools = _available_static(cfg, errors)
+    agent_static = static_tools if cfg.static_mode in ("agent", "prompt") else []
+
+    lenses = [LENSES[cfg.lenses[i % len(cfg.lenses)]] for i in range(max(1, cfg.num_auditors))]
+    auditor_gen = GenerationConfig(max_tokens=cfg.max_tokens, temperature=cfg.auditor_temperature, effort=cfg.effort)
+    critic_gen = GenerationConfig(max_tokens=cfg.max_tokens, temperature=cfg.critic_temperature, effort=cfg.effort)
+
+    # Analyzer output that is needed anyway (for the critic, or pasted into the prompt) starts right
+    # away; the workspace caches each run, so an auditor that calls run_slither while it is still
+    # running simply waits for it. Otherwise the analyzers only run if an agent asks for them.
+    prestart = static_tools if (cfg.static_candidates or cfg.static_mode == "prompt") else []
+    with ThreadPoolExecutor(max_workers=len(lenses) + len(prestart)) as pool:
+        static_futures = [pool.submit(ws.static, t) for t in prestart]
+        auditor_futures = [pool.submit(run_auditor, provider, ws, lens, top_k=cfg.top_k,
+                                       static_tools=agent_static, static_mode=cfg.static_mode,
+                                       gen=auditor_gen, max_turns=cfg.max_turns) for lens in lenses]
+        audits = [f.result() for f in auditor_futures]
+        for f in static_futures:
+            f.result()
+
+    candidates: list[Finding] = []
+    traces = []
+    for findings, trace in audits:
+        traces.append(trace)
+        if trace.error:
+            errors.append(f"{trace.agent}: {trace.error}")
+        candidates.extend(findings)
+    static_runs = ws.static_runs()
+    for run in static_runs:
+        if not run.ok:
+            errors.append(f"{run.tool}: {run.error}")
+        elif cfg.static_candidates:
+            candidates.extend(run.findings)
+    for i, f in enumerate(candidates, 1):
+        f.id = f"F{i}"
+
+    reviews = []
+    if cfg.use_critic and candidates:
+        batches = [candidates[i:i + cfg.critic_batch_size] for i in range(0, len(candidates), cfg.critic_batch_size)]
+        with ThreadPoolExecutor(max_workers=len(batches)) as pool:
+            futures = [pool.submit(run_critic, provider, ws, batch, gen=critic_gen, max_turns=cfg.max_turns,
+                                   name=f"critic:{n}" if len(batches) > 1 else "critic")
+                       for n, batch in enumerate(batches, 1)]
+            for fut in futures:
+                batch_reviews, trace = fut.result()
+                reviews.extend(batch_reviews)
+                traces.append(trace)
+                if trace.error:
+                    errors.append(f"{trace.agent}: {trace.error}")
+
+    if cfg.use_critic and candidates:
+        reviewed = {r.finding_id for r in reviews}
+        missing = [f.id for f in candidates if f.id not in reviewed]
+        if missing:
+            errors.append(f"critic did not review {len(missing)} candidate(s): {', '.join(missing[:20])}; "
+                          "they are ranked by claimed severity")
+
+    ranked = rank(candidates, reviews, cfg.ranker)
+    usage = TokenUsage()
+    for t in traces:
+        usage.add(t.usage)
+    return AuditReport(contract=str(ws.path), provider=provider.name, model=provider.model, config=cfg.to_dict(),
+                       static_runs=static_runs, candidates=candidates, reviews=reviews, ranked=ranked,
+                       traces=traces, usage=usage, duration_s=round(time.time() - started, 2), errors=errors)

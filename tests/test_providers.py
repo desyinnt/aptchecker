@@ -1,0 +1,112 @@
+"""Request/response handling of the real providers, against fake SDK clients (no network)."""
+
+from types import SimpleNamespace as NS
+
+from aptchecker.llm.anthropic_provider import FALLBACK_BETA, AnthropicSession
+from aptchecker.llm.base import GenerationConfig, ToolResult, ToolSpec
+from aptchecker.llm.openai_provider import OpenAISession
+
+TOOLS = [ToolSpec("get_function", "d", {"type": "object", "properties": {}})]
+
+
+class _Stream:
+    def __init__(self, message):
+        self._message = message
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        return self._message
+
+
+class FakeAnthropic:
+    def __init__(self, messages):
+        self.calls = []
+        self._messages = iter(messages)
+        fake = NS(stream=self._stream)
+        self.messages = fake
+        self.beta = NS(messages=fake)
+
+    def _stream(self, **kwargs):
+        self.calls.append(kwargs)
+        return _Stream(next(self._messages))
+
+
+def _usage():
+    return NS(input_tokens=10, output_tokens=5, cache_read_input_tokens=3, cache_creation_input_tokens=0)
+
+
+def test_anthropic_session_shapes_requests():
+    thinking = NS(type="thinking", thinking="", signature="sig")
+    tool_use = NS(type="tool_use", id="tu_1", name="get_function", input={"name": "withdraw", "contract": ""})
+    first = NS(content=[thinking, NS(type="text", text="Looking."), tool_use], stop_reason="tool_use", usage=_usage())
+    second = NS(content=[], stop_reason="refusal", stop_details=NS(category="cyber"), usage=_usage())
+    client = FakeAnthropic([first, second])
+    session = AnthropicSession(client, "claude-opus-5-5", "system prompt", TOOLS, GenerationConfig(temperature=0.7),
+                               use_fallbacks=True)
+    session.add_user("audit this")
+    turn = session.send()
+    assert turn.stop_reason == "tool_use" and turn.text == "Looking."
+    assert turn.tool_calls[0].arguments == {"name": "withdraw", "contract": ""}
+    req = client.calls[0]
+    assert "temperature" not in req  # current Claude models take no sampling parameters
+    assert req["output_config"] == {"effort": "high"}
+    assert req["betas"] == [FALLBACK_BETA] and req["fallbacks"] == "default"
+    assert req["cache_control"] == {"type": "ephemeral"}
+    # the assistant turn (thinking block included) is appended unchanged
+    assert session.messages[-1]["content"][0] is thinking
+    session.add_tool_results([ToolResult("tu_1", "source...")], note="one turn left")
+    blocks = session.messages[-1]["content"]
+    assert blocks[0]["type"] == "tool_result" and blocks[0]["tool_use_id"] == "tu_1"
+    assert blocks[1] == {"type": "text", "text": "one turn left"}
+    refused = session.send()
+    assert refused.stop_reason == "refusal" and refused.refusal_category == "cyber"
+    assert session.usage.requests == 2 and session.usage.cache_read_input_tokens == 6
+
+
+class FakeOpenAI:
+    def __init__(self, responses):
+        self.calls = []
+        self._responses = iter(responses)
+        self.chat = NS(completions=NS(create=self._create))
+
+    def _create(self, **kwargs):
+        self.calls.append(kwargs)
+        return next(self._responses)
+
+
+def _oa_response(content=None, tool_calls=None, finish="stop"):
+    msg = NS(content=content, tool_calls=tool_calls, refusal=None)
+    usage = NS(prompt_tokens=7, completion_tokens=3, prompt_tokens_details=None)
+    return NS(choices=[NS(message=msg, finish_reason=finish)], usage=usage)
+
+
+def test_openai_session_tool_calls_and_bad_json():
+    calls = [NS(id="c1", function=NS(name="get_function", arguments='{"name": "mint", "contract": ""}')),
+             NS(id="c2", function=NS(name="get_function", arguments="{not json"))]
+    client = FakeOpenAI([_oa_response(tool_calls=calls, finish="tool_calls"), _oa_response(content="done")])
+    session = OpenAISession(client, "deepseek-chat", "sys", TOOLS, GenerationConfig(temperature=0.7, max_tokens=99),
+                            official=False)
+    session.add_user("audit")
+    turn = session.send()
+    assert [c.name for c in turn.tool_calls] == ["get_function", "get_function"]
+    assert turn.tool_calls[0].arguments == {"name": "mint", "contract": ""}
+    assert turn.tool_calls[1].parse_error
+    req = client.calls[0]
+    assert req["temperature"] == 0.7 and req["max_tokens"] == 99
+    assert req["tools"][0]["function"]["name"] == "get_function"
+    session.add_tool_results([ToolResult("c1", "ok"), ToolResult("c2", "bad", True)])
+    assert session.messages[-1] == {"role": "tool", "tool_call_id": "c2", "content": "ERROR: bad"}
+    assert session.send().stop_reason == "end_turn"
+
+
+def test_openai_reasoning_models_skip_temperature():
+    client = FakeOpenAI([_oa_response(content="x")])
+    session = OpenAISession(client, "o3-mini", "sys", [], GenerationConfig(temperature=0.7), official=True)
+    session.add_user("hi")
+    session.send()
+    assert "temperature" not in client.calls[0] and "max_completion_tokens" in client.calls[0]

@@ -1,0 +1,182 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transfer",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        41
+      ],
+      "code": "  function transfer(address to, uint value);",
+      "reason": "BAFCToken (2018-19830.sol#187-204) has incorrect ERC20 function interface:ERC20Basic.transfer(address,uint256) (2018-19830.sol#41)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferFrom",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        45
+      ],
+      "code": "  function transferFrom(address from, address to, uint value);",
+      "reason": "BAFCToken (2018-19830.sol#187-204) has incorrect ERC20 function interface:ERC20Basic.transferFrom(address,address,uint256) (2018-19830.sol#45)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "approve",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        46
+      ],
+      "code": "  function approve(address spender, uint value);",
+      "reason": "BAFCToken (2018-19830.sol#187-204) has incorrect ERC20 function interface:ERC20Basic.approve(address,uint256) (2018-19830.sol#46)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120
+      ],
+      "code": "  function transfer(address to, uint value);",
+      "reason": "BAFCToken (2018-19830.sol#187-204) has incorrect ERC20 function interface:BasicToken.transfer(address,uint256) (2018-19830.sol#112-120)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferFrom",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171
+      ],
+      "code": "  function transferFrom(address from, address to, uint value);",
+      "reason": "BAFCToken (2018-19830.sol#187-204) has incorrect ERC20 function interface:StandardToken.transferFrom(address,address,uint256) (2018-19830.sol#161-171)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "approve",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        173,
+        174,
+        175,
+        176,
+        177,
+        178
+      ],
+      "code": "  function approve(address spender, uint value);",
+      "reason": "BAFCToken (2018-19830.sol#187-204) has incorrect ERC20 function interface:StandardToken.approve(address,uint256) (2018-19830.sol#173-178)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "fallback",
+      "vulnerability": "locked-ether (Medium impact, High confidence)",
+      "category": "locked_ether",
+      "severity": "medium",
+      "lines": [
+        200,
+        201,
+        202
+      ],
+      "code": "    function () public payable {\n        revert();\n    }",
+      "reason": "Contract locking ether found: Contract BAFCToken (2018-19830.sol#187-204) has payable functions: - BAFCToken.fallback() (2018-19830.sol#200-202) But does not have a function to withdraw the ether",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:locked-ether"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "assert",
+      "vulnerability": "shadowing-builtin (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "code": "  function assert(bool assertion) internal {\n    if (!assertion) {\n      throw;\n    }\n  }",
+      "reason": "SafeMath.assert(bool) (2018-19830.sol#30-34) (function) shadows built-in symbol\"",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-builtin"
+      ]
+    }
+  ],
+  "duration_s": 1.797252893447876
+}

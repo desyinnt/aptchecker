@@ -1,0 +1,8 @@
+{
+  "tool": "slither",
+  "ok": false,
+  "error": "slither failed",
+  "solc_version": "0.5.17",
+  "findings": [],
+  "duration_s": 1.8722150325775146
+}

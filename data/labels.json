@@ -1,0 +1,688 @@
+{
+  "2018-10299": {
+    "label": "Integer Overflow",
+    "description": "An integer overflow in the batchTransfer function of a smart contract implementation for Beauty Ecosystem Coin (BEC), the Ethereum ERC20 token used in the Beauty Chain economic system, allows attackers to accomplish an unauthorized increase of digital assets by providing two _receivers arguments in conjunction with a large _value argument, as exploited in the wild in April 2018, aka the \"batchOverflow\" issue.",
+    "source": "cve",
+    "reference": "CVE-2018-10299",
+    "functions": [
+      "batchTransfer"
+    ]
+  },
+  "2018-10376": {
+    "label": "Integer Overflow",
+    "description": "An integer overflow in the transferProxy function of a smart contract implementation for SmartMesh (aka SMT), an Ethereum ERC20 token, allows attackers to accomplish an unauthorized increase of digital assets via crafted _fee and _value parameters, as exploited in the wild in April 2018, aka the \"proxyOverflow\" issue.",
+    "source": "cve",
+    "reference": "CVE-2018-10376",
+    "functions": [
+      "transferProxy"
+    ]
+  },
+  "2018-10468": {
+    "label": "Wrong Logic",
+    "description": "The transferFrom function of a smart contract implementation for Useless Ethereum Token (UET), an Ethereum ERC20 token, allows attackers to steal assets (e.g., transfer all victims' balances into their account) because certain computations involving _value are incorrect, as exploited in the wild starting in December 2017, aka the \"transferFlaw\" issue.",
+    "source": "cve",
+    "reference": "CVE-2018-10468",
+    "functions": [
+      "transferFrom"
+    ]
+  },
+  "2018-10666": {
+    "label": "Access Control",
+    "description": "The Owned smart contract implementation for Aurora IDEX Membership (IDXM), an Ethereum ERC20 token, allows attackers to acquire contract ownership because the setOwner function is declared as public. A new owner can subsequently modify variables.",
+    "source": "cve",
+    "reference": "CVE-2018-10666",
+    "functions": [
+      "setOwner"
+    ]
+  },
+  "2018-10705": {
+    "label": "Access Control",
+    "description": "The Owned smart contract implementation for Aurora DAO (AURA), an Ethereum ERC20 token, allows attackers to acquire contract ownership because the setOwner function is declared as public. An attacker can then conduct a lockBalances() denial of service attack.",
+    "source": "cve",
+    "reference": "CVE-2018-10705",
+    "functions": [
+      "setOwner"
+    ]
+  },
+  "2018-11335": {
+    "label": "Integer Overflow",
+    "description": "GVToken Genesis Vision (GVT) is a smart contract running on Ethereum. The mint function has an integer overflow that allows minted tokens to be arbitrarily retrieved by the contract owner.",
+    "source": "cve",
+    "reference": "CVE-2018-11335",
+    "functions": [
+      "mint"
+    ]
+  },
+  "2018-11411": {
+    "label": "Wrong Logic",
+    "description": "The transferFrom function of a smart contract implementation for DimonCoin (FUD), an Ethereum ERC20 token, allows attackers to steal assets (e.g., transfer all victims' balances into their account) because certain computations involving _value are incorrect.",
+    "source": "cve",
+    "reference": "CVE-2018-11411",
+    "functions": [
+      "transferFrom"
+    ]
+  },
+  "2018-13836": {
+    "label": "Integer Overflow",
+    "description": "An integer overflow vulnerability exists in the function multiTransfer of Rocket Coin (XRC), an Ethereum token smart contract. An attacker could use it to set any user's balance.",
+    "source": "cve",
+    "reference": "CVE-2018-13836",
+    "functions": [
+      "multiTransfer"
+    ]
+  },
+  "2018-14087": {
+    "label": "Integer Overflow in Fallback Function",
+    "description": "An issue was discovered in a smart contract implementation for EUC (EUC), an Ethereum token. The contract has an integer overflow. If the owner sets the value of buyPrice to a large number in setPrices() then the \"msg.value * buyPrice\" will cause an integer overflow in the fallback function.",
+    "source": "cve",
+    "reference": "CVE-2018-14087",
+    "functions": [
+      "fallback",
+      "setPrices"
+    ]
+  },
+  "2018-14089": {
+    "label": "Incorrect Comparison in transferFrom",
+    "description": "An issue was discovered in a smart contract implementation for Virgo_ZodiacToken, an Ethereum token. In this contract, 'bool sufficientAllowance = allowance &lt;= _value' will cause an arbitrary transfer in the function transferFrom because '&lt;=' is used instead of '&gt;=' (which was intended). An attacker can transfer from any address to his address, and does not need to meet the 'allowance &gt; value' condition.",
+    "source": "cve",
+    "reference": "CVE-2018-14089",
+    "functions": [
+      "transferFrom"
+    ]
+  },
+  "2018-14576": {
+    "label": "Integer Overflow in mintTokens",
+    "description": "The mintTokens function of a smart contract implementation for SunContract, an Ethereum token, has an integer overflow via the _amount variable.",
+    "source": "cve",
+    "reference": "CVE-2018-14576",
+    "functions": [
+      "mintTokens"
+    ]
+  },
+  "2018-14715": {
+    "label": "Bad Randomness",
+    "description": "The endCoinFlip function and throwSlammer function of the smart contract implementations for Cryptogs, an Ethereum game, generate random numbers with an old block's hash. Therefore, attackers can predict the random number and always win the game.",
+    "source": "cve",
+    "reference": "CVE-2018-14715",
+    "functions": [
+      "endCoinFlip",
+      "throwSlammer"
+    ]
+  },
+  "2018-15552": {
+    "label": "Bad Randomness",
+    "description": "The \"PayWinner\" function of a simplelottery smart contract implementation for The Ethereum Lottery, an Ethereum gambling game, generates a random value with publicly readable variable \"maxTickets\" (which is private, yet predictable and readable by the eth.getStorageAt function). Therefore, it allows attackers to always win and get rewards.",
+    "source": "cve",
+    "reference": "CVE-2018-15552",
+    "functions": [
+      "PayWinner"
+    ]
+  },
+  "2018-17050": {
+    "label": "Integer Overflow",
+    "description": "The mintToken function of a smart contract implementation for PolyAi (AI), an Ethereum token, has an integer overflow that allows the owner of the contract to set the balance of an arbitrary user to any value.",
+    "source": "cve",
+    "reference": "CVE-2018-17050",
+    "functions": [
+      "mintToken"
+    ]
+  },
+  "2018-17071": {
+    "label": "Predictable Randomness",
+    "description": "The fallback function of a simple lottery smart contract implementation for Lucky9io, an Ethereum gambling game, generates a random value with the publicly readable variable entry_number. This variable is private, yet it is readable by eth.getStorageAt function. Also, attackers can purchase a ticket at a low price by directly calling the fallback function with small msg.value, because the developer set the currency unit incorrectly. Therefore, it allows attackers to always win and get rewards.",
+    "source": "cve",
+    "reference": "CVE-2018-17071",
+    "functions": [
+      "fallback"
+    ]
+  },
+  "2018-17111": {
+    "label": "Incorrect Owner Check",
+    "description": "The onlyOwner modifier of a smart contract implementation for Coinlancer (CL), an Ethereum ERC20 token, has a potential access control vulnerability. All contract users can access functions that use this onlyOwner modifier, because the comparison between msg.sender and owner is incorrect.",
+    "source": "cve",
+    "reference": "CVE-2018-17111",
+    "functions": [
+      "onlyOwner"
+    ]
+  },
+  "2018-17877": {
+    "label": "Bad Randomness",
+    "description": "A lottery smart contract implementation for Greedy 599, an Ethereum gambling game, generates a random value that is predictable via an external contract call. The developer used the extcodesize() function to prevent a malicious contract from being called, but the attacker can bypass it by writing the core code in the constructor of their exploit code. Therefore, it allows attackers to always win and get rewards.",
+    "source": "cve",
+    "reference": "CVE-2018-17877",
+    "functions": []
+  },
+  "2018-17882": {
+    "label": "Integer Overflow",
+    "description": "An Integer overflow vulnerability exists in the batchTransfer function of a smart contract implementation for CryptoBotsBattle (CBTB), an Ethereum token. This vulnerability could be used by an attacker to create an arbitrary amount of tokens for any user.",
+    "source": "cve",
+    "reference": "CVE-2018-17882",
+    "functions": [
+      "batchTransfer"
+    ]
+  },
+  "2018-17968": {
+    "label": "Predictable Randomness",
+    "description": "A gambling smart contract implementation for RuletkaIo, an Ethereum gambling game, generates a random value that is predictable by an external contract call. The developer wrote a random() function that uses a block timestamp and block hash from the Ethereum blockchain. This can be predicted by writing the same random function code in an exploit contract to determine the deadSeat value.",
+    "source": "cve",
+    "reference": "CVE-2018-17968",
+    "functions": [
+      "random"
+    ]
+  },
+  "2018-17987": {
+    "label": "Predictable Randomness",
+    "description": "The determineWinner function of a smart contract implementation for HashHeroes Tiles, an Ethereum game, uses a certain blockhash value in an attempt to generate a random number for the case where NUM_TILES equals the number of people who purchased a tile, which allows an attacker to control the awarding of the prize by being the last person to purchase a tile.",
+    "source": "cve",
+    "reference": "CVE-2018-17987",
+    "functions": [
+      "determineWinner"
+    ]
+  },
+  "2018-18425": {
+    "label": "Token Devalue",
+    "description": "The doAirdrop function of a smart contract implementation for Primeo (PEO), an Ethereum token, does not check the numerical relationship between the amount of the air drop and the token's total supply, which lets the owner of the contract issue an arbitrary amount of currency. (Increasing the total supply by using 'doAirdrop' ignores the hard cap written in the contract and devalues the token.)",
+    "source": "cve",
+    "reference": "CVE-2018-18425",
+    "functions": [
+      "doAirdrop"
+    ]
+  },
+  "2018-19830": {
+    "label": "Access Control",
+    "description": "The UBSexToken() function of a smart contract implementation for Business Alliance Financial Circle (BAFC), an tradable Ethereum ERC20 token, allows attackers to change the owner of the contract, because the function is public (by default) and does not check the caller's identity.",
+    "source": "cve",
+    "reference": "CVE-2018-19830",
+    "functions": [
+      "UBSexToken"
+    ]
+  },
+  "2018-19831": {
+    "label": "Ownership Change",
+    "description": "The ToOwner() function of a smart contract implementation for Cryptbond Network (CBN), an tradable Ethereum ERC20 token, allows attackers to change the owner of the contract, because the function does not check the caller's identity.",
+    "source": "cve",
+    "reference": "CVE-2018-19831",
+    "functions": [
+      "ToOwner"
+    ]
+  },
+  "2018-19832": {
+    "label": "Ownership Change",
+    "description": "The NETM() function of a smart contract implementation for NewIntelTechMedia (NETM), an tradable Ethereum ERC20 token, allows attackers to change the owner of the contract, because the function does not check the caller's identity.",
+    "source": "cve",
+    "reference": "CVE-2018-19832",
+    "functions": [
+      "NETM"
+    ]
+  },
+  "2018-19833": {
+    "label": "Ownership Change",
+    "description": "The owned function of a smart contract implementation for DDQ, an tradable Ethereum ERC20 token, allows attackers to change the owner of the contract, because the function does not check the caller's identity.",
+    "source": "cve",
+    "reference": "CVE-2018-19833",
+    "functions": [
+      "owned"
+    ]
+  },
+  "2018-19834": {
+    "label": "Ownership Change",
+    "description": "The quaker function of a smart contract implementation for BOMBBA (BOMB), an tradable Ethereum ERC20 token, allows attackers to change the owner of the contract, because the function does not check the caller's identity.",
+    "source": "cve",
+    "reference": "CVE-2018-19834",
+    "functions": [
+      "quaker"
+    ]
+  },
+  "2019-15078": {
+    "label": "Typo Constructor",
+    "description": "An issue was discovered in a smart contract implementation for AIRDROPX BORN through 2019-05-29, an Ethereum token. The name of the constructor has a typo (wrong case: XBornID versus XBORNID) that allows an attacker to change the owner of the contract and obtain cryptocurrency for free.",
+    "source": "cve",
+    "reference": "CVE-2019-15078",
+    "functions": []
+  },
+  "2019-15079": {
+    "label": "Typo Constructor",
+    "description": "A typo exists in the constructor of a smart contract implementation for EAI through 2019-06-05, an Ethereum token. This vulnerability could be used by an attacker to acquire EAI tokens for free.",
+    "source": "cve",
+    "reference": "CVE-2019-15079",
+    "functions": []
+  },
+  "2019-15080": {
+    "label": "Typo Constructor",
+    "description": "An issue was discovered in a smart contract implementation for MORPH Token through 2019-06-05, an Ethereum token. A typo in the constructor of the Owned contract (which is inherited by MORPH Token) allows attackers to acquire contract ownership. A new owner can subsequently obtain MORPH Tokens for free and can perform a DoS attack.",
+    "source": "cve",
+    "reference": "CVE-2019-15080",
+    "functions": []
+  },
+  "2020-17752": {
+    "label": "Integer Overflow",
+    "description": "Integer overflow vulnerability in payable function of a smart contract implementation for an Ethereum token, as demonstrated by the smart contract implemented at address 0xB49E984A83d7A638E7F2889fc8328952BA951AbE, an implementation for MillionCoin (MON).",
+    "source": "cve",
+    "reference": "CVE-2020-17752",
+    "functions": []
+  },
+  "2020-17753": {
+    "label": "Arbitrary Token Transfer",
+    "description": "An issue was discovered in function addMeByRC in the smart contract implementation for RC, an Ethereum token, allows attackers to transfer an arbitrary amount of tokens to an arbitrary address.",
+    "source": "cve",
+    "reference": "CVE-2020-17753",
+    "functions": [
+      "addMeByRC"
+    ]
+  },
+  "2020-35962": {
+    "label": "Access Control Price Manipulation",
+    "description": "The sellTokenForLRC function in the vault protocol in the smart contract implementation for Loopring (LRC), an Ethereum token, lacks access control for fee swapping and thus allows price manipulation.",
+    "source": "cve",
+    "reference": "CVE-2020-35962",
+    "functions": [
+      "sellTokenForLRC"
+    ]
+  },
+  "2021-3004": {
+    "label": "Wrong Logic",
+    "description": "The _deposit function in the smart contract implementation for Stable Yield Credit (yCREDIT), an Ethereum token, has certain incorrect calculations. An attacker can obtain more yCREDIT tokens than they should.",
+    "source": "cve",
+    "reference": "CVE-2021-3004",
+    "functions": [
+      "_deposit"
+    ]
+  },
+  "2021-33403": {
+    "label": "Integer Overflow",
+    "description": "An integer overflow in the transfer function of a smart contract implementation for Lancer Token, an Ethereum ERC20 token, allows the owner to cause unexpected financial losses between two large accounts during a transaction.",
+    "source": "cve",
+    "reference": "CVE-2021-33403",
+    "functions": [
+      "transfer"
+    ]
+  },
+  "2021-34270": {
+    "label": "Integer Overflow",
+    "description": "An integer overflow in the mintToken function of a smart contract implementation for Doftcoin Token, an Ethereum ERC20 token, allows the owner to cause unexpected financial losses.",
+    "source": "cve",
+    "reference": "CVE-2021-34270",
+    "functions": [
+      "mintToken"
+    ]
+  },
+  "2021-34272": {
+    "label": "RBTC smart contract security flaw",
+    "description": "A security flaw in the 'owned' function of a smart contract implementation for RobotCoin (RBTC), a tradeable Ethereum ERC20 token, allows attackers to hijack victim accounts and arbitrarily increase the digital supply of assets.",
+    "source": "cve",
+    "reference": "CVE-2021-34272",
+    "functions": [
+      "owned"
+    ]
+  },
+  "2021-34273": {
+    "label": "account hijack & asset inflation",
+    "description": "A security flaw in the 'owned' function of a smart contract implementation for BTC2X (B2X), a tradeable Ethereum ERC20 token, allows attackers to hijack victim accounts and arbitrarily increase the digital supply of assets.",
+    "source": "cve",
+    "reference": "CVE-2021-34273",
+    "functions": [
+      "owned"
+    ]
+  },
+  "SWC-100-1": {
+    "label": "Function Default Visibility",
+    "description": "The function declarations in lines 11 and 17 do not set the visibility of the functions. At least for Solidity 0.4.24 (as specified in the pragma statement), this means they will default to being treated as public. This allows anyone to call the _sendWinings() function and take the money.",
+    "source": "swc",
+    "reference": "SWC-100",
+    "functions": []
+  },
+  "SWC-101-1": {
+    "label": "Integer Arithmetic Bugs",
+    "description": "'msg.sender.transfer(numTokens * PRICE_PER_TOKEN)' is possible to cause an integer overflow or underflow.",
+    "source": "swc",
+    "reference": "SWC-101",
+    "functions": []
+  },
+  "SWC-101-2": {
+    "label": "Integer Arithmetic Bugs",
+    "description": "'map[k] -= v' is possible to cause an integer overflow or underflow.",
+    "source": "swc",
+    "reference": "SWC-101",
+    "functions": []
+  },
+  "SWC-101-3": {
+    "label": "Integer Arithmetic Bugs",
+    "description": "'count -= input' is possible to cause an integer overflow or underflow. ",
+    "source": "swc",
+    "reference": "SWC-101",
+    "functions": []
+  },
+  "SWC-104-1": {
+    "label": "Unchecked return value from external call",
+    "description": "Unchecked return value from external call",
+    "source": "swc",
+    "reference": "SWC-104",
+    "functions": []
+  },
+  "SWC-105-1": {
+    "label": "Unprotected Ether Withdrawal",
+    "description": "Unfortunately the developer forgot set the user's balance to 0 when refund() is called.An attacker can pay in a small amount of Ether and call refund() repeatedly to empty the contract.",
+    "source": "swc",
+    "reference": "SWC-105",
+    "functions": [
+      "refund"
+    ]
+  },
+  "SWC-105-2": {
+    "label": "Unprotected Ether Withdrawal",
+    "description": "The constructor is wrongly named, so anyone can become 'creator' and withdraw all funds.",
+    "source": "swc",
+    "reference": "SWC-105",
+    "functions": []
+  },
+  "SWC-105-3": {
+    "label": "Unprotected Ether Withdrawal",
+    "description": "the developer was drunk and used the wrong comparison operator in 'withdraw()'",
+    "source": "swc",
+    "reference": "SWC-105",
+    "functions": [
+      "withdraw"
+    ]
+  },
+  "SWC-106-1": {
+    "label": "Unprotected Selfdestruct",
+    "description": "'selfdestruct(msg.sender)' Any sender can cause the contract to self-destruct.",
+    "source": "swc",
+    "reference": "SWC-106",
+    "functions": []
+  },
+  "SWC-107-1": {
+    "label": "Reentrancy",
+    "description": "hasNoBalance comes before supportsToken.ModifierEntrancy.tokenBalance (SWC-107-1.sol#5) can be used in cross function reentrancies",
+    "source": "swc",
+    "reference": "SWC-107",
+    "functions": []
+  },
+  "SWC-107-2": {
+    "label": "Reentrancy",
+    "description": "State variables written after the call(s): credit[msg.sender] -= amount (SWC-107-2.sol#18).SimpleDAO.credit (SWC-107-2.sol#9) can be used in cross function reentrancies",
+    "source": "swc",
+    "reference": "SWC-107",
+    "functions": []
+  },
+  "SWC-108": {
+    "label": "State Variable Default Visibility",
+    "description": "Labeling the visibility explicitly makes it easier to catch incorrect assumptions about who can access the variable.",
+    "source": "swc",
+    "reference": "SWC-108",
+    "functions": []
+  },
+  "SWC-109": {
+    "label": "Uninitialized Storage Pointer",
+    "description": "Uninitialized local storage variables can point to unexpected storage locations in the contract, which can lead to intentional or unintentional vulnerabilities.",
+    "source": "swc",
+    "reference": "SWC-109",
+    "functions": []
+  },
+  "SWC-110-1": {
+    "label": "Assert Violation",
+    "description": "The Solidity assert() function is meant to assert invariants. Properly functioning code should never reach a failing assert statement. A reachable assertion can mean one of two things:A bug exists in the contract that allows it to enter an invalid state;The assert statement is used incorrectly, e.g. to validate inputs.",
+    "source": "swc",
+    "reference": "SWC-110",
+    "functions": []
+  },
+  "SWC-111": {
+    "label": "Use of Deprecated Solidity Functions",
+    "description": "Several functions and operators in Solidity are deprecated. Using them leads to reduced code quality. With new major versions of the Solidity compiler, deprecated functions and operators may result in side effects and compile errors.",
+    "source": "swc",
+    "reference": "SWC-111",
+    "functions": []
+  },
+  "SWC-112": {
+    "label": "Delegatecall to Untrusted Callee",
+    "description": "There exists a special variant of a message call, named delegatecall which is identical to a message call apart from the fact that the code at the target address is executed in the context of the calling contract and msg.sender and msg.value do not change their values. This allows a smart contract to dynamically load code from a different address at runtime. Storage, current address and balance still refer to the calling contract.Calling into untrusted contracts is very dangerous, as the code at the target address can change any storage values of the caller and has full control over the caller's balance.",
+    "source": "swc",
+    "reference": "SWC-112",
+    "functions": []
+  },
+  "SWC-113": {
+    "label": "DoS with Failed Call",
+    "description": "External calls can fail accidentally or deliberately, which can cause a DoS condition in the contract. To minimize the damage caused by such failures, it is better to isolate each external call into its own transaction that can be initiated by the recipient of the call. This is especially relevant for payments, where it is better to let users withdraw funds rather than push funds to them automatically (this also reduces the chance of problems with the gas limit).",
+    "source": "swc",
+    "reference": "SWC-113",
+    "functions": []
+  },
+  "SWC-115": {
+    "label": "Authorization through tx.origin",
+    "description": "tx.origin is a global variable in Solidity which returns the address of the account that sent the transaction. Using the variable for authorization could make a contract vulnerable if an authorized account calls into a malicious contract. A call could be made to the vulnerable contract that passes the authorization check since tx.origin returns the original sender of the transaction which in this case is the authorized account.",
+    "source": "swc",
+    "reference": "SWC-115",
+    "functions": []
+  },
+  "SWC-117": {
+    "label": "Signature Malleability",
+    "description": "The implementation of a cryptographic signature system in Ethereum contracts often assumes that the signature is unique, but signatures can be altered without the possession of the private key and still be valid. The EVM specification defines several so-called ‘precompiled’ contracts one of them being ecrecover which executes the elliptic curve public key recovery. A malicious user can slightly modify the three values v, r and s to create other valid signatures. A system that performs signature verification on contract level might be susceptible to attacks if the signature is part of the signed message hash. Valid signatures could be created by a malicious user to replay previously signed messages.",
+    "source": "swc",
+    "reference": "SWC-117",
+    "functions": []
+  },
+  "SWC-118": {
+    "label": "Incorrect Constructor Name",
+    "description": "Constructors are special functions that are called only once during the contract creation. They often perform critical, privileged actions such as setting the owner of the contract. Before Solidity version 0.4.22, the only way of defining a constructor was to create a function with the same name as the contract class containing it. A function meant to become a constructor becomes a normal, callable function if its name doesn't exactly match the contract name. This behavior sometimes leads to security issues, in particular when smart contract code is re-used with a different name but the name of the constructor function is not changed accordingly.",
+    "source": "swc",
+    "reference": "SWC-118",
+    "functions": []
+  },
+  "SWC-119": {
+    "label": "Shadowing State Variables",
+    "description": "Solidity allows for ambiguous naming of state variables when inheritance is used. Contract A with a variable x could inherit contract B that also has a state variable x defined. This would result in two separate versions of x, one of them being accessed from contract A and the other one from contract B. In more complex contract systems this condition could go unnoticed and subsequently lead to security issues.",
+    "source": "swc",
+    "reference": "SWC-119",
+    "functions": []
+  },
+  "SWC-120": {
+    "label": "Weak Sources of Randomness from Chain Attributes",
+    "description": "Ability to generate random numbers is very helpful in all kinds of applications. One obvious example is gambling DApps, where pseudo-random number generator is used to pick the winner. However, creating a strong enough source of randomness in Ethereum is very challenging. For example, use of block.timestamp is insecure, as a miner can choose to provide any timestamp within a few seconds and still get his block accepted by others. Use of blockhash, block.difficulty and other fields is also insecure, as they're controlled by the miner. If the stakes are high, the miner can mine lots of blocks in a short time by renting hardware, pick the block that has required block hash for him to win, and drop all others.",
+    "source": "swc",
+    "reference": "SWC-120",
+    "functions": []
+  },
+  "SWC-123": {
+    "label": "Requirement Violation",
+    "description": "The Solidity require() construct is meant to validate external inputs of a function. In most cases, such external inputs are provided by callers, but they may also be returned by callees. In the former case, we refer to them as precondition violations. Violations of a requirement can indicate one of two possible issues:A bug exists in the contract that provided the external input.The condition used to express the requirement is too strong.",
+    "source": "swc",
+    "reference": "SWC-123",
+    "functions": []
+  },
+  "SWC-124": {
+    "label": "Write to Arbitrary Storage Location",
+    "description": "A smart contract's data (e.g., storing the owner of the contract) is persistently stored at some storage location (i.e., a key or address) on the EVM level. The contract is responsible for ensuring that only authorized user or contract accounts may write to sensitive storage locations. If an attacker is able to write to arbitrary storage locations of a contract, the authorization checks may easily be circumvented. This can allow an attacker to corrupt the storage; for instance, by overwriting a field that stores the address of the contract owner.",
+    "source": "swc",
+    "reference": "SWC-124",
+    "functions": []
+  },
+  "SWC-126": {
+    "label": "Insufficient Gas Griefing",
+    "description": "Insufficient gas griefing attacks can be performed on contracts which accept data and use it in a sub-call on another contract. If the sub-call fails, either the whole transaction is reverted, or execution is continued. In the case of a relayer contract, the user who executes the transaction, the 'forwarder', can effectively censor transactions by using just enough gas to execute the transaction, but not enough for the sub-call to succeed.",
+    "source": "swc",
+    "reference": "SWC-126",
+    "functions": []
+  },
+  "SWC-130": {
+    "label": "Right-To-Left-Override control character (U+202E)",
+    "description": "Malicious actors can use the Right-To-Left-Override unicode character to force RTL text rendering and confuse users as to the real intent of a contract.",
+    "source": "swc",
+    "reference": "SWC-130",
+    "functions": []
+  },
+  "SWC-131": {
+    "label": "Presence of unused variables",
+    "description": "Unused variables are allowed in Solidity and they do not pose a direct security issue. It is best practice though to avoid them as they can:cause an increase in computations (and unnecessary gas consumption).indicate bugs or malformed data structures and they are generally a sign of poor code quality.cause code noise and decrease readability of the code.",
+    "source": "swc",
+    "reference": "SWC-131",
+    "functions": []
+  },
+  "SWC-132": {
+    "label": "Unexpected Ether balance",
+    "description": "Contracts can behave erroneously when they strictly assume a specific Ether balance. It is always possible to forcibly send ether to a contract (without triggering its fallback function), using selfdestruct, or by mining to the account. In the worst case scenario this could lead to DOS conditions that might render the contract unusable.",
+    "source": "swc",
+    "reference": "SWC-132",
+    "functions": []
+  },
+  "SWC-133-1": {
+    "label": "Hash Collisions With Multiple Variable Length Arguments",
+    "description": "Using abi.encodePacked() with multiple variable length arguments can, in certain situations, lead to a hash collision. Since abi.encodePacked() packs all elements in order regardless of whether they're part of an array, you can move elements between arrays and, so long as all elements are in the same order, it will return the same encoding. In a signature verification situation, an attacker could exploit this by modifying the position of elements in a previous function call to effectively bypass authorization.",
+    "source": "swc",
+    "reference": "SWC-133",
+    "functions": []
+  },
+  "SWC-134": {
+    "label": "Message call with hardcoded gas amount",
+    "description": "The transfer() and send() functions forward a fixed amount of 2300 gas. Historically, it has often been recommended to use these functions for value transfers to guard against reentrancy attacks. However, the gas cost of EVM instructions may change significantly during hard forks which may break already deployed contract systems that make fixed assumptions about gas costs. For example. EIP 1884 broke several existing smart contracts due to a cost increase of the SLOAD instruction.",
+    "source": "swc",
+    "reference": "SWC-134",
+    "functions": []
+  },
+  "SWC-135-1": {
+    "label": "Code With No Effects",
+    "description": "In Solidity, it's possible to write code that does not produce the intended effects. Currently, the solidity compiler will not return a warning for effect-free code. This can lead to the introduction of 'dead' code that does not properly perform an intended action.",
+    "source": "swc",
+    "reference": "SWC-135",
+    "functions": []
+  },
+  "SWC-135-2": {
+    "label": "Code With No Effects",
+    "description": "In Solidity, it's possible to write code that does not produce the intended effects. Currently, the solidity compiler will not return a warning for effect-free code. This can lead to the introduction of 'dead' code that does not properly perform an intended action.",
+    "source": "swc",
+    "reference": "SWC-135",
+    "functions": []
+  },
+  "SWC-136": {
+    "label": "Unencrypted Private Data On-Chain",
+    "description": "It is a common misconception that private type variables cannot be read. Even if your contract is not published, attackers can look at contract transactions to determine values stored in the state of the contract. For this reason, it's important that unencrypted private data is not stored in the contract code or state.",
+    "source": "swc",
+    "reference": "SWC-136",
+    "functions": []
+  },
+  "buggy_1": {
+    "label": "Overflow-Underflow",
+    "description": "Overflow-Underflow",
+    "source": "solidifi",
+    "reference": "SolidiFI:Overflow-Underflow",
+    "functions": []
+  },
+  "buggy_1_re": {
+    "label": "Re-entrancy",
+    "description": "Re-entrancy",
+    "source": "solidifi",
+    "reference": "SolidiFI:Re-entrancy",
+    "functions": []
+  },
+  "buggy_1_td": {
+    "label": "Timestamp-Dependency",
+    "description": "Timestamp-Dependency",
+    "source": "solidifi",
+    "reference": "SolidiFI:Timestamp-Dependency",
+    "functions": []
+  },
+  "buggy_1_to": {
+    "label": "tx.origin",
+    "description": "tx.origin",
+    "source": "solidifi",
+    "reference": "SolidiFI:tx.origin",
+    "functions": []
+  },
+  "buggy_1_ue": {
+    "label": "Unhandled-Exceptions",
+    "description": "Unhandled-Exceptions",
+    "source": "solidifi",
+    "reference": "SolidiFI:Unhandled-Exceptions",
+    "functions": []
+  },
+  "buggy_1_us": {
+    "label": "Unchecked-Send",
+    "description": "Unchecked-Send",
+    "source": "solidifi",
+    "reference": "SolidiFI:Unchecked-Send",
+    "functions": []
+  },
+  "buggy_2": {
+    "label": "Overflow-Underflow",
+    "description": "Overflow-Underflow",
+    "source": "solidifi",
+    "reference": "SolidiFI:Overflow-Underflow",
+    "functions": []
+  },
+  "buggy_2_re": {
+    "label": "Re-entrancy",
+    "description": "Re-entrancy",
+    "source": "solidifi",
+    "reference": "SolidiFI:Re-entrancy",
+    "functions": []
+  },
+  "buggy_2_td": {
+    "label": "Timestamp-Dependency",
+    "description": "Timestamp-Dependency",
+    "source": "solidifi",
+    "reference": "SolidiFI:Timestamp-Dependency",
+    "functions": []
+  },
+  "buggy_2_to": {
+    "label": "tx.origin",
+    "description": "tx.origin",
+    "source": "solidifi",
+    "reference": "SolidiFI:tx.origin",
+    "functions": []
+  },
+  "buggy_2_ue": {
+    "label": "Unhandled-Exceptions",
+    "description": "Unhandled-Exceptions",
+    "source": "solidifi",
+    "reference": "SolidiFI:Unhandled-Exceptions",
+    "functions": []
+  },
+  "buggy_2_us": {
+    "label": "Unchecked-Send",
+    "description": "Unchecked-Send",
+    "source": "solidifi",
+    "reference": "SolidiFI:Unchecked-Send",
+    "functions": []
+  },
+  "buggy_3": {
+    "label": "Overflow-Underflow",
+    "description": "Overflow-Underflow",
+    "source": "solidifi",
+    "reference": "SolidiFI:Overflow-Underflow",
+    "functions": []
+  },
+  "buggy_3_re": {
+    "label": "Re-entrancy",
+    "description": "Re-entrancy",
+    "source": "solidifi",
+    "reference": "SolidiFI:Re-entrancy",
+    "functions": []
+  },
+  "buggy_3_td": {
+    "label": "Timestamp-Dependency",
+    "description": "Timestamp-Dependency",
+    "source": "solidifi",
+    "reference": "SolidiFI:Timestamp-Dependency",
+    "functions": []
+  },
+  "buggy_3_to": {
+    "label": "tx.origin",
+    "description": "tx.origin",
+    "source": "solidifi",
+    "reference": "SolidiFI:tx.origin",
+    "functions": []
+  },
+  "buggy_3_ue": {
+    "label": "Unhandled-Exceptions",
+    "description": "Unhandled-Exceptions",
+    "source": "solidifi",
+    "reference": "SolidiFI:Unhandled-Exceptions",
+    "functions": []
+  },
+  "buggy_3_us": {
+    "label": "Unchecked-Send",
+    "description": "Unchecked-Send",
+    "source": "solidifi",
+    "reference": "SolidiFI:Unchecked-Send",
+    "functions": []
+  }
+}

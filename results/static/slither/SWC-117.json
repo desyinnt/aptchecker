@@ -1,0 +1,46 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "ecrecoverFromSig",
+      "vulnerability": "constant-function-asm (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83,
+        84
+      ],
+      "code": "    function ecrecoverFromSig(bytes32 hash, bytes sig)\n      public\n      pure\n    returns (address recoveredAddress)\n    {\n        bytes32 r;\n        bytes32 s;\n        uint8 v;\n        if (sig.length != 65) return address(0);\n        assembly {\n            r := mload(add(sig, 32))\n            s := mload(add(sig, 64))\n            v := byte(0, mload(add(sig, 96)))\n        }\n        if (v < 27) {\n          v += 27;\n        }\n        if (v != 27 && v != 28) return address(0);\n        return ecrecover(hash, v, r, s);\n    }",
+      "reason": "transaction_malleablity.ecrecoverFromSig(bytes32,bytes) (SWC-117.sol#65-84) is declared view but contains assembly code",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:constant-function-asm"
+      ]
+    }
+  ],
+  "duration_s": 1.4831531047821045
+}

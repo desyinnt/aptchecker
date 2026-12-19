@@ -1,0 +1,57 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "selectWinner",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "code": "    function selectWinner() private {\n            uint n = players[0].number + players[1].number;\n            (bool success, ) = players[n%2].addr.call.value(address(this).balance)(\"\");\n            require(success, 'transfer failed');\n            delete players;\n            count = 0;\n    }",
+      "reason": "Reentrancy in OddEven.selectWinner() (SWC-136.sol#19-25): External calls: - (success,None) = players[n % 2].addr.call.value(address(this).balance)() (SWC-136.sol#21) State variables written after the call(s): - delete players (SWC-136.sol#23) OddEven.players (SWC-136.sol#9) can be used in cross function reentrancies: - OddEven.play(uint256) (SWC-136.sol#12-17) - OddEven.selectWinner() (SWC-136.sol#19-25)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "selectWinner",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+      ],
+      "code": "    function selectWinner() private {\n            uint n = players[0].number + players[1].number;\n            (bool success, ) = players[n%2].addr.call.value(address(this).balance)(\"\");\n            require(success, 'transfer failed');\n            delete players;\n            count = 0;\n    }",
+      "reason": "Reentrancy in OddEven.selectWinner() (SWC-136.sol#19-25): External calls: - (success,None) = players[n % 2].addr.call.value(address(this).balance)() (SWC-136.sol#21) State variables written after the call(s): - count = 0 (SWC-136.sol#24)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    }
+  ],
+  "duration_s": 1.313340187072754
+}

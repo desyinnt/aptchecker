@@ -1,0 +1,155 @@
+{
+  "contracts": [
+    "SWC-100-1",
+    "SWC-101-1",
+    "SWC-101-2",
+    "SWC-101-3",
+    "SWC-104-1",
+    "SWC-105-1",
+    "SWC-105-2",
+    "SWC-105-3",
+    "SWC-106-1",
+    "SWC-107-1",
+    "SWC-107-2"
+  ],
+  "per_source": {
+    "gptlens": {
+      "original_order": {
+        "n": 11,
+        "hit@1": 8,
+        "hit@3": 10,
+        "hit@5": 10,
+        "any": 10,
+        "mrr": 0.803,
+        "mean_findings": 2.55
+      },
+      "critic_order": {
+        "n": 11,
+        "hit@1": 7,
+        "hit@3": 10,
+        "hit@5": 10,
+        "any": 10,
+        "mrr": 0.742,
+        "mean_findings": 2.55
+      }
+    },
+    "apt": {
+      "original_order": {
+        "n": 11,
+        "hit@1": 10,
+        "hit@3": 10,
+        "hit@5": 10,
+        "any": 10,
+        "mrr": 0.909,
+        "mean_findings": 2.64
+      },
+      "critic_order": {
+        "n": 11,
+        "hit@1": 8,
+        "hit@3": 10,
+        "hit@5": 10,
+        "any": 10,
+        "mrr": 0.788,
+        "mean_findings": 2.64
+      }
+    },
+    "mythril": {
+      "original_order": {
+        "n": 11,
+        "hit@1": 4,
+        "hit@3": 9,
+        "hit@5": 9,
+        "any": 9,
+        "mrr": 0.545,
+        "mean_findings": 2.64
+      },
+      "critic_order": {
+        "n": 11,
+        "hit@1": 7,
+        "hit@3": 9,
+        "hit@5": 9,
+        "any": 9,
+        "mrr": 0.727,
+        "mean_findings": 2.64
+      }
+    },
+    "slither": {
+      "original_order": {
+        "n": 11,
+        "hit@1": 7,
+        "hit@3": 8,
+        "hit@5": 8,
+        "any": 8,
+        "mrr": 0.682,
+        "mean_findings": 1.91
+      },
+      "critic_order": {
+        "n": 11,
+        "hit@1": 7,
+        "hit@3": 8,
+        "hit@5": 8,
+        "any": 8,
+        "mrr": 0.682,
+        "mean_findings": 1.91
+      }
+    }
+  },
+  "fused": {
+    "original_order": {
+      "n": 11,
+      "hit@1": 10,
+      "hit@3": 10,
+      "hit@5": 10,
+      "any": 11,
+      "mrr": 0.919,
+      "mean_findings": 9.73
+    },
+    "ranker": {
+      "n": 11,
+      "hit@1": 7,
+      "hit@3": 9,
+      "hit@5": 10,
+      "any": 11,
+      "mrr": 0.748,
+      "mean_findings": 9.73
+    }
+  },
+  "critic_separation": {
+    "n_matching": 45,
+    "n_other": 62,
+    "mean_score_matching": 6.083,
+    "mean_score_other": 4.298,
+    "auc": 0.685
+  },
+  "criticism_mentions_function": {
+    "mentions": 69,
+    "total": 105
+  },
+  "ranker_top5_duplicates": {
+    "per_contract": [
+      1,
+      2,
+      3,
+      3,
+      1,
+      1,
+      2,
+      1,
+      2,
+      0,
+      2
+    ],
+    "contracts_with_duplicates": 10,
+    "total_duplicate_slots": 18
+  },
+  "auditor_output_files": {
+    "gptlens": {
+      "files": 20,
+      "empty": 20
+    },
+    "apt": {
+      "files": 11,
+      "empty": 0
+    }
+  }
+}

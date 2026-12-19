@@ -1,0 +1,161 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "uploadBalances",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        96
+      ],
+      "code": "  function uploadBalances(address[] addresses, uint256[] balances) onlyOwner {\n    require(!balancesLocked);\n    require(addresses.length == balances.length);\n    uint256 sum;\n    for (uint256 i = 0; i < uint256(addresses.length); i++) {\n      sum = safeAdd(sum, safeSub(balances[i], balanceOf[addresses[i]]));\n      balanceOf[addresses[i]] = balances[i];\n    }\n    balanceOf[owner] = safeSub(balanceOf[owner], sum);\n  }",
+      "reason": "IDXM.uploadBalances(address[],uint256[]).sum (2018-10666.sol#96) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setOwner",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        38
+      ],
+      "code": "  function setOwner(address _owner) returns (bool success) {\n    owner = _owner;\n    return true;\n  }",
+      "reason": "Owned.setOwner(address)._owner (2018-10666.sol#37) lacks a zero-check on : - owner = _owner (2018-10666.sol#38)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        114,
+        115,
+        116,
+        117,
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129
+      ],
+      "code": "  function transfer(address _to, uint256 _amount) returns (bool success) {\n    require(!locked);\n    require(balanceOf[msg.sender] >= _amount);\n    require(balanceOf[_to] + _amount >= balanceOf[_to]);\n    balanceOf[msg.sender] -= _amount;\n    uint256 preBalance = balanceOf[_to];\n    balanceOf[_to] += _amount;\n    bool alreadyMax = preBalance >= singleIDXMQty;\n    if (!alreadyMax) {\n      if (now >= validAfter[_to].ts + mustHoldFor) validAfter[_to].last = preBalance;\n      validAfter[_to].ts = now;\n    }\n    if (validAfter[msg.sender].last > balanceOf[msg.sender]) validAfter[msg.sender].last = balanceOf[msg.sender];\n    Transfer(msg.sender, _to, _amount);\n    return true;\n  }",
+      "reason": "IDXM.transfer(address,uint256) (2018-10666.sol#114-129) uses timestamp for comparisons Dangerous comparisons: - now >= validAfter[_to].ts + mustHoldFor (2018-10666.sol#123)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferFrom",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156
+      ],
+      "code": "  function transferFrom(address _from, address _to, uint256 _amount) returns (bool success) {\n    require(!locked);\n    require(balanceOf[_from] >= _amount);\n    require(balanceOf[_to] + _amount >= balanceOf[_to]);\n    require(_amount <= allowance[_from][msg.sender]);\n    balanceOf[_from] -= _amount;\n    uint256 preBalance = balanceOf[_to];\n    balanceOf[_to] += _amount;\n    allowance[_from][msg.sender] -= _amount;\n    bool alreadyMax = preBalance >= singleIDXMQty;\n    if (!alreadyMax) {\n      if (now >= validAfter[_to].ts + mustHoldFor) validAfter[_to].last = preBalance;\n      validAfter[_to].ts = now;\n    }\n    if (validAfter[_from].last > balanceOf[_from]) validAfter[_from].last = balanceOf[_from];\n    Transfer(_from, _to, _amount);\n    return true;\n  }",
+      "reason": "IDXM.transferFrom(address,address,uint256) (2018-10666.sol#139-156) uses timestamp for comparisons Dangerous comparisons: - now >= validAfter[_to].ts + mustHoldFor (2018-10666.sol#150)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setHoldingPeriod",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        193,
+        194,
+        195
+      ],
+      "code": "  function setHoldingPeriod(uint256 ts) onlyOwner {\n    mustHoldFor = ts;\n  }",
+      "reason": "IDXM.setHoldingPeriod(uint256) (2018-10666.sol#193-195) should emit an event for: - mustHoldFor = ts (2018-10666.sol#194)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "feeFor",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224,
+        225,
+        226,
+        227,
+        228
+      ],
+      "code": "  function feeFor(address from, address to, uint256 amount) constant external returns (uint256 value) {\n    uint256 fee = exportFee[from];\n    if (fee == 0) return 0;\n    uint256 amountHeld;\n    if (balanceOf[to] != 0) {\n      if (validAfter[to].ts + mustHoldFor < now) amountHeld = balanceOf[to];\n      else amountHeld = validAfter[to].last;\n      if (amountHeld >= singleIDXMQty) return 0;\n      return amount*fee*(singleIDXMQty - amountHeld) / feeDivisor;\n    } else return amount*fee / baseFeeDivisor;\n  }",
+      "reason": "IDXM.feeFor(address,address,uint256) (2018-10666.sol#218-228) uses timestamp for comparisons Dangerous comparisons: - validAfter[to].ts + mustHoldFor < now (2018-10666.sol#223)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    }
+  ],
+  "duration_s": 1.8672068119049072
+}

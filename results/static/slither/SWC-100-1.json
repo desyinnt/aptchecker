@@ -1,0 +1,29 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "_sendWinnings",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        17,
+        18,
+        19
+      ],
+      "code": "     function _sendWinnings() {\n         msg.sender.transfer(this.balance);\n     }",
+      "reason": "HashForEther._sendWinnings() (SWC-100-1.sol#17-19) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(this.balance) (SWC-100-1.sol#18)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    }
+  ],
+  "duration_s": 1.3177759647369385
+}

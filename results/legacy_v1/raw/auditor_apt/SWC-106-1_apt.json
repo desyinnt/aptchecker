@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "run(uint256)",
+        "code": "function run(uint256 input) {\n    if (initialized == 0) {\n        return;\n    }\n    selfdestruct(msg.sender);\n}",
+        "vulnerability": "Unprotected Selfdestruct",
+        "reason": "The function 'run' allows any user to trigger selfdestruct which will destroy the contract and send all ether stored in the contract to the caller's address. There is no check on who can call this function or if the contract should be destroyed, making it vulnerable to anyone who can simply call this function.",
+        "label": "Unprotected Selfdestruct",
+        "description": "'selfdestruct(msg.sender)' Any sender can cause the contract to self-destruct.",
+        "source": "apt"
+    },
+    {
+        "function_name": "init()",
+        "code": "function init() public {\n    initialized = 1;\n}",
+        "vulnerability": "Improper Initialization",
+        "reason": "The 'init' function sets the 'initialized' variable to 1 but does not check if 'init' has already been called before. This could lead to multiple initializations which should not be allowed as it might reset important state variables in other contexts or mislead about the initialization state.",
+        "label": "Unprotected Selfdestruct",
+        "description": "'selfdestruct(msg.sender)' Any sender can cause the contract to self-destruct.",
+        "source": "apt"
+    },
+    {
+        "function_name": "run(uint256)",
+        "code": "function run(uint256 input) {\n    if (initialized == 0) {\n        return;\n    }\n    selfdestruct(msg.sender);\n}",
+        "vulnerability": "Missing Input Validation",
+        "reason": "The function 'run' does not validate the input parameter 'input', which, although not used in this function, represents a general poor coding practice. This might lead to vulnerabilities if later modifications use 'input' without proper validation.",
+        "label": "Unprotected Selfdestruct",
+        "description": "'selfdestruct(msg.sender)' Any sender can cause the contract to self-destruct.",
+        "source": "apt"
+    }
+]

@@ -1,0 +1,154 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "shuffle",
+      "vulnerability": "weak-prng (High impact, Medium confidence)",
+      "category": "bad_randomness",
+      "severity": "high",
+      "lines": [
+        30,
+        31,
+        32,
+        33
+      ],
+      "code": "    function shuffle() internal {\n        // randomly set secretNumber with a value between 1 and 20\n        secretNumber = uint8(sha3(now, block.blockhash(block.number-1))) % 20 + 1;\n    }",
+      "reason": "CryptoRoulette.shuffle() (SWC-109.sol#30-33) uses a weak PRNG: \"secretNumber = uint8(sha3()(now,block.blockhash(block.number - 1))) % 20 + 1 (SWC-109.sol#32)\"",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:weak-prng"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play",
+      "vulnerability": "uninitialized-storage (High impact, High confidence)",
+      "category": "uninitialized_storage",
+      "severity": "high",
+      "lines": [
+        38
+      ],
+      "code": "    function play(uint256 number) payable public {\n        require(msg.value >= betPrice && number <= 10);\n\n        Game game;\n        game.player = msg.sender;\n        game.number = number;\n        gamesPlayed.push(game);\n\n        if (number == secretNumber) {\n            // win!\n            msg.sender.transfer(this.balance);\n        }\n\n        shuffle();\n        lastPlayed = now;\n    }",
+      "reason": "CryptoRoulette.play(uint256).game (SWC-109.sol#38) is a storage variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-storage"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        41
+      ],
+      "code": "    function play(uint256 number) payable public {\n        require(msg.value >= betPrice && number <= 10);\n\n        Game game;\n        game.player = msg.sender;\n        game.number = number;\n        gamesPlayed.push(game);\n\n        if (number == secretNumber) {\n            // win!\n            msg.sender.transfer(this.balance);\n        }\n\n        shuffle();\n        lastPlayed = now;\n    }",
+      "reason": "CryptoRoulette (SWC-109.sol#13-59) contract sets array length with a user-controlled value: - gamesPlayed.push(game) (SWC-109.sol#41)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "    function play(uint256 number) payable public {\n        require(msg.value >= betPrice && number <= 10);\n\n        Game game;\n        game.player = msg.sender;\n        game.number = number;\n        gamesPlayed.push(game);\n\n        if (number == secretNumber) {\n            // win!\n            msg.sender.transfer(this.balance);\n        }\n\n        shuffle();\n        lastPlayed = now;\n    }",
+      "reason": "CryptoRoulette.play(uint256) (SWC-109.sol#35-50) uses a dangerous strict equality: - number == secretNumber (SWC-109.sol#43)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "    function play(uint256 number) payable public {\n        require(msg.value >= betPrice && number <= 10);\n\n        Game game;\n        game.player = msg.sender;\n        game.number = number;\n        gamesPlayed.push(game);\n\n        if (number == secretNumber) {\n            // win!\n            msg.sender.transfer(this.balance);\n        }\n\n        shuffle();\n        lastPlayed = now;\n    }",
+      "reason": "CryptoRoulette.play(uint256) (SWC-109.sol#35-50) uses timestamp for comparisons Dangerous comparisons: - number == secretNumber (SWC-109.sol#43)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "kill",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        51,
+        52,
+        53,
+        54,
+        55
+      ],
+      "code": "    function kill() public {\n        if (msg.sender == ownerAddr && now > lastPlayed + 1 days) {\n            suicide(msg.sender);\n        }\n    }",
+      "reason": "CryptoRoulette.kill() (SWC-109.sol#51-55) uses timestamp for comparisons Dangerous comparisons: - msg.sender == ownerAddr && now > lastPlayed + 86400 (SWC-109.sol#52)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    }
+  ],
+  "duration_s": 1.5476398468017578
+}

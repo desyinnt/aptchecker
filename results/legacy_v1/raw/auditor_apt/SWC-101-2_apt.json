@@ -1,0 +1,11 @@
+[
+    {
+        "function_name": "init(uint256,uint256)",
+        "code": "function init(uint256 k, uint256 v) public { map[k] -= v; }",
+        "vulnerability": "Integer Arithmetic Bugs",
+        "reason": "The arithmetic operation in 'map[k] -= v;' allows for an underflow when 'v' is greater than the current value at 'map[k]'. This underflow is critical as it can manipulate the map values to unintended high values, potentially leading to logical errors and exploitation in contracts relying on these mapped values.",
+        "label": "Integer Arithmetic Bugs",
+        "description": "'map[k] -= v' is possible to cause an integer overflow or underflow.",
+        "source": "apt"
+    }
+]

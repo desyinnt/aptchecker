@@ -1,0 +1,85 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "guess",
+      "vulnerability": "rtlo (High impact, High confidence)",
+      "category": "rtlo",
+      "severity": "high",
+      "lines": [
+        30
+      ],
+      "code": "    function guess(uint n) payable public\n    {\n        require(msg.value == 1 ether);\n\n        uint p = address(this).balance;\n        checkAndTransferPrize(/*The prize‮/*rebmun desseug*/n , p/*‭\n                /*The user who should benefit */,msg.sender);\n    }",
+      "reason": "SWC-130.sol contains a unicode right-to-left-override character at byte offset 671: - b' checkAndTransferPrize(/*The prize\\xe2\\x80\\xae/*rebmun desseug*/n , p/*\\xe2\\x80\\xad'",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:rtlo"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "checkAndTransferPrize",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "code": "    function checkAndTransferPrize(uint p, uint n, address payable guesser) internal returns(bool)\n    {\n        if(n == _secretNumber)\n        {\n            guesser.transfer(p);\n            emit success(\"You guessed the correct number!\");\n        }\n        else\n        {\n            emit wrongNumber(\"You've made an incorrect guess!\");\n        }\n    }",
+      "reason": "GuessTheNumber.checkAndTransferPrize(uint256,uint256,address) (SWC-130.sol#34-45) sends eth to arbitrary user Dangerous calls: - guesser.transfer(p) (SWC-130.sol#38)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "checkAndTransferPrize",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45
+      ],
+      "code": "    function checkAndTransferPrize(uint p, uint n, address payable guesser) internal returns(bool)\n    {\n        if(n == _secretNumber)\n        {\n            guesser.transfer(p);\n            emit success(\"You guessed the correct number!\");\n        }\n        else\n        {\n            emit wrongNumber(\"You've made an incorrect guess!\");\n        }\n    }",
+      "reason": "GuessTheNumber.checkAndTransferPrize(uint256,uint256,address) (SWC-130.sol#34-45) uses a dangerous strict equality: - n == _secretNumber (SWC-130.sol#36)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    }
+  ],
+  "duration_s": 1.3801422119140625
+}

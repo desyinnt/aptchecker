@@ -1,0 +1,373 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "bug_re_ent27",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "code": "function bug_re_ent27() public{\n        require(not_called_re_ent27);\n        if( ! (msg.sender.send(1 ether) ) ){\n            revert();\n        }\n        not_called_re_ent27 = false;\n    }",
+      "reason": "CareerOnToken.bug_re_ent27() (buggy_3_re.sol#9-15) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(1000000000000000000)) (buggy_3_re.sol#11)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_re_ent13",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33
+      ],
+      "code": "function bug_re_ent13() public{\n        require(not_called_re_ent13);\n        (bool success,)=msg.sender.call.value(1 ether)(\"\");\n        if( ! success ){\n            revert();\n        }\n        not_called_re_ent13 = false;\n    }",
+      "reason": "CareerOnToken.bug_re_ent13() (buggy_3_re.sol#26-33) sends eth to arbitrary user Dangerous calls: - (success,None) = msg.sender.call.value(1000000000000000000)() (buggy_3_re.sol#28)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_re_ent13",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33
+      ],
+      "code": "function bug_re_ent13() public{\n        require(not_called_re_ent13);\n        (bool success,)=msg.sender.call.value(1 ether)(\"\");\n        if( ! success ){\n            revert();\n        }\n        not_called_re_ent13 = false;\n    }",
+      "reason": "Reentrancy in CareerOnToken.bug_re_ent13() (buggy_3_re.sol#26-33): External calls: - (success,None) = msg.sender.call.value(1000000000000000000)() (buggy_3_re.sol#28) State variables written after the call(s): - not_called_re_ent13 = false (buggy_3_re.sol#32) CareerOnToken.not_called_re_ent13 (buggy_3_re.sol#25) can be used in cross function reentrancies: - CareerOnToken.bug_re_ent13() (buggy_3_re.sol#26-33)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyTicket_re_ent9",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "code": "\t  function buyTicket_re_ent9() public{\n\t    (bool success,) = lastPlayer_re_ent9.call.value(jackpot_re_ent9)(\"\");\n\t    if (!success)\n\t        revert();\n      lastPlayer_re_ent9 = msg.sender;\n      jackpot_re_ent9    = address(this).balance;\n    }",
+      "reason": "CareerOnToken.buyTicket_re_ent9() (buggy_3_re.sol#38-44) sends eth to arbitrary user Dangerous calls: - (success,None) = lastPlayer_re_ent9.call.value(jackpot_re_ent9)() (buggy_3_re.sol#39)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyTicket_re_ent9",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "code": "\t  function buyTicket_re_ent9() public{\n\t    (bool success,) = lastPlayer_re_ent9.call.value(jackpot_re_ent9)(\"\");\n\t    if (!success)\n\t        revert();\n      lastPlayer_re_ent9 = msg.sender;\n      jackpot_re_ent9    = address(this).balance;\n    }",
+      "reason": "Reentrancy in CareerOnToken.buyTicket_re_ent9() (buggy_3_re.sol#38-44): External calls: - (success,None) = lastPlayer_re_ent9.call.value(jackpot_re_ent9)() (buggy_3_re.sol#39) State variables written after the call(s): - jackpot_re_ent9 = address(this).balance (buggy_3_re.sol#43) CareerOnToken.jackpot_re_ent9 (buggy_3_re.sol#37) can be used in cross function reentrancies: - CareerOnToken.buyTicket_re_ent9() (buggy_3_re.sol#38-44) - lastPlayer_re_ent9 = msg.sender (buggy_3_re.sol#42) CareerOnToken.lastPlayer_re_ent9 (buggy_3_re.sol#36) can be used in cross function reentrancies: - CareerOnToken.buyTicket_re_ent9() (buggy_3_re.sol#38-44)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawBalance_re_ent26",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74
+      ],
+      "code": "function withdrawBalance_re_ent26() public{\n        // send userBalance[msg.sender] ethers to msg.sender\n        // if mgs.sender is a contract, it will call its fallback function\n        (bool success,)= msg.sender.call.value(userBalance_re_ent26[msg.sender])(\"\");\n        if( ! success ){\n            revert();\n        }\n        userBalance_re_ent26[msg.sender] = 0;\n    }",
+      "reason": "Reentrancy in CareerOnToken.withdrawBalance_re_ent26() (buggy_3_re.sol#66-74): External calls: - (success,None) = msg.sender.call.value(userBalance_re_ent26[msg.sender])() (buggy_3_re.sol#69) State variables written after the call(s): - userBalance_re_ent26[msg.sender] = 0 (buggy_3_re.sol#73) CareerOnToken.userBalance_re_ent26 (buggy_3_re.sol#65) can be used in cross function reentrancies: - CareerOnToken.withdrawBalance_re_ent26() (buggy_3_re.sol#66-74)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_re_ent20",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        77,
+        78,
+        79,
+        80,
+        81,
+        82,
+        83
+      ],
+      "code": "function bug_re_ent20() public{\n        require(not_called_re_ent20);\n        if( ! (msg.sender.send(1 ether) ) ){\n            revert();\n        }\n        not_called_re_ent20 = false;\n    }",
+      "reason": "CareerOnToken.bug_re_ent20() (buggy_3_re.sol#77-83) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(1000000000000000000)) (buggy_3_re.sol#79)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "callme_re_ent7",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        136,
+        137,
+        138,
+        139,
+        140,
+        141,
+        142
+      ],
+      "code": "function callme_re_ent7() public{\n        require(counter_re_ent7<=5);\n\tif( ! (msg.sender.send(10 ether) ) ){\n            revert();\n        }\n        counter_re_ent7 += 1;\n    }",
+      "reason": "CareerOnToken.callme_re_ent7() (buggy_3_re.sol#136-142) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(10000000000000000000)) (buggy_3_re.sol#138)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyTicket_re_ent23",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        166,
+        167,
+        168,
+        169,
+        170,
+        171
+      ],
+      "code": "\t  function buyTicket_re_ent23() public{\n\t    if (!(lastPlayer_re_ent23.send(jackpot_re_ent23)))\n        revert();\n      lastPlayer_re_ent23 = msg.sender;\n      jackpot_re_ent23    = address(this).balance;\n    }",
+      "reason": "CareerOnToken.buyTicket_re_ent23() (buggy_3_re.sol#166-171) sends eth to arbitrary user Dangerous calls: - ! (lastPlayer_re_ent23.send(jackpot_re_ent23)) (buggy_3_re.sol#167)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "callme_re_ent14",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        197,
+        198,
+        199,
+        200,
+        201,
+        202,
+        203
+      ],
+      "code": "function callme_re_ent14() public{\n        require(counter_re_ent14<=5);\n\tif( ! (msg.sender.send(10 ether) ) ){\n            revert();\n        }\n        counter_re_ent14 += 1;\n    }",
+      "reason": "CareerOnToken.callme_re_ent14() (buggy_3_re.sol#197-203) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(10000000000000000000)) (buggy_3_re.sol#199)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyTicket_re_ent30",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        214,
+        215,
+        216,
+        217,
+        218,
+        219
+      ],
+      "code": "\t  function buyTicket_re_ent30() public{\n\t    if (!(lastPlayer_re_ent30.send(jackpot_re_ent30)))\n        revert();\n      lastPlayer_re_ent30 = msg.sender;\n      jackpot_re_ent30    = address(this).balance;\n    }",
+      "reason": "CareerOnToken.buyTicket_re_ent30() (buggy_3_re.sol#214-219) sends eth to arbitrary user Dangerous calls: - ! (lastPlayer_re_ent30.send(jackpot_re_ent30)) (buggy_3_re.sol#215)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw_balances_re_ent8",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        228,
+        229,
+        230,
+        231,
+        232
+      ],
+      "code": "    function withdraw_balances_re_ent8 () public {\n       (bool success,) = msg.sender.call.value(balances_re_ent8[msg.sender ])(\"\");\n       if (success)\n          balances_re_ent8[msg.sender] = 0;\n      }",
+      "reason": "Reentrancy in CareerOnToken.withdraw_balances_re_ent8() (buggy_3_re.sol#228-232): External calls: - (success,None) = msg.sender.call.value(balances_re_ent8[msg.sender])() (buggy_3_re.sol#229) State variables written after the call(s): - balances_re_ent8[msg.sender] = 0 (buggy_3_re.sol#231) CareerOnToken.balances_re_ent8 (buggy_3_re.sol#227) can be used in cross function reentrancies: - CareerOnToken.withdraw_balances_re_ent8() (buggy_3_re.sol#228-232)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "callme_re_ent35",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        267,
+        268,
+        269,
+        270,
+        271,
+        272,
+        273
+      ],
+      "code": "function callme_re_ent35() public{\n        require(counter_re_ent35<=5);\n\tif( ! (msg.sender.send(10 ether) ) ){\n            revert();\n        }\n        counter_re_ent35 += 1;\n    }",
+      "reason": "CareerOnToken.callme_re_ent35() (buggy_3_re.sol#267-273) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(10000000000000000000)) (buggy_3_re.sol#269)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawBalance_re_ent40",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        282,
+        283,
+        284,
+        285,
+        286,
+        287,
+        288,
+        289,
+        290
+      ],
+      "code": "function withdrawBalance_re_ent40() public{\n        // send userBalance[msg.sender] ethers to msg.sender\n        // if mgs.sender is a contract, it will call its fallback function\n        (bool success,)=msg.sender.call.value(userBalance_re_ent40[msg.sender])(\"\");\n        if( ! success ){\n            revert();\n        }\n        userBalance_re_ent40[msg.sender] = 0;\n    }",
+      "reason": "Reentrancy in CareerOnToken.withdrawBalance_re_ent40() (buggy_3_re.sol#282-290): External calls: - (success,None) = msg.sender.call.value(userBalance_re_ent40[msg.sender])() (buggy_3_re.sol#285) State variables written after the call(s): - userBalance_re_ent40[msg.sender] = 0 (buggy_3_re.sol#289) CareerOnToken.userBalance_re_ent40 (buggy_3_re.sol#281) can be used in cross function reentrancies: - CareerOnToken.withdrawBalance_re_ent40() (buggy_3_re.sol#282-290)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawBalance_re_ent33",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305
+      ],
+      "code": "function withdrawBalance_re_ent33() public{\n        // send userBalance[msg.sender] ethers to msg.sender\n        // if mgs.sender is a contract, it will call its fallback function\n        (bool success,)= msg.sender.call.value(userBalance_re_ent33[msg.sender])(\"\");\n        if( ! success ){\n            revert();\n        }\n        userBalance_re_ent33[msg.sender] = 0;\n    }",
+      "reason": "Reentrancy in CareerOnToken.withdrawBalance_re_ent33() (buggy_3_re.sol#297-305): External calls: - (success,None) = msg.sender.call.value(userBalance_re_ent33[msg.sender])() (buggy_3_re.sol#300) State variables written after the call(s): - userBalance_re_ent33[msg.sender] = 0 (buggy_3_re.sol#304) CareerOnToken.userBalance_re_ent33 (buggy_3_re.sol#296) can be used in cross function reentrancies: - CareerOnToken.withdrawBalance_re_ent33() (buggy_3_re.sol#297-305)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    }
+  ],
+  "duration_s": 1.6048247814178467
+}

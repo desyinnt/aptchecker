@@ -1,0 +1,109 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transfer",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        67,
+        68,
+        69
+      ],
+      "code": "    function transfer(address _to, uint256 _value) public {\n        _transfer(msg.sender, _to, _value);\n    }",
+      "reason": "EncryptedToken (2018-14087.sol#115-174) has incorrect ERC20 function interface:TokenERC20.transfer(address,uint256) (2018-14087.sol#67-69)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "fallback",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        156,
+        157,
+        158,
+        159,
+        160
+      ],
+      "code": "    function () payable public {\n    \t\tuint amount = msg.value * buyPrice;               // calculates the amount\n    \t\t_transfer(owner, msg.sender, amount);\n    \t\towner.send(msg.value);//\n    }",
+      "reason": "EncryptedToken.fallback() (2018-14087.sol#156-160) ignores return value by owner.send(msg.value) (2018-14087.sol#159)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "getEth",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        166,
+        167,
+        168
+      ],
+      "code": "    function getEth(uint num) onlyOwner payable public {\n    \t\towner.send(num);\n    }",
+      "reason": "EncryptedToken.getEth(uint256) (2018-14087.sol#166-168) ignores return value by owner.send(num) (2018-14087.sol#167)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        15,
+        16,
+        17
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner public {\n        owner = newOwner;\n    }",
+      "reason": "owned.transferOwnership(address) (2018-14087.sol#15-17) should emit an event for: - owner = newOwner (2018-14087.sol#16)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        16
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner public {\n        owner = newOwner;\n    }",
+      "reason": "owned.transferOwnership(address).newOwner (2018-14087.sol#15) lacks a zero-check on : - owner = newOwner (2018-14087.sol#16)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.900676965713501
+}

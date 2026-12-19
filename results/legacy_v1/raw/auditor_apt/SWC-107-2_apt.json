@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "withdraw(uint256)",
+        "code": "function withdraw(uint amount) public{\n    if (credit[msg.sender]>= amount) {\n        require(msg.sender.call.value(amount)());\n        credit[msg.sender]-=amount;\n    }\n}",
+        "vulnerability": "Reentrancy",
+        "reason": "The function 'withdraw' is vulnerable to reentrancy attacks because it makes an external call to 'msg.sender.call.value(amount)()' before updating the sender's credit balance. An attacker can exploit this by recursively calling 'withdraw' during the execution of the external call, allowing them to withdraw more Ether than their credit balance permits.",
+        "label": "State access after external call ",
+        "description": "State variables written after the call(s): credit[msg.sender] -= amount (SWC-107-2.sol#18).SimpleDAO.credit (SWC-107-2.sol#9) can be used in cross function reentrancies",
+        "source": "apt"
+    },
+    {
+        "function_name": "withdraw(uint256)",
+        "code": "function withdraw(uint amount) public{\n    if (credit[msg.sender]>= amount) {\n        require(msg.sender.call.value(amount)());\n        credit[msg.sender]-=amount;\n    }\n}",
+        "vulnerability": "Unprotected Ether Withdrawal",
+        "reason": "The 'withdraw' function allows any sender to initiate an Ether withdrawal based on their credit balance. This functionality can be exploited if there are flaws in other parts of the contract that allow manipulation of credit balances, or if reentrancy is used to modify control flow and repeatedly extract Ether.",
+        "label": "State access after external call ",
+        "description": "State variables written after the call(s): credit[msg.sender] -= amount (SWC-107-2.sol#18).SimpleDAO.credit (SWC-107-2.sol#9) can be used in cross function reentrancies",
+        "source": "apt"
+    },
+    {
+        "function_name": "withdraw(uint256)",
+        "code": "function withdraw(uint amount) public{\n    if (credit[msg.sender]>= amount) {\n        require(msg.sender.call.value(amount)());\n        credit[msg.sender]-=amount;\n    }\n}",
+        "vulnerability": "State access after external call",
+        "reason": "In 'withdraw', state modification of 'credit[msg.sender]' occurs after an external call. This can lead to inconsistencies in state if the external call results in reentrant calls back to 'withdraw'. It is safer to perform all state changes before making external calls to prevent unintended behavior.",
+        "label": "State access after external call ",
+        "description": "State variables written after the call(s): credit[msg.sender] -= amount (SWC-107-2.sol#18).SimpleDAO.credit (SWC-107-2.sol#9) can be used in cross function reentrancies",
+        "source": "apt"
+    }
+]

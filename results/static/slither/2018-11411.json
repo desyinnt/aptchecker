@@ -1,0 +1,67 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        34,
+        35,
+        36
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner {\n        owner = newOwner;\n    }",
+      "reason": "DimonCoin.transferOwnership(address) (2018-11411.sol#34-36) should emit an event for: - owner = newOwner (2018-11411.sol#35)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        35
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner {\n        owner = newOwner;\n    }",
+      "reason": "DimonCoin.transferOwnership(address).newOwner (2018-11411.sol#34) lacks a zero-check on : - owner = newOwner (2018-11411.sol#35)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "allowance",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        113,
+        114,
+        115
+      ],
+      "code": "    function allowance(address _owner, address _spender) constant returns (uint256) {\n        return allowed[_owner][_spender];\n    }",
+      "reason": "DimonCoin.transferFrom(address,address,uint256).allowance (2018-11411.sol#86) shadows: - DimonCoin.allowance(address,address) (2018-11411.sol#113-115) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    }
+  ],
+  "duration_s": 1.703416109085083
+}

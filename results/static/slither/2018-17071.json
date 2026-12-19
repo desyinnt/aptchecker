@@ -1,0 +1,58 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "fallback",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54
+      ],
+      "code": "    function () public payable{\n        if(gameOn == false) {\n            msg.sender.transfer(msg.value);\n            return;\n        }\n\n        if(msg.value * 1000 < 9) {\n            msg.sender.transfer(msg.value);\n            return;\n        }\n\n        entry_number = entry_number + 1;\n        value = address(this).balance;\n\n        if(entry_number % 999 == 0) {\n            msg.sender.transfer(value * 8 / 10);\n            owner.transfer(value * 11 / 100);\n            return;\n        }\n\n        if(entry_number % 99 == 0) {\n            msg.sender.transfer(0.09 ether);\n            owner.transfer(0.03 ether);\n            return;\n        }\n\n        if(entry_number % 9 == 0) {\n            msg.sender.transfer(0.03 ether);\n            owner.transfer(0.01 ether);\n            return;\n        }\n    }",
+      "reason": "lucky9io.fallback() (2018-17071.sol#23-54) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(value * 8 / 10) (2018-17071.sol#38) - msg.sender.transfer(90000000000000000) (2018-17071.sol#44) - msg.sender.transfer(30000000000000000) (2018-17071.sol#50)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    }
+  ],
+  "duration_s": 1.5190608501434326
+}

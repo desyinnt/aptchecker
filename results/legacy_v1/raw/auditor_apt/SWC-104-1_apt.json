@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "callnotchecked(address)",
+        "code": "function callnotchecked(address callee) public { callee.call(); }",
+        "vulnerability": "Unchecked return value from external call",
+        "reason": "The return value of a message call is not checked. External calls return a boolean value. If the callee halts with an exception, 'false' is returned and execution continues in the caller. The caller should check whether an exception happened and react accordingly to avoid unexpected behavior. For example, it is often desirable to wrap external calls in require() so the transaction is reverted if the call fails.",
+        "label": "Unchecked return value from external call",
+        "description": "No description available",
+        "source": "apt"
+    },
+    {
+        "function_name": "callchecked(address)",
+        "code": "function callchecked(address callee) public { require(callee.call()); }",
+        "vulnerability": "External Call To User-Supplied Address",
+        "reason": "A call to a user-supplied address is executed. An external message call to an address specified by the caller is executed. Note that the callee account might contain arbitrary code and could re-enter any function within this contract. Reentering the contract in an intermediate state may lead to unexpected behaviour. Make sure that no state modifications are executed after this call and/or reentrancy guards are in place.",
+        "label": "Unchecked return value from external call",
+        "description": "No description available",
+        "source": "apt"
+    },
+    {
+        "function_name": "callnotchecked(address)",
+        "code": "function callnotchecked(address callee) public { callee.call(); }",
+        "vulnerability": "External Call To User-Supplied Address",
+        "reason": "A call to a user-supplied address is executed. An external message call to an address specified by the caller is executed. Note that the callee account might contain arbitrary code and could re-enter any function within this contract. Reentering the contract in an intermediate state may lead to unexpected behaviour. Make sure that no state modifications are executed after this call and/or reentrancy guards are in place.",
+        "label": "Unchecked return value from external call",
+        "description": "No description available",
+        "source": "apt"
+    }
+]

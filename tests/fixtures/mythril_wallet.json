@@ -1,0 +1,28 @@
+{
+ "error": null,
+ "success": true,
+ "issues": [
+  {
+   "title": "Unprotected Ether Withdrawal",
+   "swc-id": "105",
+   "severity": "High",
+   "contract": "Wallet",
+   "function": "migrateTo(address)",
+   "description": "Any sender can withdraw Ether from the contract account.\nArbitrary senders other than the contract creator can profitably extract Ether from the contract account.",
+   "filename": "Wallet.sol",
+   "lineno": 29,
+   "code": "to.transfer(this.balance)"
+  },
+  {
+   "title": "Exception State",
+   "swc-id": "110",
+   "severity": "Medium",
+   "contract": "Wallet",
+   "function": "deposit()",
+   "description": "An assertion violation was triggered.",
+   "filename": "Wallet.sol",
+   "lineno": 16,
+   "code": "assert(balances[msg.sender] + msg.value > balances[msg.sender])"
+  }
+ ]
+}

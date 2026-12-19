@@ -1,0 +1,873 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "releaseTokensTo",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        240,
+        241,
+        242,
+        243,
+        244
+      ],
+      "code": "    function releaseTokensTo(address buyer) internal returns(bool);",
+      "reason": "Reentrancy in RC.releaseTokensTo(address) (2020-17753.sol#240-244): External calls: - takeEther(buyer) (2020-17753.sol#241) - oneToken = 10 ** uint256(tokenSaleContract.decimals()) (2020-17753.sol#293) - tokenValue = tokenSaleContract.tokenValueInEther(oneTokenInUsdWei) (2020-17753.sol#294) - unboughtTokens = tokenInterface(tokenSaleContract.tokenContract()).balanceOf(tokenSaleContract) (2020-17753.sol#297) - giveToken(buyer) (2020-17753.sol#242) - tokenSaleContract.claim(_buyer,pendingTokenUser[_buyer]) (2020-17753.sol#323) - tokenSaleContract.wallet().transfer(etherUser[_buyer]) (2020-17753.sol#327) External calls sending eth: - takeEther(buyer) (2020-17753.sol#241) - _buyer.transfer(refund) (2020-17753.sol#307) - giveToken(buyer) (2020-17753.sol#242) - tokenSaleContract.wallet().transfer(etherUser[_buyer]) (2020-17753.sol#327) State variables written after the call(s): - giveToken(buyer) (2020-17753.sol#242) - etherUser[_buyer] = 0 (2020-17753.sol#328) RC.etherUser (2020-17753.sol#185) can be used in cross function reentrancies: - RC.etherUser (2020-17753.sol#185) - RC.giveToken(address) (2020-17753.sol#318-329) - RC.refundEther(address) (2020-17753.sol#349-353) - RC.takeEther(address) (2020-17753.sol#287-316) - RC.userBalance(address) (2020-17753.sol#359-361) - giveToken(buyer) (2020-17753.sol#242) - pendingTokenUser[_buyer] = 0 (2020-17753.sol#325) RC.pendingTokenUser (2020-17753.sol#186) can be used in cross function reentrancies: - RC.giveToken(address) (2020-17753.sol",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "giveToken",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329
+      ],
+      "code": "\tfunction giveToken(address _buyer) internal {\n\t    require( pendingTokenUser[_buyer] > 0 );\n\n\t\ttokenUser[_buyer] = tokenUser[_buyer].add(pendingTokenUser[_buyer]);\n\t\n\t\ttokenSaleContract.claim(_buyer, pendingTokenUser[_buyer]);\n\t\tsoldTokens = soldTokens.add(pendingTokenUser[_buyer]);\n\t\tpendingTokenUser[_buyer] = 0;\n\t\t\n\t\ttokenSaleContract.wallet().transfer(etherUser[_buyer]);\n\t\tetherUser[_buyer] = 0;\n\t}",
+      "reason": "Reentrancy in RC.giveToken(address) (2020-17753.sol#318-329): External calls: - tokenSaleContract.claim(_buyer,pendingTokenUser[_buyer]) (2020-17753.sol#323) - tokenSaleContract.wallet().transfer(etherUser[_buyer]) (2020-17753.sol#327) External calls sending eth: - tokenSaleContract.wallet().transfer(etherUser[_buyer]) (2020-17753.sol#327) State variables written after the call(s): - etherUser[_buyer] = 0 (2020-17753.sol#328) RC.etherUser (2020-17753.sol#185) can be used in cross function reentrancies: - RC.etherUser (2020-17753.sol#185) - RC.giveToken(address) (2020-17753.sol#318-329) - RC.refundEther(address) (2020-17753.sol#349-353) - RC.takeEther(address) (2020-17753.sol#287-316) - RC.userBalance(address) (2020-17753.sol#359-361)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyFromRC",
+      "vulnerability": "unchecked-transfer (High impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "high",
+      "lines": [
+        413,
+        414,
+        415,
+        416,
+        417,
+        418,
+        419,
+        420,
+        421,
+        422,
+        423,
+        424,
+        425,
+        426,
+        427,
+        428,
+        429,
+        430,
+        431,
+        432,
+        433,
+        434,
+        435,
+        436,
+        437,
+        438,
+        439,
+        440
+      ],
+      "code": "    function buyFromRC(address _buyer, uint256 _rcTokenValue, uint256 _remainingTokens) onlyRC isBuyable public payable returns(uint256) {\n        uint256 oneToken = 10 ** uint256(decimals);\n        uint256 tokenValue = tokenValueInEther(_rcTokenValue);\n        uint256 tokenAmount = msg.value.mul(oneToken).div(tokenValue);\n        address _ambassador = msg.sender;\n        \n        \n        uint256 remainingTokens = tokenContract.balanceOf(this);\n        if ( _remainingTokens < remainingTokens ) {\n            remainingTokens = _remainingTokens;\n        }\n        \n        if ( remainingTokens < tokenAmount ) {\n            uint256 refund = (tokenAmount - remainingTokens).mul(tokenValue).div(oneToken);\n            tokenAmount = remainingTokens;\n            forward(msg.value-refund);\n\t\t\tremainingTokens = 0; // set remaining token to 0\n             _buyer.transfer(refund);\n        } else {\n\t\t\tremainingTokens = remainingTokens.sub(tokenAmount); // update remaining token without bonus\n            forward(msg.value);\n        }\n        \n        tokenContract.transfer(_buyer, tokenAmount);\n        emit Buy(_buyer, tokenAmount, _ambassador);\n\t\t\n        return tokenAmount; \n    }",
+      "reason": "TokenSale.buyFromRC(address,uint256,uint256) (2020-17753.sol#413-440) ignores return value by tokenContract.transfer(_buyer,tokenAmount) (2020-17753.sol#436)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-transfer"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "takeEther",
+      "vulnerability": "reentrancy-no-eth (Medium impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "medium",
+      "lines": [
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316
+      ],
+      "code": "\tfunction takeEther(address _buyer) internal {\n\t    require( now > startTime );\n        require( now < endTime );\n        require( msg.value >= etherMinimum); \n        require( remainingTokens > 0 );\n        \n        uint256 oneToken = 10 ** uint256(tokenSaleContract.decimals());\n        uint256 tokenValue = tokenSaleContract.tokenValueInEther(oneTokenInUsdWei);\n        uint256 tokenAmount = msg.value.mul(oneToken).div(tokenValue);\n        \n        uint256 unboughtTokens = tokenInterface(tokenSaleContract.tokenContract()).balanceOf(tokenSaleContract);\n        if ( unboughtTokens > remainingTokens ) {\n            unboughtTokens = remainingTokens;\n        }\n        \n        uint256 refund = 0;\n        if ( unboughtTokens < tokenAmount ) {\n            refund = (tokenAmount - unboughtTokens).mul(tokenValue).div(oneToken);\n            tokenAmount = unboughtTokens;\n\t\t\tremainingTokens = 0; // set remaining token to 0\n            _buyer.transfer(refund);\n        } else {\n\t\t\tremainingTokens = remainingTokens.sub(tokenAmount); // update remaining token without bonus\n        }\n        \n        etherUser[_buyer] = etherUser[_buyer].add(msg.value.sub(refund));\n        pendingTokenUser[_buyer] = pendingTokenUser[_buyer].add(tokenAmount);\t\n        \n        emit Buy( _buyer, msg.value, tokenAmount, oneTokenInUsdWei );\n\t}",
+      "reason": "Reentrancy in RC.takeEther(address) (2020-17753.sol#287-316): External calls: - oneToken = 10 ** uint256(tokenSaleContract.decimals()) (2020-17753.sol#293) - tokenValue = tokenSaleContract.tokenValueInEther(oneTokenInUsdWei) (2020-17753.sol#294) - unboughtTokens = tokenInterface(tokenSaleContract.tokenContract()).balanceOf(tokenSaleContract) (2020-17753.sol#297) State variables written after the call(s): - remainingTokens = 0 (2020-17753.sol#306) RC.remainingTokens (2020-17753.sol#180) can be used in cross function reentrancies: - RC.RC(address,uint256,uint256,uint256,uint256,uint256,address[],uint256[],uint256[]) (2020-17753.sol#191-211) - RC.ended() (2020-17753.sol#250-252) - RC.remainingTokens (2020-17753.sol#180) - RC.remainingTokens() (2020-17753.sol#266-268) - RC.started() (2020-17753.sol#246-248) - RC.takeEther(address) (2020-17753.sol#287-316) - RC.totalTokens() (2020-17753.sol#262-264) - remainingTokens = remainingTokens.sub(tokenAmount) (2020-17753.sol#309) RC.remainingTokens (2020-17753.sol#180) can be used in cross function reentrancies: - RC.RC(address,uint256,uint256,uint256,uint256,uint256,address[],uint256[],uint256[]) (2020-17753.sol#191-211) - RC.ended() (2020-17753.sol#250-252) - RC.remainingTokens (2020-17753.sol#180) - RC.remainingTokens() (2020-17753.sol#266-268) - RC.started() (2020-17753.sol#246-248) - RC.takeEther(address) (2020-17753.sol#287-316) - RC.totalTokens() (2020-17753.sol#262-264)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-no-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "giveToken",
+      "vulnerability": "reentrancy-no-eth (Medium impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "medium",
+      "lines": [
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329
+      ],
+      "code": "\tfunction giveToken(address _buyer) internal {\n\t    require( pendingTokenUser[_buyer] > 0 );\n\n\t\ttokenUser[_buyer] = tokenUser[_buyer].add(pendingTokenUser[_buyer]);\n\t\n\t\ttokenSaleContract.claim(_buyer, pendingTokenUser[_buyer]);\n\t\tsoldTokens = soldTokens.add(pendingTokenUser[_buyer]);\n\t\tpendingTokenUser[_buyer] = 0;\n\t\t\n\t\ttokenSaleContract.wallet().transfer(etherUser[_buyer]);\n\t\tetherUser[_buyer] = 0;\n\t}",
+      "reason": "Reentrancy in RC.giveToken(address) (2020-17753.sol#318-329): External calls: - tokenSaleContract.claim(_buyer,pendingTokenUser[_buyer]) (2020-17753.sol#323) State variables written after the call(s): - pendingTokenUser[_buyer] = 0 (2020-17753.sol#325) RC.pendingTokenUser (2020-17753.sol#186) can be used in cross function reentrancies: - RC.giveToken(address) (2020-17753.sol#318-329) - RC.pendingTokenUser (2020-17753.sol#186) - RC.refundEther(address) (2020-17753.sol#349-353) - RC.takeEther(address) (2020-17753.sol#287-316) - RC.userBalance(address) (2020-17753.sol#359-361)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-no-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "giveToken",
+      "vulnerability": "unused-return (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329
+      ],
+      "code": "\tfunction giveToken(address _buyer) internal {\n\t    require( pendingTokenUser[_buyer] > 0 );\n\n\t\ttokenUser[_buyer] = tokenUser[_buyer].add(pendingTokenUser[_buyer]);\n\t\n\t\ttokenSaleContract.claim(_buyer, pendingTokenUser[_buyer]);\n\t\tsoldTokens = soldTokens.add(pendingTokenUser[_buyer]);\n\t\tpendingTokenUser[_buyer] = 0;\n\t\t\n\t\ttokenSaleContract.wallet().transfer(etherUser[_buyer]);\n\t\tetherUser[_buyer] = 0;\n\t}",
+      "reason": "RC.giveToken(address) (2020-17753.sol#318-329) ignores return value by tokenSaleContract.claim(_buyer,pendingTokenUser[_buyer]) (2020-17753.sol#323)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unused-return"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "claimTokenBonus",
+      "vulnerability": "unused-return (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        331,
+        332,
+        333,
+        334,
+        335,
+        336,
+        337,
+        338,
+        339,
+        340,
+        341,
+        342,
+        343,
+        344,
+        345,
+        346,
+        347
+      ],
+      "code": "    function claimTokenBonus(address _buyer) internal {\n        require( now > endTime );\n        require( tokenUser[_buyer] > 0 );\n        uint256 bonusApplied = 0;\n        for (uint i = 0; i < tokenThreshold.length; i++) {\n            if ( soldTokens > tokenThreshold[i] ) {\n                bonusApplied = bonusThreshold[i];\n\t\t\t}\n\t\t}    \n\t\trequire( bonusApplied > 0 );\n\t\t\n\t\tuint256 addTokenAmount = tokenUser[_buyer].mul( bonusApplied ).div(10**2);\n\t\ttokenUser[_buyer] = 0; \n\t\t\n\t\ttokenSaleContract.claim(_buyer, addTokenAmount);\n\t\t_buyer.transfer(msg.value);\n    }",
+      "reason": "RC.claimTokenBonus(address) (2020-17753.sol#331-347) ignores return value by tokenSaleContract.claim(_buyer,addTokenAmount) (2020-17753.sol#345)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unused-return"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "addMeByRC",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        451,
+        452,
+        453,
+        454,
+        455,
+        456,
+        457
+      ],
+      "code": "    function addMeByRC() public {\n        require(tx.origin == owner);\n        \n        rc[ msg.sender ]  = true;\n        \n        emit NewRC(msg.sender);\n    }",
+      "reason": "TokenSale.addMeByRC() (2020-17753.sol#451-457) uses tx.origin for authorization: require(bool)(tx.origin == owner) (2020-17753.sol#452)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setTimeRC",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224
+      ],
+      "code": "    function setTimeRC(uint256 _startTime, uint256 _endTime ) internal {\n        if( _startTime == 0 ) {\n            startTime = tokenSaleContract.startTime();\n        } else {\n            startTime = _startTime;\n        }\n        if( _endTime == 0 ) {\n            endTime = tokenSaleContract.endTime();\n        } else {\n            endTime = _endTime;\n        }\n    }",
+      "reason": "Reentrancy in RC.setTimeRC(uint256,uint256) (2020-17753.sol#213-224): External calls: - startTime = tokenSaleContract.startTime() (2020-17753.sol#215) State variables written after the call(s): - endTime = _endTime (2020-17753.sol#222)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setTimeRC",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        213,
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222,
+        223,
+        224
+      ],
+      "code": "    function setTimeRC(uint256 _startTime, uint256 _endTime ) internal {\n        if( _startTime == 0 ) {\n            startTime = tokenSaleContract.startTime();\n        } else {\n            startTime = _startTime;\n        }\n        if( _endTime == 0 ) {\n            endTime = tokenSaleContract.endTime();\n        } else {\n            endTime = _endTime;\n        }\n    }",
+      "reason": "Reentrancy in RC.setTimeRC(uint256,uint256) (2020-17753.sol#213-224): External calls: - startTime = tokenSaleContract.startTime() (2020-17753.sol#215) - endTime = tokenSaleContract.endTime() (2020-17753.sol#220) State variables written after the call(s): - endTime = tokenSaleContract.endTime() (2020-17753.sol#220)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setTime",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        231,
+        232,
+        233,
+        234
+      ],
+      "code": "    function setTime(uint256 _newStart, uint256 _newEnd) public onlyTokenSaleOwner {\n        if ( _newStart != 0 ) startTime = _newStart;\n        if ( _newEnd != 0 ) endTime = _newEnd;\n    }",
+      "reason": "RC.setTime(uint256,uint256) (2020-17753.sol#231-234) should emit an event for: - startTime = _newStart (2020-17753.sol#232) - endTime = _newEnd (2020-17753.sol#233)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setTime",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        231,
+        232,
+        233,
+        234
+      ],
+      "code": "    function setTime(uint256 _newStart, uint256 _newEnd) public onlyTokenSaleOwner {\n        if ( _newStart != 0 ) startTime = _newStart;\n        if ( _newEnd != 0 ) endTime = _newEnd;\n    }",
+      "reason": "Reentrancy in RC.setTime(uint256,uint256) (2020-17753.sol#231-234): External calls: - onlyTokenSaleOwner() (2020-17753.sol#231) - require(bool)(msg.sender == tokenSaleContract.owner()) (2020-17753.sol#227) State variables written after the call(s): - endTime = _newEnd (2020-17753.sol#233) - startTime = _newStart (2020-17753.sol#232)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "changeMinimum",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        236,
+        237,
+        238
+      ],
+      "code": "    function changeMinimum(uint256 _newEtherMinimum) public onlyTokenSaleOwner {\n        etherMinimum = _newEtherMinimum;\n    }",
+      "reason": "RC.changeMinimum(uint256) (2020-17753.sol#236-238) should emit an event for: - etherMinimum = _newEtherMinimum (2020-17753.sol#237)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "changeMinimum",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        236,
+        237,
+        238
+      ],
+      "code": "    function changeMinimum(uint256 _newEtherMinimum) public onlyTokenSaleOwner {\n        etherMinimum = _newEtherMinimum;\n    }",
+      "reason": "Reentrancy in RC.changeMinimum(uint256) (2020-17753.sol#236-238): External calls: - onlyTokenSaleOwner() (2020-17753.sol#236) - require(bool)(msg.sender == tokenSaleContract.owner()) (2020-17753.sol#227) State variables written after the call(s): - etherMinimum = _newEtherMinimum (2020-17753.sol#237)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "started",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        246,
+        247,
+        248
+      ],
+      "code": "    function started() public view returns(bool);",
+      "reason": "RC.started() (2020-17753.sol#246-248) uses timestamp for comparisons Dangerous comparisons: - now > startTime || remainingTokens == 0 (2020-17753.sol#247)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "ended",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        250,
+        251,
+        252
+      ],
+      "code": "    function ended() public view returns(bool);",
+      "reason": "RC.ended() (2020-17753.sol#250-252) uses timestamp for comparisons Dangerous comparisons: - now > endTime || remainingTokens == 0 (2020-17753.sol#251)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "fallback",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283
+      ],
+      "code": "\tfunction () public payable{\n\t    require( now > startTime );\n\t    if(now < endTime) {\n\t        takeEther(msg.sender);\n\t    } else {\n\t        claimTokenBonus(msg.sender);\n\t    }\n\n\t}",
+      "reason": "RC.fallback() (2020-17753.sol#275-283) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > startTime) (2020-17753.sol#276) - now < endTime (2020-17753.sol#277)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "takeEther",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316
+      ],
+      "code": "\tfunction takeEther(address _buyer) internal {\n\t    require( now > startTime );\n        require( now < endTime );\n        require( msg.value >= etherMinimum); \n        require( remainingTokens > 0 );\n        \n        uint256 oneToken = 10 ** uint256(tokenSaleContract.decimals());\n        uint256 tokenValue = tokenSaleContract.tokenValueInEther(oneTokenInUsdWei);\n        uint256 tokenAmount = msg.value.mul(oneToken).div(tokenValue);\n        \n        uint256 unboughtTokens = tokenInterface(tokenSaleContract.tokenContract()).balanceOf(tokenSaleContract);\n        if ( unboughtTokens > remainingTokens ) {\n            unboughtTokens = remainingTokens;\n        }\n        \n        uint256 refund = 0;\n        if ( unboughtTokens < tokenAmount ) {\n            refund = (tokenAmount - unboughtTokens).mul(tokenValue).div(oneToken);\n            tokenAmount = unboughtTokens;\n\t\t\tremainingTokens = 0; // set remaining token to 0\n            _buyer.transfer(refund);\n        } else {\n\t\t\tremainingTokens = remainingTokens.sub(tokenAmount); // update remaining token without bonus\n        }\n        \n        etherUser[_buyer] = etherUser[_buyer].add(msg.value.sub(refund));\n        pendingTokenUser[_buyer] = pendingTokenUser[_buyer].add(tokenAmount);\t\n        \n        emit Buy( _buyer, msg.value, tokenAmount, oneTokenInUsdWei );\n\t}",
+      "reason": "Reentrancy in RC.takeEther(address) (2020-17753.sol#287-316): External calls: - oneToken = 10 ** uint256(tokenSaleContract.decimals()) (2020-17753.sol#293) - tokenValue = tokenSaleContract.tokenValueInEther(oneTokenInUsdWei) (2020-17753.sol#294) - unboughtTokens = tokenInterface(tokenSaleContract.tokenContract()).balanceOf(tokenSaleContract) (2020-17753.sol#297) External calls sending eth: - _buyer.transfer(refund) (2020-17753.sol#307) State variables written after the call(s): - etherUser[_buyer] = etherUser[_buyer].add(msg.value.sub(refund)) (2020-17753.sol#312) - pendingTokenUser[_buyer] = pendingTokenUser[_buyer].add(tokenAmount) (2020-17753.sol#313)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "takeEther",
+      "vulnerability": "reentrancy-events (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316
+      ],
+      "code": "\tfunction takeEther(address _buyer) internal {\n\t    require( now > startTime );\n        require( now < endTime );\n        require( msg.value >= etherMinimum); \n        require( remainingTokens > 0 );\n        \n        uint256 oneToken = 10 ** uint256(tokenSaleContract.decimals());\n        uint256 tokenValue = tokenSaleContract.tokenValueInEther(oneTokenInUsdWei);\n        uint256 tokenAmount = msg.value.mul(oneToken).div(tokenValue);\n        \n        uint256 unboughtTokens = tokenInterface(tokenSaleContract.tokenContract()).balanceOf(tokenSaleContract);\n        if ( unboughtTokens > remainingTokens ) {\n            unboughtTokens = remainingTokens;\n        }\n        \n        uint256 refund = 0;\n        if ( unboughtTokens < tokenAmount ) {\n            refund = (tokenAmount - unboughtTokens).mul(tokenValue).div(oneToken);\n            tokenAmount = unboughtTokens;\n\t\t\tremainingTokens = 0; // set remaining token to 0\n            _buyer.transfer(refund);\n        } else {\n\t\t\tremainingTokens = remainingTokens.sub(tokenAmount); // update remaining token without bonus\n        }\n        \n        etherUser[_buyer] = etherUser[_buyer].add(msg.value.sub(refund));\n        pendingTokenUser[_buyer] = pendingTokenUser[_buyer].add(tokenAmount);\t\n        \n        emit Buy( _buyer, msg.value, tokenAmount, oneTokenInUsdWei );\n\t}",
+      "reason": "Reentrancy in RC.takeEther(address) (2020-17753.sol#287-316): External calls: - oneToken = 10 ** uint256(tokenSaleContract.decimals()) (2020-17753.sol#293) - tokenValue = tokenSaleContract.tokenValueInEther(oneTokenInUsdWei) (2020-17753.sol#294) - unboughtTokens = tokenInterface(tokenSaleContract.tokenContract()).balanceOf(tokenSaleContract) (2020-17753.sol#297) External calls sending eth: - _buyer.transfer(refund) (2020-17753.sol#307) Event emitted after the call(s): - Buy(_buyer,msg.value,tokenAmount,oneTokenInUsdWei) (2020-17753.sol#315)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-events"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "takeEther",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316
+      ],
+      "code": "\tfunction takeEther(address _buyer) internal {\n\t    require( now > startTime );\n        require( now < endTime );\n        require( msg.value >= etherMinimum); \n        require( remainingTokens > 0 );\n        \n        uint256 oneToken = 10 ** uint256(tokenSaleContract.decimals());\n        uint256 tokenValue = tokenSaleContract.tokenValueInEther(oneTokenInUsdWei);\n        uint256 tokenAmount = msg.value.mul(oneToken).div(tokenValue);\n        \n        uint256 unboughtTokens = tokenInterface(tokenSaleContract.tokenContract()).balanceOf(tokenSaleContract);\n        if ( unboughtTokens > remainingTokens ) {\n            unboughtTokens = remainingTokens;\n        }\n        \n        uint256 refund = 0;\n        if ( unboughtTokens < tokenAmount ) {\n            refund = (tokenAmount - unboughtTokens).mul(tokenValue).div(oneToken);\n            tokenAmount = unboughtTokens;\n\t\t\tremainingTokens = 0; // set remaining token to 0\n            _buyer.transfer(refund);\n        } else {\n\t\t\tremainingTokens = remainingTokens.sub(tokenAmount); // update remaining token without bonus\n        }\n        \n        etherUser[_buyer] = etherUser[_buyer].add(msg.value.sub(refund));\n        pendingTokenUser[_buyer] = pendingTokenUser[_buyer].add(tokenAmount);\t\n        \n        emit Buy( _buyer, msg.value, tokenAmount, oneTokenInUsdWei );\n\t}",
+      "reason": "RC.takeEther(address) (2020-17753.sol#287-316) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > startTime) (2020-17753.sol#288) - require(bool)(now < endTime) (2020-17753.sol#289)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "giveToken",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324,
+        325,
+        326,
+        327,
+        328,
+        329
+      ],
+      "code": "\tfunction giveToken(address _buyer) internal {\n\t    require( pendingTokenUser[_buyer] > 0 );\n\n\t\ttokenUser[_buyer] = tokenUser[_buyer].add(pendingTokenUser[_buyer]);\n\t\n\t\ttokenSaleContract.claim(_buyer, pendingTokenUser[_buyer]);\n\t\tsoldTokens = soldTokens.add(pendingTokenUser[_buyer]);\n\t\tpendingTokenUser[_buyer] = 0;\n\t\t\n\t\ttokenSaleContract.wallet().transfer(etherUser[_buyer]);\n\t\tetherUser[_buyer] = 0;\n\t}",
+      "reason": "Reentrancy in RC.giveToken(address) (2020-17753.sol#318-329): External calls: - tokenSaleContract.claim(_buyer,pendingTokenUser[_buyer]) (2020-17753.sol#323) State variables written after the call(s): - soldTokens = soldTokens.add(pendingTokenUser[_buyer]) (2020-17753.sol#324)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "claimTokenBonus",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        331,
+        332,
+        333,
+        334,
+        335,
+        336,
+        337,
+        338,
+        339,
+        340,
+        341,
+        342,
+        343,
+        344,
+        345,
+        346,
+        347
+      ],
+      "code": "    function claimTokenBonus(address _buyer) internal {\n        require( now > endTime );\n        require( tokenUser[_buyer] > 0 );\n        uint256 bonusApplied = 0;\n        for (uint i = 0; i < tokenThreshold.length; i++) {\n            if ( soldTokens > tokenThreshold[i] ) {\n                bonusApplied = bonusThreshold[i];\n\t\t\t}\n\t\t}    \n\t\trequire( bonusApplied > 0 );\n\t\t\n\t\tuint256 addTokenAmount = tokenUser[_buyer].mul( bonusApplied ).div(10**2);\n\t\ttokenUser[_buyer] = 0; \n\t\t\n\t\ttokenSaleContract.claim(_buyer, addTokenAmount);\n\t\t_buyer.transfer(msg.value);\n    }",
+      "reason": "RC.claimTokenBonus(address) (2020-17753.sol#331-347) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > endTime) (2020-17753.sol#332)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "refundEther",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        349,
+        350,
+        351,
+        352,
+        353
+      ],
+      "code": "    function refundEther(address to) public onlyTokenSaleOwner {\n        to.transfer(etherUser[to]);\n        etherUser[to] = 0;\n        pendingTokenUser[to] = 0;\n    }",
+      "reason": "Reentrancy in RC.refundEther(address) (2020-17753.sol#349-353): External calls: - onlyTokenSaleOwner() (2020-17753.sol#349) - require(bool)(msg.sender == tokenSaleContract.owner()) (2020-17753.sol#227) External calls sending eth: - to.transfer(etherUser[to]) (2020-17753.sol#350) State variables written after the call(s): - etherUser[to] = 0 (2020-17753.sol#351) - pendingTokenUser[to] = 0 (2020-17753.sol#352)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "refundEther",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        350
+      ],
+      "code": "    function refundEther(address to) public onlyTokenSaleOwner {\n        to.transfer(etherUser[to]);\n        etherUser[to] = 0;\n        pendingTokenUser[to] = 0;\n    }",
+      "reason": "RC.refundEther(address).to (2020-17753.sol#349) lacks a zero-check on : - to.transfer(etherUser[to]) (2020-17753.sol#350)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        356
+      ],
+      "code": "    function withdraw(address to, uint256 value) public onlyTokenSaleOwner { \n        to.transfer(value);\n    }",
+      "reason": "RC.withdraw(address,uint256).to (2020-17753.sol#355) lacks a zero-check on : - to.transfer(value) (2020-17753.sol#356)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyFromRC",
+      "vulnerability": "reentrancy-events (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        413,
+        414,
+        415,
+        416,
+        417,
+        418,
+        419,
+        420,
+        421,
+        422,
+        423,
+        424,
+        425,
+        426,
+        427,
+        428,
+        429,
+        430,
+        431,
+        432,
+        433,
+        434,
+        435,
+        436,
+        437,
+        438,
+        439,
+        440
+      ],
+      "code": "    function buyFromRC(address _buyer, uint256 _rcTokenValue, uint256 _remainingTokens) onlyRC isBuyable public payable returns(uint256) {\n        uint256 oneToken = 10 ** uint256(decimals);\n        uint256 tokenValue = tokenValueInEther(_rcTokenValue);\n        uint256 tokenAmount = msg.value.mul(oneToken).div(tokenValue);\n        address _ambassador = msg.sender;\n        \n        \n        uint256 remainingTokens = tokenContract.balanceOf(this);\n        if ( _remainingTokens < remainingTokens ) {\n            remainingTokens = _remainingTokens;\n        }\n        \n        if ( remainingTokens < tokenAmount ) {\n            uint256 refund = (tokenAmount - remainingTokens).mul(tokenValue).div(oneToken);\n            tokenAmount = remainingTokens;\n            forward(msg.value-refund);\n\t\t\tremainingTokens = 0; // set remaining token to 0\n             _buyer.transfer(refund);\n        } else {\n\t\t\tremainingTokens = remainingTokens.sub(tokenAmount); // update remaining token without bonus\n            forward(msg.value);\n        }\n        \n        tokenContract.transfer(_buyer, tokenAmount);\n        emit Buy(_buyer, tokenAmount, _ambassador);\n\t\t\n        return tokenAmount; \n    }",
+      "reason": "Reentrancy in TokenSale.buyFromRC(address,uint256,uint256) (2020-17753.sol#413-440): External calls: - tokenValue = tokenValueInEther(_rcTokenValue) (2020-17753.sol#415) - oneEtherInUsd = rateContract.readRate(usd) (2020-17753.sol#391) - remainingTokens = tokenContract.balanceOf(this) (2020-17753.sol#420) - tokenContract.transfer(_buyer,tokenAmount) (2020-17753.sol#436) - isBuyable() (2020-17753.sol#413) - remainingTokens = tokenContract.balanceOf(this) (2020-17753.sol#401) External calls sending eth: - forward(msg.value - refund) (2020-17753.sol#428) - advisor.transfer(advisorAmount) (2020-17753.sol#445) - wallet.transfer(walletAmount) (2020-17753.sol#446) - _buyer.transfer(refund) (2020-17753.sol#430) - forward(msg.value) (2020-17753.sol#433) - advisor.transfer(advisorAmount) (2020-17753.sol#445) - wallet.transfer(walletAmount) (2020-17753.sol#446) Event emitted after the call(s): - Buy(_buyer,tokenAmount,_ambassador) (2020-17753.sol#437)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-events"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyFromRC",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        430
+      ],
+      "code": "    function buyFromRC(address _buyer, uint256 _rcTokenValue, uint256 _remainingTokens) onlyRC isBuyable public payable returns(uint256) {\n        uint256 oneToken = 10 ** uint256(decimals);\n        uint256 tokenValue = tokenValueInEther(_rcTokenValue);\n        uint256 tokenAmount = msg.value.mul(oneToken).div(tokenValue);\n        address _ambassador = msg.sender;\n        \n        \n        uint256 remainingTokens = tokenContract.balanceOf(this);\n        if ( _remainingTokens < remainingTokens ) {\n            remainingTokens = _remainingTokens;\n        }\n        \n        if ( remainingTokens < tokenAmount ) {\n            uint256 refund = (tokenAmount - remainingTokens).mul(tokenValue).div(oneToken);\n            tokenAmount = remainingTokens;\n            forward(msg.value-refund);\n\t\t\tremainingTokens = 0; // set remaining token to 0\n             _buyer.transfer(refund);\n        } else {\n\t\t\tremainingTokens = remainingTokens.sub(tokenAmount); // update remaining token without bonus\n            forward(msg.value);\n        }\n        \n        tokenContract.transfer(_buyer, tokenAmount);\n        emit Buy(_buyer, tokenAmount, _ambassador);\n\t\t\n        return tokenAmount; \n    }",
+      "reason": "TokenSale.buyFromRC(address,uint256,uint256)._buyer (2020-17753.sol#413) lacks a zero-check on : - _buyer.transfer(refund) (2020-17753.sol#430)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        465
+      ],
+      "code": "    function withdraw(address to, uint256 value) public onlyTokenSaleOwner { \n        to.transfer(value);\n    }",
+      "reason": "TokenSale.withdraw(address,uint256).to (2020-17753.sol#464) lacks a zero-check on : - to.transfer(value) (2020-17753.sol#465)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setWalletAddress",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        477
+      ],
+      "code": "    function setWalletAddress(address _wallet) public onlyOwner {\n        wallet = _wallet;\n    }",
+      "reason": "TokenSale.setWalletAddress(address)._wallet (2020-17753.sol#476) lacks a zero-check on : - wallet = _wallet (2020-17753.sol#477)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setAdvisorAddress",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        481
+      ],
+      "code": "    function setAdvisorAddress(address _advisor) public onlyOwner {\n            advisor = _advisor;\n    }",
+      "reason": "TokenSale.setAdvisorAddress(address)._advisor (2020-17753.sol#480) lacks a zero-check on : - advisor = _advisor (2020-17753.sol#481)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setAdvisorFee",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        484,
+        485,
+        486
+      ],
+      "code": "    function setAdvisorFee(uint256 _advisorFee) public onlyOwner {\n            advisorFee = _advisorFee;\n    }",
+      "reason": "TokenSale.setAdvisorFee(uint256) (2020-17753.sol#484-486) should emit an event for: - advisorFee = _advisorFee (2020-17753.sol#485)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    }
+  ],
+  "duration_s": 2.0945050716400146
+}

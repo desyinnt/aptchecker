@@ -1,0 +1,52 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "PayWinner",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        94,
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106,
+        107,
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118,
+        119
+      ],
+      "code": "    function PayWinner( address winner ) private \n    { \n        require(numtickets == maxTickets);\n        \n\t\t//calc reward\n        uint ownerTax = 6 * totalBounty / 100;\n        uint winnerPrice = totalBounty - ownerTax;\n        \n        LottoComplete(msg.sender, lottoIndex, winnerPrice);\n         \n\t\t//reset values\n        lottoIndex += 1;\n        numtickets = 0;\n        totalBounty = 0;\n\t\t\n\t\t//change max tickets to give unpredictability\n\t\tif(_direction == 0 && maxTickets < 20) maxTickets += 1;\n\t\tif(_direction == 1 && maxTickets > 10) maxTickets -= 1;\n\t\t\n\t\tif(_direction == 0 && maxTickets == 20) _direction = 1;\n\t\tif(_direction == 1 && maxTickets == 10) _direction = 0;\n         \n\t\t//give real money\n        worldOwner.transfer(ownerTax);\n        winner.transfer(winnerPrice); \n    }",
+      "reason": "LottoCount.PayWinner(address) (2018-15552.sol#94-119) sends eth to arbitrary user Dangerous calls: - worldOwner.transfer(ownerTax) (2018-15552.sol#117) - winner.transfer(winnerPrice) (2018-15552.sol#118)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    }
+  ],
+  "duration_s": 1.672956943511963
+}

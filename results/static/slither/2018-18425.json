@@ -1,0 +1,49 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "(contract)",
+      "vulnerability": "shadowing-abstract (Medium impact, High confidence)",
+      "category": "shadowing",
+      "severity": "medium",
+      "lines": [
+        83
+      ],
+      "code": "",
+      "reason": "Primeo.totalSupply (2018-18425.sol#83) shadows: - ERC20Basic.totalSupply (2018-18425.sol#58)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-abstract"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        115,
+        116,
+        117,
+        118,
+        119
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner public {\n        if (newOwner != address(0)) {\n            owner = newOwner;\n        }\n    }",
+      "reason": "Primeo.transferOwnership(address) (2018-18425.sol#115-119) should emit an event for: - owner = newOwner (2018-18425.sol#117)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    }
+  ],
+  "duration_s": 1.7745110988616943
+}

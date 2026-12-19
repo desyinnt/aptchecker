@@ -1,0 +1,49 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.6.4",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "doSend",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        23,
+        24,
+        25
+      ],
+      "code": "    function doSend(uint256 amount) public {\n        _callable.send(amount);\n    }",
+      "reason": "HardcodedNotGood.doSend(uint256) (SWC-134.sol#23-25) ignores return value by _callable.send(amount) (SWC-134.sol#24)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "callLowLevel",
+      "vulnerability": "unchecked-lowlevel (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        27,
+        28,
+        29
+      ],
+      "code": "    function callLowLevel() public {\n         _callable.call.value(0).gas(10000)(\"\");\n     }",
+      "reason": "HardcodedNotGood.callLowLevel() (SWC-134.sol#27-29) ignores return value by _callable.call.value(0).gas(10000)() (SWC-134.sol#28)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-lowlevel"
+      ]
+    }
+  ],
+  "duration_s": 5.62510085105896
+}

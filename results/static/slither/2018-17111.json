@@ -1,0 +1,47 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "totalSupply",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        14
+      ],
+      "code": "     function totalSupply() constant returns (uint256 totalSupply);",
+      "reason": "ERC20Interface.totalSupply().totalSupply (2018-17111.sol#14) shadows: - ERC20Interface.totalSupply() (2018-17111.sol#14) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "totalSupply",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        69,
+        70,
+        71
+      ],
+      "code": "     function totalSupply() constant returns (uint256 totalSupply);",
+      "reason": "Coinlancer.totalSupply().totalSupply (2018-17111.sol#69) shadows: - Coinlancer.totalSupply() (2018-17111.sol#69-71) (function) - ERC20Interface.totalSupply() (2018-17111.sol#14) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    }
+  ],
+  "duration_s": 1.5481672286987305
+}

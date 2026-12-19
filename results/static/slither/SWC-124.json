@@ -1,0 +1,48 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "PushBonusCode",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        16
+      ],
+      "code": "    function PushBonusCode(uint c) public {\n        bonusCodes.push(c);\n    }",
+      "reason": "Wallet (SWC-124.sol#3-33) contract sets array length with a user-controlled value: - bonusCodes.push(c) (SWC-124.sol#16)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "PopBonusCode",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        19,
+        20,
+        21,
+        22
+      ],
+      "code": "    function PopBonusCode() public {\n        require(0 <= bonusCodes.length);\n        bonusCodes.length--;\n    }",
+      "reason": "Wallet.PopBonusCode() (SWC-124.sol#19-22) contains a tautology or contradiction: - require(bool)(0 <= bonusCodes.length) (SWC-124.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    }
+  ],
+  "duration_s": 1.3850557804107666
+}

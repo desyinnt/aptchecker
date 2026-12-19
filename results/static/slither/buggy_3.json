@@ -1,0 +1,189 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transfer_intou26",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64
+      ],
+      "code": "function transfer_intou26(address _to, uint _value) public returns (bool) {\n    require(balances_intou26[msg.sender] - _value >= 0);  //bug\n    balances_intou26[msg.sender] -= _value;  //bug\n    balances_intou26[_to] += _value;  //bug\n    return true;\n  }",
+      "reason": "CareerOnToken.transfer_intou26(address,uint256) (buggy_3.sol#59-64) contains a tautology or contradiction: - require(bool)(balances_intou26[msg.sender] - _value >= 0) (buggy_3.sol#60)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer_intou38",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        79,
+        80,
+        81,
+        82,
+        83,
+        84
+      ],
+      "code": "function transfer_intou38(address _to, uint _value) public returns (bool) {\n    require(balances_intou38[msg.sender] - _value >= 0);  //bug\n    balances_intou38[msg.sender] -= _value;  //bug\n    balances_intou38[_to] += _value;  //bug\n    return true;\n  }",
+      "reason": "CareerOnToken.transfer_intou38(address,uint256) (buggy_3.sol#79-84) contains a tautology or contradiction: - require(bool)(balances_intou38[msg.sender] - _value >= 0) (buggy_3.sol#80)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer_intou14",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        169,
+        170,
+        171,
+        172,
+        173,
+        174
+      ],
+      "code": "function transfer_intou14(address _to, uint _value) public returns (bool) {\n    require(balances_intou14[msg.sender] - _value >= 0);  //bug\n    balances_intou14[msg.sender] -= _value;  //bug\n    balances_intou14[_to] += _value;  //bug\n    return true;\n  }",
+      "reason": "CareerOnToken.transfer_intou14(address,uint256) (buggy_3.sol#169-174) contains a tautology or contradiction: - require(bool)(balances_intou14[msg.sender] - _value >= 0) (buggy_3.sol#170)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer_intou30",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        185,
+        186,
+        187,
+        188,
+        189,
+        190
+      ],
+      "code": "function transfer_intou30(address _to, uint _value) public returns (bool) {\n    require(balances_intou30[msg.sender] - _value >= 0);  //bug\n    balances_intou30[msg.sender] -= _value;  //bug\n    balances_intou30[_to] += _value;  //bug\n    return true;\n  }",
+      "reason": "CareerOnToken.transfer_intou30(address,uint256) (buggy_3.sol#185-190) contains a tautology or contradiction: - require(bool)(balances_intou30[msg.sender] - _value >= 0) (buggy_3.sol#186)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw_intou13",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27
+      ],
+      "code": "function withdraw_intou13() public {\n        require(now > lockTime_intou13[msg.sender]);    \n        uint transferValue_intou13 = 10;           \n        msg.sender.transfer(transferValue_intou13);\n    }",
+      "reason": "CareerOnToken.withdraw_intou13() (buggy_3.sol#23-27) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > lockTime_intou13[msg.sender]) (buggy_3.sol#24)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw_intou9",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "code": "function withdraw_intou9() public {\n        require(now > lockTime_intou9[msg.sender]);    \n        uint transferValue_intou9 = 10;           \n        msg.sender.transfer(transferValue_intou9);\n    }",
+      "reason": "CareerOnToken.withdraw_intou9() (buggy_3.sol#35-39) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > lockTime_intou9[msg.sender]) (buggy_3.sol#36)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw_intou25",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "function withdraw_intou25() public {\n        require(now > lockTime_intou25[msg.sender]);    \n        uint transferValue_intou25 = 10;           \n        msg.sender.transfer(transferValue_intou25);\n    }",
+      "reason": "CareerOnToken.withdraw_intou25() (buggy_3.sol#46-50) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > lockTime_intou25[msg.sender]) (buggy_3.sol#47)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw_intou33",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        255,
+        256,
+        257,
+        258,
+        259
+      ],
+      "code": "function withdraw_intou33() public {\n        require(now > lockTime_intou33[msg.sender]);    \n        uint transferValue_intou33 = 10;           \n        msg.sender.transfer(transferValue_intou33);\n    }",
+      "reason": "CareerOnToken.withdraw_intou33() (buggy_3.sol#255-259) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > lockTime_intou33[msg.sender]) (buggy_3.sol#256)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    }
+  ],
+  "duration_s": 1.4844131469726562
+}

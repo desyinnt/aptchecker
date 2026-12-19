@@ -1,0 +1,319 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "MON",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        256
+      ],
+      "code": " function MON(address _benef,uint256 _start,uint256 _sumMul,uint256 _period) public{\n     beneficiary = _benef;\n     if(_start==0){\n         start = GetNow();\n     }\n     else{\n         start = _start;\n     }\n     if(_period!=0){\n         period = _period;\n     }\n     if(_sumMul!=0){\n         sumMultiplayer = _sumMul;\n     }\n     stageDataStore.push(StageData(uint128(start+period*151),uint64(50*sumMultiplayer),uint64(5000)));\n     stageDataStore.push(StageData(uint128(start+period*243),uint64(60*sumMultiplayer),uint64(3000)));\n     stageDataStore.push(StageData(uint128(start+period*334),uint64(50*sumMultiplayer),uint64(1666)));\n     stageDataStore.push(StageData(uint128(start+period*455),uint64(60*sumMultiplayer),uint64(1500)));\n     stageDataStore.push(StageData(uint128(start+period*548),uint64(65*sumMultiplayer),uint64(1444)));\n     stageDataStore.push(StageData(uint128(start+period*641),uint64(55*sumMultiplayer),uint64(1000)));\n     \n }",
+      "reason": "MON (2020-17752.sol#202-422) contract sets array length with a user-controlled value: - stageDataStore.push(StageData(uint128(start + period * 243),uint64(60 * sumMultiplayer),uint64(3000))) (2020-17752.sol#256)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "MON",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        257
+      ],
+      "code": " function MON(address _benef,uint256 _start,uint256 _sumMul,uint256 _period) public{\n     beneficiary = _benef;\n     if(_start==0){\n         start = GetNow();\n     }\n     else{\n         start = _start;\n     }\n     if(_period!=0){\n         period = _period;\n     }\n     if(_sumMul!=0){\n         sumMultiplayer = _sumMul;\n     }\n     stageDataStore.push(StageData(uint128(start+period*151),uint64(50*sumMultiplayer),uint64(5000)));\n     stageDataStore.push(StageData(uint128(start+period*243),uint64(60*sumMultiplayer),uint64(3000)));\n     stageDataStore.push(StageData(uint128(start+period*334),uint64(50*sumMultiplayer),uint64(1666)));\n     stageDataStore.push(StageData(uint128(start+period*455),uint64(60*sumMultiplayer),uint64(1500)));\n     stageDataStore.push(StageData(uint128(start+period*548),uint64(65*sumMultiplayer),uint64(1444)));\n     stageDataStore.push(StageData(uint128(start+period*641),uint64(55*sumMultiplayer),uint64(1000)));\n     \n }",
+      "reason": "MON (2020-17752.sol#202-422) contract sets array length with a user-controlled value: - stageDataStore.push(StageData(uint128(start + period * 334),uint64(50 * sumMultiplayer),uint64(1666))) (2020-17752.sol#257)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "MON",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        258
+      ],
+      "code": " function MON(address _benef,uint256 _start,uint256 _sumMul,uint256 _period) public{\n     beneficiary = _benef;\n     if(_start==0){\n         start = GetNow();\n     }\n     else{\n         start = _start;\n     }\n     if(_period!=0){\n         period = _period;\n     }\n     if(_sumMul!=0){\n         sumMultiplayer = _sumMul;\n     }\n     stageDataStore.push(StageData(uint128(start+period*151),uint64(50*sumMultiplayer),uint64(5000)));\n     stageDataStore.push(StageData(uint128(start+period*243),uint64(60*sumMultiplayer),uint64(3000)));\n     stageDataStore.push(StageData(uint128(start+period*334),uint64(50*sumMultiplayer),uint64(1666)));\n     stageDataStore.push(StageData(uint128(start+period*455),uint64(60*sumMultiplayer),uint64(1500)));\n     stageDataStore.push(StageData(uint128(start+period*548),uint64(65*sumMultiplayer),uint64(1444)));\n     stageDataStore.push(StageData(uint128(start+period*641),uint64(55*sumMultiplayer),uint64(1000)));\n     \n }",
+      "reason": "MON (2020-17752.sol#202-422) contract sets array length with a user-controlled value: - stageDataStore.push(StageData(uint128(start + period * 455),uint64(60 * sumMultiplayer),uint64(1500))) (2020-17752.sol#258)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "MON",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        259
+      ],
+      "code": " function MON(address _benef,uint256 _start,uint256 _sumMul,uint256 _period) public{\n     beneficiary = _benef;\n     if(_start==0){\n         start = GetNow();\n     }\n     else{\n         start = _start;\n     }\n     if(_period!=0){\n         period = _period;\n     }\n     if(_sumMul!=0){\n         sumMultiplayer = _sumMul;\n     }\n     stageDataStore.push(StageData(uint128(start+period*151),uint64(50*sumMultiplayer),uint64(5000)));\n     stageDataStore.push(StageData(uint128(start+period*243),uint64(60*sumMultiplayer),uint64(3000)));\n     stageDataStore.push(StageData(uint128(start+period*334),uint64(50*sumMultiplayer),uint64(1666)));\n     stageDataStore.push(StageData(uint128(start+period*455),uint64(60*sumMultiplayer),uint64(1500)));\n     stageDataStore.push(StageData(uint128(start+period*548),uint64(65*sumMultiplayer),uint64(1444)));\n     stageDataStore.push(StageData(uint128(start+period*641),uint64(55*sumMultiplayer),uint64(1000)));\n     \n }",
+      "reason": "MON (2020-17752.sol#202-422) contract sets array length with a user-controlled value: - stageDataStore.push(StageData(uint128(start + period * 548),uint64(65 * sumMultiplayer),uint64(1444))) (2020-17752.sol#259)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "MON",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        260
+      ],
+      "code": " function MON(address _benef,uint256 _start,uint256 _sumMul,uint256 _period) public{\n     beneficiary = _benef;\n     if(_start==0){\n         start = GetNow();\n     }\n     else{\n         start = _start;\n     }\n     if(_period!=0){\n         period = _period;\n     }\n     if(_sumMul!=0){\n         sumMultiplayer = _sumMul;\n     }\n     stageDataStore.push(StageData(uint128(start+period*151),uint64(50*sumMultiplayer),uint64(5000)));\n     stageDataStore.push(StageData(uint128(start+period*243),uint64(60*sumMultiplayer),uint64(3000)));\n     stageDataStore.push(StageData(uint128(start+period*334),uint64(50*sumMultiplayer),uint64(1666)));\n     stageDataStore.push(StageData(uint128(start+period*455),uint64(60*sumMultiplayer),uint64(1500)));\n     stageDataStore.push(StageData(uint128(start+period*548),uint64(65*sumMultiplayer),uint64(1444)));\n     stageDataStore.push(StageData(uint128(start+period*641),uint64(55*sumMultiplayer),uint64(1000)));\n     \n }",
+      "reason": "MON (2020-17752.sol#202-422) contract sets array length with a user-controlled value: - stageDataStore.push(StageData(uint128(start + period * 641),uint64(55 * sumMultiplayer),uint64(1000))) (2020-17752.sol#260)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "mintCoins",
+      "vulnerability": "divide-before-multiply (Medium impact, Medium confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        399,
+        400,
+        401,
+        402,
+        403,
+        404,
+        405,
+        406,
+        407,
+        408,
+        409,
+        410,
+        411,
+        412,
+        413
+      ],
+      "code": "  function mintCoins(address _to, uint256 _amount)  canMint internal returns (bool) {\n      \n    _amount = _amount.div(10**10);\n  \tif(totalSupply.add(_amount)<maxTokenSupply){\n  \t  super.mint(_to,_amount.mul(75).div(100));\n  \t  super.mint(address(beneficiary),_amount.mul(25).div(100));\n  \t  \n  \t  return true;\n  \t}\n  \telse{\n  \t\treturn false; \n  \t}\n  \t\n  \treturn true;\n  }",
+      "reason": "MON.mintCoins(address,uint256) (2020-17752.sol#399-413) performs a multiplication on the result of a division: - _amount = _amount.div(10 ** 10) (2020-17752.sol#401) - super.mint(_to,_amount.mul(75).div(100)) (2020-17752.sol#403)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:divide-before-multiply"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "mintCoins",
+      "vulnerability": "divide-before-multiply (Medium impact, Medium confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        399,
+        400,
+        401,
+        402,
+        403,
+        404,
+        405,
+        406,
+        407,
+        408,
+        409,
+        410,
+        411,
+        412,
+        413
+      ],
+      "code": "  function mintCoins(address _to, uint256 _amount)  canMint internal returns (bool) {\n      \n    _amount = _amount.div(10**10);\n  \tif(totalSupply.add(_amount)<maxTokenSupply){\n  \t  super.mint(_to,_amount.mul(75).div(100));\n  \t  super.mint(address(beneficiary),_amount.mul(25).div(100));\n  \t  \n  \t  return true;\n  \t}\n  \telse{\n  \t\treturn false; \n  \t}\n  \t\n  \treturn true;\n  }",
+      "reason": "MON.mintCoins(address,uint256) (2020-17752.sol#399-413) performs a multiplication on the result of a division: - _amount = _amount.div(10 ** 10) (2020-17752.sol#401) - super.mint(address(beneficiary),_amount.mul(25).div(100)) (2020-17752.sol#404)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:divide-before-multiply"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "MON",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        242
+      ],
+      "code": " function MON(address _benef,uint256 _start,uint256 _sumMul,uint256 _period) public{\n     beneficiary = _benef;\n     if(_start==0){\n         start = GetNow();\n     }\n     else{\n         start = _start;\n     }\n     if(_period!=0){\n         period = _period;\n     }\n     if(_sumMul!=0){\n         sumMultiplayer = _sumMul;\n     }\n     stageDataStore.push(StageData(uint128(start+period*151),uint64(50*sumMultiplayer),uint64(5000)));\n     stageDataStore.push(StageData(uint128(start+period*243),uint64(60*sumMultiplayer),uint64(3000)));\n     stageDataStore.push(StageData(uint128(start+period*334),uint64(50*sumMultiplayer),uint64(1666)));\n     stageDataStore.push(StageData(uint128(start+period*455),uint64(60*sumMultiplayer),uint64(1500)));\n     stageDataStore.push(StageData(uint128(start+period*548),uint64(65*sumMultiplayer),uint64(1444)));\n     stageDataStore.push(StageData(uint128(start+period*641),uint64(55*sumMultiplayer),uint64(1000)));\n     \n }",
+      "reason": "MON.MON(address,uint256,uint256,uint256)._benef (2020-17752.sol#241) lacks a zero-check on : - beneficiary = _benef (2020-17752.sol#242)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "fallback",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283,
+        284,
+        285,
+        286,
+        287,
+        288,
+        289,
+        290,
+        291,
+        292,
+        293,
+        294,
+        295,
+        296,
+        297,
+        298,
+        299,
+        300,
+        301,
+        302,
+        303,
+        304,
+        305,
+        306,
+        307,
+        308,
+        309,
+        310,
+        311,
+        312,
+        313,
+        314,
+        315,
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324
+      ],
+      "code": " function () public payable {\n     uint256  status = 0;\n     status = 0;\n     bool transferToBenef = false;\n     uint256  amountOfEthBeforeBuy = 0;\n     uint256  stageMaxEthAmount = 0;\n     uint128 _n = uint128(GetNow());\n     StageData memory currS = stageDataStore[stageIndex] ;\n     if(_n<start){\n         revert();\n     }\n     if(this.balance <msg.value){\n        amountOfEthBeforeBuy =0 ;\n     }\n     else{\n        amountOfEthBeforeBuy = this.balance - msg.value;\n     }\n     stageMaxEthAmount = uint256(currS.stageSum)*(10**18)/currS.stagePrice;\n         uint256 amountToReturn =0;\n         uint256 amountToMint =0;\n         Buy memory b = stageBuys[msg.sender];\n     if(currS.stageTime<_n && amountOfEthBeforeBuy<stageMaxEthAmount){\n         status = 1;\n         //current stage is unsuccessful money send in transaction should be returned plus \n         // all money spent in current round \n         amountToReturn = msg.value;\n         if(b.stage==stageIndex){\n             amountToReturn = amountToReturn.add(b.amountOfEth);\n             if(b.amountOfEth>0){\n                burn(msg.sender,b.amountOfEth.mul(currS.stagePrice));\n             }\n         }\n         b.amountOfEth=0;\n         mintingFinished = true;\n         msg.sender.transfer(amountToReturn);\n     }\n     else{\n         status = 2;\n         \n         if(b.stage!=stageIndex){\n             b.stage = uint128(stageIndex);\n             b.amountOfEth = 0;\n             status = status*10+3;\n         }\n         \n         if(currS.stageTime>_n &&  this.balance < stageMaxEthAmount){\n            //nothing special normal buy \n             b.amountOfEth = uint128(b.amountOfEth.add(uint128(msg.value)));\n            amountToMint = msg.value*currS.stagePrice;\n            status = status*10+4;\n            mintCoins(msg.sender,amountToMint);\n         }else{\n             if( this.balance >=stageMaxEthAmount){\n                 //we exceed stage limit\n                status = status*10+5;\n                 transferToBenef = true;\n                amountToMint = (stageMaxEthAmount - amountOfEthBeforeBuy)*(currS.stagePrice);\n                mintCoins(msg.sender,amountToMint);\n                stageIndex = stageIndex+1;\n                beneficiary.transfer(stageMaxEthAmount);\n                stageMaxEthAmount =  GetMaxStageEthAmount();\n                if(stageIndex<5 && stageMaxEthAmount>this.balance){\n                 //   status = status*10+7;\n                    //buys for rest of eth tokens in new prices\n                    currS = stageDataStore[stageIndex] ;\n                    amountToMint = this.balance*(currS.stagePrice);\n                    b.stage = uint128(stageIndex);\n                    b.amountOfEth =uint128(this.balance);\n                    mintCoins(msg.sender,amountToMint);\n                }\n                else{\n                    status = status*10+8;\n                    //returns rest of money if during buy hardcap is reached\n                    amountToReturn = this.balance;\n                    msg.sender.transfer(amountToReturn);\n                }\n             }else{\n                status = status*10+6;\n           //     revert() ;// not implemented, should not happend\n             }\n         }\n         \n     }\n     stageBuys[msg.sender] = b;\n     BuyStatus(status);\n }",
+      "reason": "MON.fallback() (2020-17752.sol#275-360) uses timestamp for comparisons Dangerous comparisons: - _n < start (2020-17752.sol#283) - currS.stageTime < _n && amountOfEthBeforeBuy < stageMaxEthAmount (2020-17752.sol#296) - currS.stageTime > _n && this.balance < stageMaxEthAmount (2020-17752.sol#320) - this.balance >= stageMaxEthAmount (2020-17752.sol#327) - stageIndex < 5 && stageMaxEthAmount > this.balance (2020-17752.sol#336)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "GetStats",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        376,
+        377,
+        378,
+        379,
+        380,
+        381,
+        382,
+        383,
+        384,
+        385,
+        386,
+        387,
+        388,
+        389,
+        390,
+        391,
+        392,
+        393,
+        394,
+        395,
+        396,
+        397
+      ],
+      "code": "  function GetStats()public constant returns (uint256,uint256,uint256,uint256){\n      uint256 timeToEnd = 0;\n      uint256 round =0;\n      StageData memory _s = stageDataStore[stageIndex];\n      if(GetNow()>=start){\n        round = stageIndex+1;\n        if(_s.stageTime>GetNow())\n        {\n            timeToEnd = _s.stageTime-GetNow();\n        }\n        else{\n            return(0,0,0,0);\n        }\n      }\n      else{\n        timeToEnd = start-GetNow();\n      }\n      return(timeToEnd,\n       round,\n       _s.stageSum*1000/_s.stagePrice,\n       GetMaxStageEthAmount().div(10**15));\n  }",
+      "reason": "MON.GetStats() (2020-17752.sol#376-397) uses timestamp for comparisons Dangerous comparisons: - GetNow() >= start (2020-17752.sol#380) - _s.stageTime > GetNow() (2020-17752.sol#382)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "mintCoins",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        399,
+        400,
+        401,
+        402,
+        403,
+        404,
+        405,
+        406,
+        407,
+        408,
+        409,
+        410,
+        411,
+        412,
+        413
+      ],
+      "code": "  function mintCoins(address _to, uint256 _amount)  canMint internal returns (bool) {\n      \n    _amount = _amount.div(10**10);\n  \tif(totalSupply.add(_amount)<maxTokenSupply){\n  \t  super.mint(_to,_amount.mul(75).div(100));\n  \t  super.mint(address(beneficiary),_amount.mul(25).div(100));\n  \t  \n  \t  return true;\n  \t}\n  \telse{\n  \t\treturn false; \n  \t}\n  \t\n  \treturn true;\n  }",
+      "reason": "MON.mintCoins(address,uint256) (2020-17752.sol#399-413) uses timestamp for comparisons Dangerous comparisons: - totalSupply.add(_amount) < maxTokenSupply (2020-17752.sol#402)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    }
+  ],
+  "duration_s": 2.0461816787719727
+}

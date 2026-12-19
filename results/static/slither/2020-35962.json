@@ -1,0 +1,147 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "fundDAO",
+      "vulnerability": "reentrancy-no-eth (Medium impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "medium",
+      "lines": [
+        853,
+        854,
+        855,
+        856,
+        857,
+        858,
+        859,
+        860,
+        861,
+        862,
+        863,
+        864,
+        865,
+        866,
+        867,
+        868,
+        869,
+        870,
+        871,
+        872,
+        873,
+        874,
+        875
+      ],
+      "code": "    function fundDAO() external;",
+      "reason": "Reentrancy in ProtocolFeeVault.fundDAO() (2020-35962.sol#853-875): External calls: - lrcAddress.safeTransferAndVerify(recipient,amountDAO) (2020-35962.sol#864) - require(bool,string)(BurnableERC20(lrcAddress).burn(amountBurn),BURN_FAILURE) (2020-35962.sol#868) State variables written after the call(s): - claimedBurn = claimedBurn.add(amountBurn) (2020-35962.sol#871) IProtocolFeeVault.claimedBurn (2020-35962.sol#700) can be used in cross function reentrancies: - ProtocolFeeVault.getProtocolFeeStats() (2020-35962.sol#904-928) - claimedDAOFund = claimedDAOFund.add(amountDAO) (2020-35962.sol#872) IProtocolFeeVault.claimedDAOFund (2020-35962.sol#699) can be used in cross function reentrancies: - ProtocolFeeVault.getProtocolFeeStats() (2020-35962.sol#904-928)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-no-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sellTokenForLRC",
+      "vulnerability": "unused-return (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        877,
+        878,
+        879,
+        880,
+        881,
+        882,
+        883,
+        884,
+        885,
+        886,
+        887,
+        888,
+        889,
+        890,
+        891,
+        892,
+        893,
+        894,
+        895,
+        896,
+        897,
+        898,
+        899,
+        900,
+        901,
+        902
+      ],
+      "code": "    function sellTokenForLRC(\n        address token,\n        uint    amount\n        )\n        external;",
+      "reason": "ProtocolFeeVault.sellTokenForLRC(address,uint256) (2020-35962.sol#877-902) ignores return value by recipient.sendETHAndVerify(amount,gasleft()()) (2020-35962.sol#890)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unused-return"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        316,
+        317,
+        318,
+        319,
+        320,
+        321,
+        322,
+        323,
+        324
+      ],
+      "code": "    function transferOwnership(\n        address newOwner\n        )\n        public\n        onlyOwner\n    {\n        require(newOwner != address(0), \"ZERO_ADDRESS\");\n        emit OwnershipTransferred(owner, newOwner);\n        owner = newOwner;\n    }",
+      "reason": "Claimable.transferOwnership(address) (2020-35962.sol#316-324) should emit an event for: - pendingOwner = newOwner (2020-35962.sol#323)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "claimStakingReward",
+      "vulnerability": "reentrancy-benign (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        840,
+        841,
+        842,
+        843,
+        844,
+        845,
+        846,
+        847,
+        848,
+        849,
+        850,
+        851
+      ],
+      "code": "    function claimStakingReward(uint amount) external;",
+      "reason": "Reentrancy in ProtocolFeeVault.claimStakingReward(uint256) (2020-35962.sol#840-851): External calls: - lrcAddress.safeTransferAndVerify(userStakingPoolAddress,amount) (2020-35962.sol#848) State variables written after the call(s): - claimedReward = claimedReward.add(amount) (2020-35962.sol#849)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-benign"
+      ]
+    }
+  ],
+  "duration_s": 1.745544195175171
+}

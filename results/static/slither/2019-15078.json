@@ -1,0 +1,88 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "(contract)",
+      "vulnerability": "shadowing-abstract (Medium impact, High confidence)",
+      "category": "shadowing",
+      "severity": "medium",
+      "lines": [
+        83
+      ],
+      "code": "",
+      "reason": "XBORNID.totalSupply (2019-15078.sol#83) shadows: - ERC20Basic.totalSupply (2019-15078.sol#49)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-abstract"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "getTokens",
+      "vulnerability": "divide-before-multiply (Medium impact, Medium confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        152,
+        153,
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173
+      ],
+      "code": "    function getTokens() payable canDistr onlyWhitelist public {\n        if (value > totalRemaining) {\n            value = totalRemaining;\n        }\n        \n        require(value <= totalRemaining);\n        \n        address investor = msg.sender;\n        uint256 toGive = value;\n        \n        distr(investor, toGive);\n        \n        if (toGive > 0) {\n            blacklist[investor] = true;\n        }\n\n        if (totalDistributed >= totalSupply) {\n            distributionFinished = true;\n        }\n        \n        value = value.div(100000).mul(99999);\n    }",
+      "reason": "XBORNID.getTokens() (2019-15078.sol#152-173) performs a multiplication on the result of a division: - value = value.div(100000).mul(99999) (2019-15078.sol#172)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:divide-before-multiply"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        123,
+        124,
+        125,
+        126,
+        127
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner public {\n        if (newOwner != address(0)) {\n            owner = newOwner;\n        }\n    }",
+      "reason": "XBORNID.transferOwnership(address) (2019-15078.sol#123-127) should emit an event for: - owner = newOwner (2019-15078.sol#125)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    }
+  ],
+  "duration_s": 1.743427038192749
+}

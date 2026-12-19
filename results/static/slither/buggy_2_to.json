@@ -1,0 +1,696 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "sendto_txorigin13",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        18,
+        19,
+        20,
+        21
+      ],
+      "code": "  function sendto_txorigin13(address payable receiver, uint amount,address owner_txorigin13) public {\n\trequire (tx.origin == owner_txorigin13);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin13(address,uint256,address) (buggy_2_to.sol#18-21) sends eth to arbitrary user Dangerous calls: - receiver.transfer(amount) (buggy_2_to.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendto_txorigin25",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        24,
+        25,
+        26,
+        27
+      ],
+      "code": "  function sendto_txorigin25(address payable receiver, uint amount,address owner_txorigin25) public {\n\trequire (tx.origin == owner_txorigin25);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin25(address,uint256,address) (buggy_2_to.sol#24-27) sends eth to arbitrary user Dangerous calls: - receiver.transfer(amount) (buggy_2_to.sol#26)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin26",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        34,
+        35,
+        36,
+        37
+      ],
+      "code": "  function withdrawAll_txorigin26(address payable _recipient,address owner_txorigin26) public {\n        require(tx.origin == owner_txorigin26);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin26(address,address) (buggy_2_to.sol#34-37) sends eth to arbitrary user Dangerous calls: - _recipient.transfer(address(this).balance) (buggy_2_to.sol#36)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin38",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "  function withdrawAll_txorigin38(address payable _recipient,address owner_txorigin38) public {\n        require(tx.origin == owner_txorigin38);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin38(address,address) (buggy_2_to.sol#47-50) sends eth to arbitrary user Dangerous calls: - _recipient.transfer(address(this).balance) (buggy_2_to.sol#49)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin14",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        109,
+        110,
+        111,
+        112
+      ],
+      "code": "function withdrawAll_txorigin14(address payable _recipient,address owner_txorigin14) public {\n        require(tx.origin == owner_txorigin14);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin14(address,address) (buggy_2_to.sol#109-112) sends eth to arbitrary user Dangerous calls: - _recipient.transfer(address(this).balance) (buggy_2_to.sol#111)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin30",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        137,
+        138,
+        139,
+        140
+      ],
+      "code": "function withdrawAll_txorigin30(address payable _recipient,address owner_txorigin30) public {\n        require(tx.origin == owner_txorigin30);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin30(address,address) (buggy_2_to.sol#137-140) sends eth to arbitrary user Dangerous calls: - _recipient.transfer(address(this).balance) (buggy_2_to.sol#139)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendto_txorigin33",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        201,
+        202,
+        203,
+        204
+      ],
+      "code": "function sendto_txorigin33(address payable receiver, uint amount,address owner_txorigin33) public {\n\trequire (tx.origin == owner_txorigin33);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin33(address,uint256,address) (buggy_2_to.sol#201-204) sends eth to arbitrary user Dangerous calls: - receiver.transfer(amount) (buggy_2_to.sol#203)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferTo_txorigin27",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "code": "  function transferTo_txorigin27(address to, uint amount,address owner_txorigin27) public {\n  require(tx.origin == owner_txorigin27);\n  to.call.value(amount);\n}",
+      "reason": "CareerOnToken.transferTo_txorigin27(address,uint256,address) (buggy_2_to.sol#8-11) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin27) (buggy_2_to.sol#9)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferTo_txorigin31",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        13,
+        14,
+        15,
+        16
+      ],
+      "code": "  function transferTo_txorigin31(address to, uint amount,address owner_txorigin31) public {\n  require(tx.origin == owner_txorigin31);\n  to.call.value(amount);\n}",
+      "reason": "CareerOnToken.transferTo_txorigin31(address,uint256,address) (buggy_2_to.sol#13-16) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin31) (buggy_2_to.sol#14)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendto_txorigin13",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        18,
+        19,
+        20,
+        21
+      ],
+      "code": "  function sendto_txorigin13(address payable receiver, uint amount,address owner_txorigin13) public {\n\trequire (tx.origin == owner_txorigin13);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin13(address,uint256,address) (buggy_2_to.sol#18-21) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin13) (buggy_2_to.sol#19)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendto_txorigin25",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        24,
+        25,
+        26,
+        27
+      ],
+      "code": "  function sendto_txorigin25(address payable receiver, uint amount,address owner_txorigin25) public {\n\trequire (tx.origin == owner_txorigin25);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin25(address,uint256,address) (buggy_2_to.sol#24-27) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin25) (buggy_2_to.sol#25)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferTo_txorigin19",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        29,
+        30,
+        31,
+        32
+      ],
+      "code": "  function transferTo_txorigin19(address to, uint amount,address owner_txorigin19) public {\n  require(tx.origin == owner_txorigin19);\n  to.call.value(amount);\n}",
+      "reason": "CareerOnToken.transferTo_txorigin19(address,uint256,address) (buggy_2_to.sol#29-32) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin19) (buggy_2_to.sol#30)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin26",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        34,
+        35,
+        36,
+        37
+      ],
+      "code": "  function withdrawAll_txorigin26(address payable _recipient,address owner_txorigin26) public {\n        require(tx.origin == owner_txorigin26);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin26(address,address) (buggy_2_to.sol#34-37) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin26) (buggy_2_to.sol#35)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_txorigin20",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        39,
+        40,
+        41
+      ],
+      "code": "  function bug_txorigin20(address owner_txorigin20) public{\n        require(tx.origin == owner_txorigin20);\n    }",
+      "reason": "CareerOnToken.bug_txorigin20(address) (buggy_2_to.sol#39-41) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin20) (buggy_2_to.sol#40)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_txorigin32",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        43,
+        44,
+        45
+      ],
+      "code": "  function bug_txorigin32(  address owner_txorigin32) public{\n        require(tx.origin == owner_txorigin32);\n    }",
+      "reason": "CareerOnToken.bug_txorigin32(address) (buggy_2_to.sol#43-45) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin32) (buggy_2_to.sol#44)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin38",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "  function withdrawAll_txorigin38(address payable _recipient,address owner_txorigin38) public {\n        require(tx.origin == owner_txorigin38);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin38(address,address) (buggy_2_to.sol#47-50) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin38) (buggy_2_to.sol#48)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_txorigin4",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        52,
+        53,
+        54
+      ],
+      "code": "  function bug_txorigin4(address owner_txorigin4) public{\n        require(tx.origin == owner_txorigin4);\n    }",
+      "reason": "CareerOnToken.bug_txorigin4(address) (buggy_2_to.sol#52-54) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin4) (buggy_2_to.sol#53)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferTo_txorigin7",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        58,
+        59,
+        60,
+        61
+      ],
+      "code": "  function transferTo_txorigin7(address to, uint amount,address owner_txorigin7) public {\n  require(tx.origin == owner_txorigin7);\n  to.call.value(amount);\n}",
+      "reason": "CareerOnToken.transferTo_txorigin7(address,uint256,address) (buggy_2_to.sol#58-61) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin7) (buggy_2_to.sol#59)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferTo_txorigin23",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        84,
+        85,
+        86,
+        87
+      ],
+      "code": "function transferTo_txorigin23(address to, uint amount,address owner_txorigin23) public {\n  require(tx.origin == owner_txorigin23);\n  to.call.value(amount);\n}",
+      "reason": "CareerOnToken.transferTo_txorigin23(address,uint256,address) (buggy_2_to.sol#84-87) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin23) (buggy_2_to.sol#85)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin14",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        109,
+        110,
+        111,
+        112
+      ],
+      "code": "function withdrawAll_txorigin14(address payable _recipient,address owner_txorigin14) public {\n        require(tx.origin == owner_txorigin14);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin14(address,address) (buggy_2_to.sol#109-112) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin14) (buggy_2_to.sol#110)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin30",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        137,
+        138,
+        139,
+        140
+      ],
+      "code": "function withdrawAll_txorigin30(address payable _recipient,address owner_txorigin30) public {\n        require(tx.origin == owner_txorigin30);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin30(address,address) (buggy_2_to.sol#137-140) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin30) (buggy_2_to.sol#138)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_txorigin8",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        149,
+        150,
+        151
+      ],
+      "code": "function bug_txorigin8(address owner_txorigin8) public{\n        require(tx.origin == owner_txorigin8);\n    }",
+      "reason": "CareerOnToken.bug_txorigin8(address) (buggy_2_to.sol#149-151) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin8) (buggy_2_to.sol#150)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferTo_txorigin39",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        159,
+        160,
+        161,
+        162
+      ],
+      "code": "function transferTo_txorigin39(address to, uint amount,address owner_txorigin39) public {\n  require(tx.origin == owner_txorigin39);\n  to.call.value(amount);\n}",
+      "reason": "CareerOnToken.transferTo_txorigin39(address,uint256,address) (buggy_2_to.sol#159-162) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin39) (buggy_2_to.sol#160)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_txorigin36",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        173,
+        174,
+        175
+      ],
+      "code": "function bug_txorigin36(  address owner_txorigin36) public{\n        require(tx.origin == owner_txorigin36);\n    }",
+      "reason": "CareerOnToken.bug_txorigin36(address) (buggy_2_to.sol#173-175) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin36) (buggy_2_to.sol#174)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferTo_txorigin35",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        182,
+        183,
+        184,
+        185
+      ],
+      "code": "function transferTo_txorigin35(address to, uint amount,address owner_txorigin35) public {\n  require(tx.origin == owner_txorigin35);\n  to.call.value(amount);\n}",
+      "reason": "CareerOnToken.transferTo_txorigin35(address,uint256,address) (buggy_2_to.sol#182-185) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin35) (buggy_2_to.sol#183)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_txorigin40",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        193,
+        194,
+        195
+      ],
+      "code": "function bug_txorigin40(address owner_txorigin40) public{\n        require(tx.origin == owner_txorigin40);\n    }",
+      "reason": "CareerOnToken.bug_txorigin40(address) (buggy_2_to.sol#193-195) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin40) (buggy_2_to.sol#194)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendto_txorigin33",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        201,
+        202,
+        203,
+        204
+      ],
+      "code": "function sendto_txorigin33(address payable receiver, uint amount,address owner_txorigin33) public {\n\trequire (tx.origin == owner_txorigin33);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin33(address,uint256,address) (buggy_2_to.sol#201-204) uses tx.origin for authorization: require(bool)(tx.origin == owner_txorigin33) (buggy_2_to.sol#202)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendto_txorigin13",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        20
+      ],
+      "code": "  function sendto_txorigin13(address payable receiver, uint amount,address owner_txorigin13) public {\n\trequire (tx.origin == owner_txorigin13);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin13(address,uint256,address).receiver (buggy_2_to.sol#18) lacks a zero-check on : - receiver.transfer(amount) (buggy_2_to.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendto_txorigin25",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        26
+      ],
+      "code": "  function sendto_txorigin25(address payable receiver, uint amount,address owner_txorigin25) public {\n\trequire (tx.origin == owner_txorigin25);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin25(address,uint256,address).receiver (buggy_2_to.sol#24) lacks a zero-check on : - receiver.transfer(amount) (buggy_2_to.sol#26)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin26",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        36
+      ],
+      "code": "  function withdrawAll_txorigin26(address payable _recipient,address owner_txorigin26) public {\n        require(tx.origin == owner_txorigin26);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin26(address,address)._recipient (buggy_2_to.sol#34) lacks a zero-check on : - _recipient.transfer(address(this).balance) (buggy_2_to.sol#36)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin38",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        49
+      ],
+      "code": "  function withdrawAll_txorigin38(address payable _recipient,address owner_txorigin38) public {\n        require(tx.origin == owner_txorigin38);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin38(address,address)._recipient (buggy_2_to.sol#47) lacks a zero-check on : - _recipient.transfer(address(this).balance) (buggy_2_to.sol#49)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin14",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        111
+      ],
+      "code": "function withdrawAll_txorigin14(address payable _recipient,address owner_txorigin14) public {\n        require(tx.origin == owner_txorigin14);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin14(address,address)._recipient (buggy_2_to.sol#109) lacks a zero-check on : - _recipient.transfer(address(this).balance) (buggy_2_to.sol#111)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawAll_txorigin30",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        139
+      ],
+      "code": "function withdrawAll_txorigin30(address payable _recipient,address owner_txorigin30) public {\n        require(tx.origin == owner_txorigin30);\n        _recipient.transfer(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawAll_txorigin30(address,address)._recipient (buggy_2_to.sol#137) lacks a zero-check on : - _recipient.transfer(address(this).balance) (buggy_2_to.sol#139)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendto_txorigin33",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        203
+      ],
+      "code": "function sendto_txorigin33(address payable receiver, uint amount,address owner_txorigin33) public {\n\trequire (tx.origin == owner_txorigin33);\n\treceiver.transfer(amount);\n}",
+      "reason": "CareerOnToken.sendto_txorigin33(address,uint256,address).receiver (buggy_2_to.sol#201) lacks a zero-check on : - receiver.transfer(amount) (buggy_2_to.sol#203)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.4870879650115967
+}

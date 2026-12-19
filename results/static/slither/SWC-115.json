@@ -1,0 +1,69 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.24",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "sendTo",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "code": "    function sendTo(address receiver, uint amount) public {\n        require(tx.origin == owner);\n        receiver.transfer(amount);\n    }",
+      "reason": "MyContract.sendTo(address,uint256) (SWC-115.sol#17-20) sends eth to arbitrary user Dangerous calls: - receiver.transfer(amount) (SWC-115.sol#19)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendTo",
+      "vulnerability": "tx-origin (Medium impact, Medium confidence)",
+      "category": "tx_origin",
+      "severity": "medium",
+      "lines": [
+        17,
+        18,
+        19,
+        20
+      ],
+      "code": "    function sendTo(address receiver, uint amount) public {\n        require(tx.origin == owner);\n        receiver.transfer(amount);\n    }",
+      "reason": "MyContract.sendTo(address,uint256) (SWC-115.sol#17-20) uses tx.origin for authorization: require(bool)(tx.origin == owner) (SWC-115.sol#18)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tx-origin"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendTo",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        19
+      ],
+      "code": "    function sendTo(address receiver, uint amount) public {\n        require(tx.origin == owner);\n        receiver.transfer(amount);\n    }",
+      "reason": "MyContract.sendTo(address,uint256).receiver (SWC-115.sol#17) lacks a zero-check on : - receiver.transfer(amount) (SWC-115.sol#19)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.4670209884643555
+}

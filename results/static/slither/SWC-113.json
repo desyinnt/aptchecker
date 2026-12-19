@@ -1,0 +1,53 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.24",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "refundAll",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "code": "    function refundAll() public {\n        for(uint x; x < refundAddresses.length; x++) { // arbitrary length iteration based on how many addresses participated\n            require(refundAddresses[x].send(refunds[refundAddresses[x]])); // doubly bad, now a single failure on send will hold up all funds\n        }\n    }",
+      "reason": "Refunder.refunds (SWC-113.sol#12) is never initialized. It is used in: - Refunder.refundAll() (SWC-113.sol#20-24)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "refundAll",
+      "vulnerability": "calls-loop (Low impact, Medium confidence)",
+      "category": "dos",
+      "severity": "low",
+      "lines": [
+        20,
+        21,
+        22,
+        23,
+        24
+      ],
+      "code": "    function refundAll() public {\n        for(uint x; x < refundAddresses.length; x++) { // arbitrary length iteration based on how many addresses participated\n            require(refundAddresses[x].send(refunds[refundAddresses[x]])); // doubly bad, now a single failure on send will hold up all funds\n        }\n    }",
+      "reason": "Refunder.refundAll() (SWC-113.sol#20-24) has external calls inside a loop: require(bool)(refundAddresses[x].send(refunds[refundAddresses[x]])) (SWC-113.sol#22)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:calls-loop"
+      ]
+    }
+  ],
+  "duration_s": 1.4871108531951904
+}

@@ -1,0 +1,345 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "callme_re_ent7",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29
+      ],
+      "code": "function callme_re_ent7() public{\n        require(counter_re_ent7<=5);\n\tif( ! (msg.sender.send(10 ether) ) ){\n            revert();\n        }\n        counter_re_ent7 += 1;\n    }",
+      "reason": "EIP20Interface.callme_re_ent7() (buggy_1_re.sol#23-29) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(10000000000000000000)) (buggy_1_re.sol#25)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyTicket_re_ent23",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        38,
+        39,
+        40,
+        41,
+        42,
+        43
+      ],
+      "code": "\t  function buyTicket_re_ent23() public{\n\t    if (!(lastPlayer_re_ent23.send(jackpot_re_ent23)))\n        revert();\n      lastPlayer_re_ent23 = msg.sender;\n      jackpot_re_ent23    = address(this).balance;\n    }",
+      "reason": "EIP20Interface.buyTicket_re_ent23() (buggy_1_re.sol#38-43) sends eth to arbitrary user Dangerous calls: - ! (lastPlayer_re_ent23.send(jackpot_re_ent23)) (buggy_1_re.sol#39)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "callme_re_ent14",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58
+      ],
+      "code": "function callme_re_ent14() public{\n        require(counter_re_ent14<=5);\n\tif( ! (msg.sender.send(10 ether) ) ){\n            revert();\n        }\n        counter_re_ent14 += 1;\n    }",
+      "reason": "EIP20Interface.callme_re_ent14() (buggy_1_re.sol#52-58) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(10000000000000000000)) (buggy_1_re.sol#54)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "buyTicket_re_ent30",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        67,
+        68,
+        69,
+        70,
+        71,
+        72
+      ],
+      "code": "\t  function buyTicket_re_ent30() public{\n\t    if (!(lastPlayer_re_ent30.send(jackpot_re_ent30)))\n        revert();\n      lastPlayer_re_ent30 = msg.sender;\n      jackpot_re_ent30    = address(this).balance;\n    }",
+      "reason": "EIP20Interface.buyTicket_re_ent30() (buggy_1_re.sol#67-72) sends eth to arbitrary user Dangerous calls: - ! (lastPlayer_re_ent30.send(jackpot_re_ent30)) (buggy_1_re.sol#68)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw_balances_re_ent8",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        79,
+        80,
+        81,
+        82,
+        83
+      ],
+      "code": "    function withdraw_balances_re_ent8 () public {\n       (bool success,) = msg.sender.call.value(balances_re_ent8[msg.sender ])(\"\");\n       if (success)\n          balances_re_ent8[msg.sender] = 0;\n      }",
+      "reason": "Reentrancy in EIP20Interface.withdraw_balances_re_ent8() (buggy_1_re.sol#79-83): External calls: - (success,None) = msg.sender.call.value(balances_re_ent8[msg.sender])() (buggy_1_re.sol#80) State variables written after the call(s): - balances_re_ent8[msg.sender] = 0 (buggy_1_re.sol#82) EIP20Interface.balances_re_ent8 (buggy_1_re.sol#78) can be used in cross function reentrancies: - EIP20Interface.withdraw_balances_re_ent8() (buggy_1_re.sol#79-83)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_re_ent13",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102
+      ],
+      "code": "function bug_re_ent13() public{\n        require(not_called_re_ent13);\n        (bool success,)=msg.sender.call.value(1 ether)(\"\");\n        if( ! success ){\n            revert();\n        }\n        not_called_re_ent13 = false;\n    }",
+      "reason": "EIP20Interface.bug_re_ent13() (buggy_1_re.sol#95-102) sends eth to arbitrary user Dangerous calls: - (success,None) = msg.sender.call.value(1000000000000000000)() (buggy_1_re.sol#97)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_re_ent13",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        95,
+        96,
+        97,
+        98,
+        99,
+        100,
+        101,
+        102
+      ],
+      "code": "function bug_re_ent13() public{\n        require(not_called_re_ent13);\n        (bool success,)=msg.sender.call.value(1 ether)(\"\");\n        if( ! success ){\n            revert();\n        }\n        not_called_re_ent13 = false;\n    }",
+      "reason": "Reentrancy in EIP20Interface.bug_re_ent13() (buggy_1_re.sol#95-102): External calls: - (success,None) = msg.sender.call.value(1000000000000000000)() (buggy_1_re.sol#97) State variables written after the call(s): - not_called_re_ent13 = false (buggy_1_re.sol#101) EIP20Interface.not_called_re_ent13 (buggy_1_re.sol#94) can be used in cross function reentrancies: - EIP20Interface.bug_re_ent13() (buggy_1_re.sol#95-102)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawBalance_re_ent26",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117
+      ],
+      "code": "function withdrawBalance_re_ent26() public{\n        // send userBalance[msg.sender] ethers to msg.sender\n        // if mgs.sender is a contract, it will call its fallback function\n        (bool success,)= msg.sender.call.value(userBalance_re_ent26[msg.sender])(\"\");\n        if( ! success ){\n            revert();\n        }\n        userBalance_re_ent26[msg.sender] = 0;\n    }",
+      "reason": "Reentrancy in HotDollarsToken.withdrawBalance_re_ent26() (buggy_1_re.sol#109-117): External calls: - (success,None) = msg.sender.call.value(userBalance_re_ent26[msg.sender])() (buggy_1_re.sol#112) State variables written after the call(s): - userBalance_re_ent26[msg.sender] = 0 (buggy_1_re.sol#116) HotDollarsToken.userBalance_re_ent26 (buggy_1_re.sol#108) can be used in cross function reentrancies: - HotDollarsToken.withdrawBalance_re_ent26() (buggy_1_re.sol#109-117)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_re_ent20",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126
+      ],
+      "code": "function bug_re_ent20() public{\n        require(not_called_re_ent20);\n        if( ! (msg.sender.send(1 ether) ) ){\n            revert();\n        }\n        not_called_re_ent20 = false;\n    }",
+      "reason": "HotDollarsToken.bug_re_ent20() (buggy_1_re.sol#120-126) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(1000000000000000000)) (buggy_1_re.sol#122)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "callme_re_ent35",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208
+      ],
+      "code": "function callme_re_ent35() public{\n        require(counter_re_ent35<=5);\n\tif( ! (msg.sender.send(10 ether) ) ){\n            revert();\n        }\n        counter_re_ent35 += 1;\n    }",
+      "reason": "HotDollarsToken.callme_re_ent35() (buggy_1_re.sol#202-208) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(10000000000000000000)) (buggy_1_re.sol#204)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawBalance_re_ent40",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        214,
+        215,
+        216,
+        217,
+        218,
+        219,
+        220,
+        221,
+        222
+      ],
+      "code": "function withdrawBalance_re_ent40() public{\n        // send userBalance[msg.sender] ethers to msg.sender\n        // if mgs.sender is a contract, it will call its fallback function\n        (bool success,)=msg.sender.call.value(userBalance_re_ent40[msg.sender])(\"\");\n        if( ! success ){\n            revert();\n        }\n        userBalance_re_ent40[msg.sender] = 0;\n    }",
+      "reason": "Reentrancy in HotDollarsToken.withdrawBalance_re_ent40() (buggy_1_re.sol#214-222): External calls: - (success,None) = msg.sender.call.value(userBalance_re_ent40[msg.sender])() (buggy_1_re.sol#217) State variables written after the call(s): - userBalance_re_ent40[msg.sender] = 0 (buggy_1_re.sol#221) HotDollarsToken.userBalance_re_ent40 (buggy_1_re.sol#213) can be used in cross function reentrancies: - HotDollarsToken.withdrawBalance_re_ent40() (buggy_1_re.sol#214-222)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawBalance_re_ent33",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        230,
+        231,
+        232,
+        233,
+        234,
+        235,
+        236,
+        237,
+        238
+      ],
+      "code": "function withdrawBalance_re_ent33() public{\n        // send userBalance[msg.sender] ethers to msg.sender\n        // if mgs.sender is a contract, it will call its fallback function\n        (bool success,)= msg.sender.call.value(userBalance_re_ent33[msg.sender])(\"\");\n        if( ! success ){\n            revert();\n        }\n        userBalance_re_ent33[msg.sender] = 0;\n    }",
+      "reason": "Reentrancy in HotDollarsToken.withdrawBalance_re_ent33() (buggy_1_re.sol#230-238): External calls: - (success,None) = msg.sender.call.value(userBalance_re_ent33[msg.sender])() (buggy_1_re.sol#233) State variables written after the call(s): - userBalance_re_ent33[msg.sender] = 0 (buggy_1_re.sol#237) HotDollarsToken.userBalance_re_ent33 (buggy_1_re.sol#229) can be used in cross function reentrancies: - HotDollarsToken.withdrawBalance_re_ent33() (buggy_1_re.sol#230-238)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_re_ent27",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        244,
+        245,
+        246,
+        247,
+        248,
+        249,
+        250
+      ],
+      "code": "function bug_re_ent27() public{\n        require(not_called_re_ent27);\n        if( ! (msg.sender.send(1 ether) ) ){\n            revert();\n        }\n        not_called_re_ent27 = false;\n    }",
+      "reason": "HotDollarsToken.bug_re_ent27() (buggy_1_re.sol#244-250) sends eth to arbitrary user Dangerous calls: - ! (msg.sender.send(1000000000000000000)) (buggy_1_re.sol#246)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "allowance",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        240,
+        241,
+        242
+      ],
+      "code": "    function allowance(address _owner, address _spender) public view returns (uint256 remaining);",
+      "reason": "HotDollarsToken.transferFrom(address,address,uint256).allowance (buggy_1_re.sol#191) shadows: - HotDollarsToken.allowance(address,address) (buggy_1_re.sol#240-242) (function) - EIP20Interface.allowance(address,address) (buggy_1_re.sol#77) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    }
+  ],
+  "duration_s": 1.4899709224700928
+}

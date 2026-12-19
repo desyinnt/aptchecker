@@ -1,0 +1,103 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        18,
+        19,
+        20
+      ],
+      "code": "  function transferOwnership(address newOwner) onlyOwner {\n    owner = newOwner;\n  }",
+      "reason": "owned.transferOwnership(address) (2018-14576.sol#18-20) should emit an event for: - owner = newOwner (2018-14576.sol#19)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        19
+      ],
+      "code": "  function transferOwnership(address newOwner) onlyOwner {\n    owner = newOwner;\n  }",
+      "reason": "owned.transferOwnership(address).newOwner (2018-14576.sol#18) lacks a zero-check on : - owner = newOwner (2018-14576.sol#19)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "totalSupply",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        30
+      ],
+      "code": "  function totalSupply() constant returns (uint256 totalSupply);",
+      "reason": "IERC20Token.totalSupply().totalSupply (2018-14576.sol#30) shadows: - IERC20Token.totalSupply() (2018-14576.sol#30) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "SunContractToken",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        90
+      ],
+      "code": "  function SunContractToken(address _icoAddress) {\n    restrictedAddresses[0x0] = true;\n    restrictedAddresses[_icoAddress] = true;\n    restrictedAddresses[address(this)] = true;\n    icoContractAddress = _icoAddress;\n  }",
+      "reason": "SunContractToken.SunContractToken(address)._icoAddress (2018-14576.sol#86) lacks a zero-check on : - icoContractAddress = _icoAddress (2018-14576.sol#90)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "totalSupply",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        94,
+        95,
+        96
+      ],
+      "code": "  function totalSupply() constant returns (uint256 totalSupply);",
+      "reason": "SunContractToken.totalSupply().totalSupply (2018-14576.sol#94) shadows: - SunContractToken.totalSupply() (2018-14576.sol#94-96) (function) - IERC20Token.totalSupply() (2018-14576.sol#30) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    }
+  ],
+  "duration_s": 1.805772066116333
+}

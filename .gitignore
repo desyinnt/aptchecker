@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv
+.venv/
+*.nosync
+venv/
+build/
+dist/
+.pytest_cache/
+
+# Secrets: never commit API keys
+.env
+.env.*
+!.env.example
+
+# Local output
+aptchecker-report/
+crytic-export/
+results/runs/*/
+!results/runs/.gitkeep
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

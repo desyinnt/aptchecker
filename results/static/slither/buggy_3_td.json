@@ -1,0 +1,1031 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "bug_tmstmp32",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "code": "  function bug_tmstmp32 () public payable {\n\tuint pastBlockTime_tmstmp32; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp32); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp32 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp32() (buggy_3_td.sol#15-23) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(address(this).balance) (buggy_3_td.sol#21)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp32",
+      "vulnerability": "weak-prng (High impact, Medium confidence)",
+      "category": "bad_randomness",
+      "severity": "high",
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "code": "  function bug_tmstmp32 () public payable {\n\tuint pastBlockTime_tmstmp32; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp32); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp32 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp32() (buggy_3_td.sol#15-23) uses a weak PRNG: \"now % 15 == 0 (buggy_3_td.sol#20)\"",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:weak-prng"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp4",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "code": "  function bug_tmstmp4 () public payable {\n\tuint pastBlockTime_tmstmp4; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp4); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp4 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp4() (buggy_3_td.sol#30-38) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(address(this).balance) (buggy_3_td.sol#36)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp4",
+      "vulnerability": "weak-prng (High impact, Medium confidence)",
+      "category": "bad_randomness",
+      "severity": "high",
+      "lines": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "code": "  function bug_tmstmp4 () public payable {\n\tuint pastBlockTime_tmstmp4; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp4); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp4 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp4() (buggy_3_td.sol#30-38) uses a weak PRNG: \"now % 15 == 0 (buggy_3_td.sol#35)\"",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:weak-prng"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp8",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73
+      ],
+      "code": "  function bug_tmstmp8 () public payable {\n\tuint pastBlockTime_tmstmp8; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp8); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp8 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp8() (buggy_3_td.sol#65-73) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(address(this).balance) (buggy_3_td.sol#71)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp8",
+      "vulnerability": "weak-prng (High impact, Medium confidence)",
+      "category": "bad_randomness",
+      "severity": "high",
+      "lines": [
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73
+      ],
+      "code": "  function bug_tmstmp8 () public payable {\n\tuint pastBlockTime_tmstmp8; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp8); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp8 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp8() (buggy_3_td.sol#65-73) uses a weak PRNG: \"now % 15 == 0 (buggy_3_td.sol#70)\"",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:weak-prng"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp36",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130
+      ],
+      "code": "function bug_tmstmp36 () public payable {\n\tuint pastBlockTime_tmstmp36; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp36); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp36 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp36() (buggy_3_td.sol#122-130) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(address(this).balance) (buggy_3_td.sol#128)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp36",
+      "vulnerability": "weak-prng (High impact, Medium confidence)",
+      "category": "bad_randomness",
+      "severity": "high",
+      "lines": [
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130
+      ],
+      "code": "function bug_tmstmp36 () public payable {\n\tuint pastBlockTime_tmstmp36; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp36); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp36 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp36() (buggy_3_td.sol#122-130) uses a weak PRNG: \"now % 15 == 0 (buggy_3_td.sol#127)\"",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:weak-prng"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp40",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176
+      ],
+      "code": "function bug_tmstmp40 () public payable {\n\tuint pastBlockTime_tmstmp40; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp40); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp40 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp40() (buggy_3_td.sol#168-176) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(address(this).balance) (buggy_3_td.sol#174)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp40",
+      "vulnerability": "weak-prng (High impact, Medium confidence)",
+      "category": "bad_randomness",
+      "severity": "high",
+      "lines": [
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176
+      ],
+      "code": "function bug_tmstmp40 () public payable {\n\tuint pastBlockTime_tmstmp40; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp40); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp40 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp40() (buggy_3_td.sol#168-176) uses a weak PRNG: \"now % 15 == 0 (buggy_3_td.sol#173)\"",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:weak-prng"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp32",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "code": "  function bug_tmstmp32 () public payable {\n\tuint pastBlockTime_tmstmp32; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp32); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp32 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp32() (buggy_3_td.sol#15-23) uses a dangerous strict equality: - now % 15 == 0 (buggy_3_td.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp32",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        16
+      ],
+      "code": "  function bug_tmstmp32 () public payable {\n\tuint pastBlockTime_tmstmp32; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp32); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp32 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp32().pastBlockTime_tmstmp32 (buggy_3_td.sol#16) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp38",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        26,
+        27,
+        28
+      ],
+      "code": "function play_tmstmp38(uint startTime) public {\n\tif (startTime + (5 * 1 days) == block.timestamp){\n\t\twinner_tmstmp38 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp38(uint256) (buggy_3_td.sol#26-28) uses a dangerous strict equality: - startTime + (5 * 86400) == block.timestamp (buggy_3_td.sol#27)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp4",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "code": "  function bug_tmstmp4 () public payable {\n\tuint pastBlockTime_tmstmp4; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp4); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp4 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp4() (buggy_3_td.sol#30-38) uses a dangerous strict equality: - now % 15 == 0 (buggy_3_td.sol#35)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp4",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        31
+      ],
+      "code": "  function bug_tmstmp4 () public payable {\n\tuint pastBlockTime_tmstmp4; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp4); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp4 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp4().pastBlockTime_tmstmp4 (buggy_3_td.sol#31) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp7",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        41,
+        42,
+        43,
+        44
+      ],
+      "code": "function play_tmstmp7(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp7 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp7(uint256) (buggy_3_td.sol#41-44) uses a dangerous strict equality: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#43)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp23",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "function play_tmstmp23(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp23 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp23(uint256) (buggy_3_td.sol#47-50) uses a dangerous strict equality: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#49)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp14",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        54,
+        55,
+        56
+      ],
+      "code": "function play_tmstmp14(uint startTime) public {\n\tif (startTime + (5 * 1 days) == block.timestamp){\n\t\twinner_tmstmp14 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp14(uint256) (buggy_3_td.sol#54-56) uses a dangerous strict equality: - startTime + (5 * 86400) == block.timestamp (buggy_3_td.sol#55)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp30",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        59,
+        60,
+        61
+      ],
+      "code": "function play_tmstmp30(uint startTime) public {\n\tif (startTime + (5 * 1 days) == block.timestamp){\n\t\twinner_tmstmp30 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp30(uint256) (buggy_3_td.sol#59-61) uses a dangerous strict equality: - startTime + (5 * 86400) == block.timestamp (buggy_3_td.sol#60)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp8",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73
+      ],
+      "code": "  function bug_tmstmp8 () public payable {\n\tuint pastBlockTime_tmstmp8; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp8); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp8 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp8() (buggy_3_td.sol#65-73) uses a dangerous strict equality: - now % 15 == 0 (buggy_3_td.sol#70)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp8",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        66
+      ],
+      "code": "  function bug_tmstmp8 () public payable {\n\tuint pastBlockTime_tmstmp8; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp8); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp8 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp8().pastBlockTime_tmstmp8 (buggy_3_td.sol#66) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp39",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        97,
+        98,
+        99,
+        100
+      ],
+      "code": "function play_tmstmp39(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp39 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp39(uint256) (buggy_3_td.sol#97-100) uses a dangerous strict equality: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#99)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp36",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130
+      ],
+      "code": "function bug_tmstmp36 () public payable {\n\tuint pastBlockTime_tmstmp36; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp36); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp36 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp36() (buggy_3_td.sol#122-130) uses a dangerous strict equality: - now % 15 == 0 (buggy_3_td.sol#127)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp36",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        123
+      ],
+      "code": "function bug_tmstmp36 () public payable {\n\tuint pastBlockTime_tmstmp36; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp36); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp36 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp36().pastBlockTime_tmstmp36 (buggy_3_td.sol#123) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp35",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        156,
+        157,
+        158,
+        159
+      ],
+      "code": "function play_tmstmp35(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp35 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp35(uint256) (buggy_3_td.sol#156-159) uses a dangerous strict equality: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#158)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp40",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176
+      ],
+      "code": "function bug_tmstmp40 () public payable {\n\tuint pastBlockTime_tmstmp40; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp40); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp40 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp40() (buggy_3_td.sol#168-176) uses a dangerous strict equality: - now % 15 == 0 (buggy_3_td.sol#173)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp40",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        169
+      ],
+      "code": "function bug_tmstmp40 () public payable {\n\tuint pastBlockTime_tmstmp40; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp40); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp40 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp40().pastBlockTime_tmstmp40 (buggy_3_td.sol#169) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp27",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        192,
+        193,
+        194,
+        195
+      ],
+      "code": "function play_tmstmp27(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp27 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp27(uint256) (buggy_3_td.sol#192-195) uses a dangerous strict equality: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#194)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp31",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        207,
+        208,
+        209,
+        210
+      ],
+      "code": "function play_tmstmp31(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp31 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp31(uint256) (buggy_3_td.sol#207-210) uses a dangerous strict equality: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#209)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp32",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23
+      ],
+      "code": "  function bug_tmstmp32 () public payable {\n\tuint pastBlockTime_tmstmp32; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp32); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp32 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp32() (buggy_3_td.sol#15-23) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now != pastBlockTime_tmstmp32) (buggy_3_td.sol#18) - now % 15 == 0 (buggy_3_td.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp38",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        26,
+        27,
+        28
+      ],
+      "code": "function play_tmstmp38(uint startTime) public {\n\tif (startTime + (5 * 1 days) == block.timestamp){\n\t\twinner_tmstmp38 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp38(uint256) (buggy_3_td.sol#26-28) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == block.timestamp (buggy_3_td.sol#27)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp4",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38
+      ],
+      "code": "  function bug_tmstmp4 () public payable {\n\tuint pastBlockTime_tmstmp4; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp4); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp4 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp4() (buggy_3_td.sol#30-38) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now != pastBlockTime_tmstmp4) (buggy_3_td.sol#33) - now % 15 == 0 (buggy_3_td.sol#35)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp7",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        41,
+        42,
+        43,
+        44
+      ],
+      "code": "function play_tmstmp7(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp7 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp7(uint256) (buggy_3_td.sol#41-44) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#43)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp23",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "function play_tmstmp23(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp23 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp23(uint256) (buggy_3_td.sol#47-50) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#49)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp14",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        54,
+        55,
+        56
+      ],
+      "code": "function play_tmstmp14(uint startTime) public {\n\tif (startTime + (5 * 1 days) == block.timestamp){\n\t\twinner_tmstmp14 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp14(uint256) (buggy_3_td.sol#54-56) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == block.timestamp (buggy_3_td.sol#55)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp30",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        59,
+        60,
+        61
+      ],
+      "code": "function play_tmstmp30(uint startTime) public {\n\tif (startTime + (5 * 1 days) == block.timestamp){\n\t\twinner_tmstmp30 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp30(uint256) (buggy_3_td.sol#59-61) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == block.timestamp (buggy_3_td.sol#60)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp8",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73
+      ],
+      "code": "  function bug_tmstmp8 () public payable {\n\tuint pastBlockTime_tmstmp8; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp8); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp8 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp8() (buggy_3_td.sol#65-73) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now != pastBlockTime_tmstmp8) (buggy_3_td.sol#68) - now % 15 == 0 (buggy_3_td.sol#70)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp39",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        97,
+        98,
+        99,
+        100
+      ],
+      "code": "function play_tmstmp39(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp39 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp39(uint256) (buggy_3_td.sol#97-100) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#99)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp36",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130
+      ],
+      "code": "function bug_tmstmp36 () public payable {\n\tuint pastBlockTime_tmstmp36; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp36); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp36 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp36() (buggy_3_td.sol#122-130) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now != pastBlockTime_tmstmp36) (buggy_3_td.sol#125) - now % 15 == 0 (buggy_3_td.sol#127)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp35",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        156,
+        157,
+        158,
+        159
+      ],
+      "code": "function play_tmstmp35(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp35 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp35(uint256) (buggy_3_td.sol#156-159) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#158)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp40",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176
+      ],
+      "code": "function bug_tmstmp40 () public payable {\n\tuint pastBlockTime_tmstmp40; // Forces one bet per block\n\trequire(msg.value == 10 ether); // must send 10 ether to play\n        require(now != pastBlockTime_tmstmp40); // only 1 transaction per block   //bug\n        pastBlockTime_tmstmp40 = now;       //bug\n        if(now % 15 == 0) { // winner    //bug\n            msg.sender.transfer(address(this).balance);\n        }\n    }",
+      "reason": "CareerOnToken.bug_tmstmp40() (buggy_3_td.sol#168-176) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now != pastBlockTime_tmstmp40) (buggy_3_td.sol#171) - now % 15 == 0 (buggy_3_td.sol#173)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp33",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        184,
+        185,
+        186
+      ],
+      "code": "function bug_tmstmp33() view public returns (bool) {\n    return block.timestamp >= 1546300800;\n  }",
+      "reason": "CareerOnToken.bug_tmstmp33() (buggy_3_td.sol#184-186) uses timestamp for comparisons Dangerous comparisons: - block.timestamp >= 1546300800 (buggy_3_td.sol#185)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp27",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        192,
+        193,
+        194,
+        195
+      ],
+      "code": "function play_tmstmp27(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp27 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp27(uint256) (buggy_3_td.sol#192-195) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#194)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "play_tmstmp31",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        207,
+        208,
+        209,
+        210
+      ],
+      "code": "function play_tmstmp31(uint startTime) public {\n\tuint _vtime = block.timestamp;\n\tif (startTime + (5 * 1 days) == _vtime){\n\t\twinner_tmstmp31 = msg.sender;}}",
+      "reason": "CareerOnToken.play_tmstmp31(uint256) (buggy_3_td.sol#207-210) uses timestamp for comparisons Dangerous comparisons: - startTime + (5 * 86400) == _vtime (buggy_3_td.sol#209)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_tmstmp13",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        217,
+        218,
+        219
+      ],
+      "code": "function bug_tmstmp13() view public returns (bool) {\n    return block.timestamp >= 1546300800;\n  }",
+      "reason": "CareerOnToken.bug_tmstmp13() (buggy_3_td.sol#217-219) uses timestamp for comparisons Dangerous comparisons: - block.timestamp >= 1546300800 (buggy_3_td.sol#218)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    }
+  ],
+  "duration_s": 1.546518087387085
+}

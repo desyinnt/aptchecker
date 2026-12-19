@@ -1,0 +1,398 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "enter",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        87
+      ],
+      "code": "    function enter(uint256 _roomId) public payable {\n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        \n        require(room.players.length < 6);\n        require(msg.value >= room.entryPrice);\n        \n        room.players.push(msg.sender);\n        room.balance += room.entryPrice;\n        \n        emit newPlayer(_roomId, msg.sender);\n        \n        if(room.players.length == 6){\n            executeRoom(_roomId);\n        }\n    }",
+      "reason": "RuletkaIo (2018-17968.sol#7-211) contract sets array length with a user-controlled value: - room.players.push(msg.sender) (2018-17968.sol#87)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "enterWithReferral",
+      "vulnerability": "controlled-array-length (High impact, Medium confidence)",
+      "category": "arbitrary_storage_write",
+      "severity": "high",
+      "lines": [
+        107
+      ],
+      "code": "    function enterWithReferral(uint256 _roomId, address referrer) public payable {\n        \n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        \n        require(room.players.length < 6);\n        require(msg.value >= room.entryPrice);\n        \n        uint256 referrerCut = SafeMath.div(room.entryPrice, 100); // Referrer get one percent of the bet as reward\n        referrer.transfer(referrerCut);\n         \n        room.players.push(msg.sender);\n        room.balance += room.entryPrice - referrerCut;\n        \n        emit newPlayer(_roomId, msg.sender);\n        \n        if(room.players.length == 6){\n            emit fullRoom(_roomId);\n            executeRoom(_roomId);\n        }\n    }",
+      "reason": "RuletkaIo (2018-17968.sol#7-211) contract sets array length with a user-controlled value: - room.players.push(msg.sender) (2018-17968.sol#107)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-array-length"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "executeRoom",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135
+      ],
+      "code": "    function executeRoom(uint256 _roomId) public {\n        \n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        \n        //Check if the room is really full before shooting people...\n        require(room.players.length == 6);\n        \n        uint256 halfFee = SafeMath.div(room.entryPrice, 20);\n        CTO.transfer(halfFee);\n        CEO.transfer(halfFee);\n        room.balance -= halfFee * 2;\n        \n        uint256 deadSeat = random();\n        \n        distributeFunds(_roomId, deadSeat);\n        \n        delete room.players;\n    }",
+      "reason": "RuletkaIo.executeRoom(uint256) (2018-17968.sol#118-135) sends eth to arbitrary user Dangerous calls: - CTO.transfer(halfFee) (2018-17968.sol#126) - CEO.transfer(halfFee) (2018-17968.sol#127)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "random",
+      "vulnerability": "weak-prng (High impact, Medium confidence)",
+      "category": "bad_randomness",
+      "severity": "high",
+      "lines": [
+        180,
+        181,
+        182
+      ],
+      "code": "    function random() private view returns (uint256) {\n        return uint256(uint256(keccak256(block.timestamp, block.difficulty))%6);\n    }",
+      "reason": "RuletkaIo.random() (2018-17968.sol#180-182) uses a weak PRNG: \"uint256(uint256(keccak256()(block.timestamp,block.difficulty)) % 6) (2018-17968.sol#181)\"",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:weak-prng"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "_payout",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        202,
+        203,
+        204,
+        205,
+        206,
+        207,
+        208,
+        209
+      ],
+      "code": "  function _payout(address _to) private {\n    if (_to == address(0)) {\n      CTO.transfer(SafeMath.div(address(this).balance, 2));\n      CEO.transfer(address(this).balance);\n    } else {\n      _to.transfer(address(this).balance);\n    }\n  }",
+      "reason": "RuletkaIo._payout(address) (2018-17968.sol#202-209) sends eth to arbitrary user Dangerous calls: - CTO.transfer(SafeMath.div(address(this).balance,2)) (2018-17968.sol#204) - CEO.transfer(address(this).balance) (2018-17968.sol#205) - _to.transfer(address(this).balance) (2018-17968.sol#207)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "createRoom",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        70
+      ],
+      "code": "  function createRoom(string _name, uint256 _entryPrice) public onlyCTO{\n    address[] memory players;\n    Room memory _room = Room({\n      name: _name,\n      players: players,\n      balance: 0,\n      entryPrice: _entryPrice\n    });\n\n    allRooms.push(_room);\n  }",
+      "reason": "RuletkaIo.createRoom(string,uint256).players (2018-17968.sol#70) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "executeRoom",
+      "vulnerability": "divide-before-multiply (Medium impact, Medium confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        118,
+        119,
+        120,
+        121,
+        122,
+        123,
+        124,
+        125,
+        126,
+        127,
+        128,
+        129,
+        130,
+        131,
+        132,
+        133,
+        134,
+        135
+      ],
+      "code": "    function executeRoom(uint256 _roomId) public {\n        \n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        \n        //Check if the room is really full before shooting people...\n        require(room.players.length == 6);\n        \n        uint256 halfFee = SafeMath.div(room.entryPrice, 20);\n        CTO.transfer(halfFee);\n        CEO.transfer(halfFee);\n        room.balance -= halfFee * 2;\n        \n        uint256 deadSeat = random();\n        \n        distributeFunds(_roomId, deadSeat);\n        \n        delete room.players;\n    }",
+      "reason": "RuletkaIo.executeRoom(uint256) (2018-17968.sol#118-135) performs a multiplication on the result of a division: - halfFee = SafeMath.div(room.entryPrice,20) (2018-17968.sol#125) - room.balance -= halfFee * 2 (2018-17968.sol#128)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:divide-before-multiply"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setCTO",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "    function setCTO(address _newCTO) public onlyCTO {\n        require(_newCTO != address(0));\n        CTO = _newCTO;\n    }",
+      "reason": "RuletkaIo.setCTO(address) (2018-17968.sol#47-50) should emit an event for: - CTO = _newCTO (2018-17968.sol#49)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "enterWithReferral",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        105
+      ],
+      "code": "    function enterWithReferral(uint256 _roomId, address referrer) public payable {\n        \n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        \n        require(room.players.length < 6);\n        require(msg.value >= room.entryPrice);\n        \n        uint256 referrerCut = SafeMath.div(room.entryPrice, 100); // Referrer get one percent of the bet as reward\n        referrer.transfer(referrerCut);\n         \n        room.players.push(msg.sender);\n        room.balance += room.entryPrice - referrerCut;\n        \n        emit newPlayer(_roomId, msg.sender);\n        \n        if(room.players.length == 6){\n            emit fullRoom(_roomId);\n            executeRoom(_roomId);\n        }\n    }",
+      "reason": "RuletkaIo.enterWithReferral(uint256,address).referrer (2018-17968.sol#97) lacks a zero-check on : - referrer.transfer(referrerCut) (2018-17968.sol#105)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "distributeFunds",
+      "vulnerability": "calls-loop (Low impact, Medium confidence)",
+      "category": "dos",
+      "severity": "low",
+      "lines": [
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157
+      ],
+      "code": "    function distributeFunds(uint256 _roomId, uint256 _deadSeat) private returns(uint256) {\n        \n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        uint256 balanceToDistribute = SafeMath.div(room.balance,5);\n        \n        address victim = room.players[_deadSeat];\n        address[] memory winners = new address[](5);\n        uint256 j = 0; \n        for (uint i = 0; i<6; i++) {\n            if(i != _deadSeat){\n               room.players[i].transfer(balanceToDistribute);\n               room.balance -= balanceToDistribute;\n               winners[j] = room.players[i];\n               j++;\n            }\n        }\n        \n        emit partyOver(_roomId, victim, winners);\n       \n        return address(this).balance;\n    }",
+      "reason": "RuletkaIo.distributeFunds(uint256,uint256) (2018-17968.sol#137-157) has external calls inside a loop: room.players[i].transfer(balanceToDistribute) (2018-17968.sol#147) Calls stack containing the loop: RuletkaIo.enter(uint256) RuletkaIo.executeRoom(uint256)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:calls-loop"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "distributeFunds",
+      "vulnerability": "calls-loop (Low impact, Medium confidence)",
+      "category": "dos",
+      "severity": "low",
+      "lines": [
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157
+      ],
+      "code": "    function distributeFunds(uint256 _roomId, uint256 _deadSeat) private returns(uint256) {\n        \n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        uint256 balanceToDistribute = SafeMath.div(room.balance,5);\n        \n        address victim = room.players[_deadSeat];\n        address[] memory winners = new address[](5);\n        uint256 j = 0; \n        for (uint i = 0; i<6; i++) {\n            if(i != _deadSeat){\n               room.players[i].transfer(balanceToDistribute);\n               room.balance -= balanceToDistribute;\n               winners[j] = room.players[i];\n               j++;\n            }\n        }\n        \n        emit partyOver(_roomId, victim, winners);\n       \n        return address(this).balance;\n    }",
+      "reason": "RuletkaIo.distributeFunds(uint256,uint256) (2018-17968.sol#137-157) has external calls inside a loop: room.players[i].transfer(balanceToDistribute) (2018-17968.sol#147) Calls stack containing the loop: RuletkaIo.executeRoom(uint256)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:calls-loop"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "distributeFunds",
+      "vulnerability": "calls-loop (Low impact, Medium confidence)",
+      "category": "dos",
+      "severity": "low",
+      "lines": [
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157
+      ],
+      "code": "    function distributeFunds(uint256 _roomId, uint256 _deadSeat) private returns(uint256) {\n        \n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        uint256 balanceToDistribute = SafeMath.div(room.balance,5);\n        \n        address victim = room.players[_deadSeat];\n        address[] memory winners = new address[](5);\n        uint256 j = 0; \n        for (uint i = 0; i<6; i++) {\n            if(i != _deadSeat){\n               room.players[i].transfer(balanceToDistribute);\n               room.balance -= balanceToDistribute;\n               winners[j] = room.players[i];\n               j++;\n            }\n        }\n        \n        emit partyOver(_roomId, victim, winners);\n       \n        return address(this).balance;\n    }",
+      "reason": "RuletkaIo.distributeFunds(uint256,uint256) (2018-17968.sol#137-157) has external calls inside a loop: room.players[i].transfer(balanceToDistribute) (2018-17968.sol#147) Calls stack containing the loop: RuletkaIo.enterWithReferral(uint256,address) RuletkaIo.executeRoom(uint256)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:calls-loop"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "distributeFunds",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        137,
+        138,
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156,
+        157
+      ],
+      "code": "    function distributeFunds(uint256 _roomId, uint256 _deadSeat) private returns(uint256) {\n        \n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        uint256 balanceToDistribute = SafeMath.div(room.balance,5);\n        \n        address victim = room.players[_deadSeat];\n        address[] memory winners = new address[](5);\n        uint256 j = 0; \n        for (uint i = 0; i<6; i++) {\n            if(i != _deadSeat){\n               room.players[i].transfer(balanceToDistribute);\n               room.balance -= balanceToDistribute;\n               winners[j] = room.players[i];\n               j++;\n            }\n        }\n        \n        emit partyOver(_roomId, victim, winners);\n       \n        return address(this).balance;\n    }",
+      "reason": "RuletkaIo.distributeFunds(uint256,uint256) (2018-17968.sol#137-157) uses timestamp for comparisons Dangerous comparisons: - i != _deadSeat (2018-17968.sol#146)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "refundPlayersInRoom",
+      "vulnerability": "calls-loop (Low impact, Medium confidence)",
+      "category": "dos",
+      "severity": "low",
+      "lines": [
+        161,
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172
+      ],
+      "code": "    function refundPlayersInRoom(uint256 _roomId) public onlyCTO{\n        Room storage room = allRooms[_roomId-1]; //if _roomId doesn't exist in array, exits.\n        uint256 nbrOfPlayers = room.players.length;\n        uint256 balanceToRefund = SafeMath.div(room.balance,nbrOfPlayers);\n        for (uint i = 0; i<nbrOfPlayers; i++) {\n             room.players[i].transfer(balanceToRefund);\n             room.balance -= balanceToRefund;\n        }\n        \n        emit roomRefunded(_roomId, room.players);\n        delete room.players;\n    }",
+      "reason": "RuletkaIo.refundPlayersInRoom(uint256) (2018-17968.sol#161-172) has external calls inside a loop: room.players[i].transfer(balanceToRefund) (2018-17968.sol#166)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:calls-loop"
+      ]
+    }
+  ],
+  "duration_s": 1.5966987609863281
+}

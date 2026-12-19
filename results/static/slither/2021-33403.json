@@ -1,0 +1,280 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "totalSupply",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        20
+      ],
+      "code": "     function totalSupply() constant returns (uint256 totalSupply);",
+      "reason": "ERC20Interface.totalSupply().totalSupply (2021-33403.sol#20) shadows: - ERC20Interface.totalSupply() (2021-33403.sol#20) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "totalSupply",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        134,
+        135,
+        136
+      ],
+      "code": "     function totalSupply() constant returns (uint256 totalSupply);",
+      "reason": "BlocklancerToken.totalSupply().totalSupply (2021-33403.sol#134) shadows: - BlocklancerToken.totalSupply() (2021-33403.sol#134-136) (function) - ERC20Interface.totalSupply() (2021-33403.sol#20) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "TimeLeftBeforeCrowdsale",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        154,
+        155,
+        156,
+        157,
+        158,
+        159
+      ],
+      "code": "    function TimeLeftBeforeCrowdsale() external constant returns (uint256) {\n        if(fundingStart>block.timestamp)\n            return fundingStart-block.timestamp;\n        else\n            return 0;\n    }",
+      "reason": "BlocklancerToken.TimeLeftBeforeCrowdsale() (2021-33403.sol#154-159) uses timestamp for comparisons Dangerous comparisons: - fundingStart > block.timestamp (2021-33403.sol#155)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "migrate",
+      "vulnerability": "reentrancy-events (Low impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "low",
+      "lines": [
+        162,
+        163,
+        164,
+        165,
+        166,
+        167,
+        168,
+        169,
+        170,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176,
+        177,
+        178,
+        179,
+        180,
+        181,
+        182,
+        183,
+        184,
+        185,
+        186
+      ],
+      "code": "    function migrate(uint256 _value) external {\n        // can only be called if the funding ended\n        if(funding) throw;\n        \n        //the migration agent address needs to be set\n        if(migrationAgent == 0) throw;\n\n        // must migrate more than nothing\n        if(_value == 0) throw;\n        \n        //if the value is higher than the sender owns abort\n        if(_value > balances[msg.sender]) throw;\n\n        //reduce the balance of the owner\n        balances[msg.sender] -= _value;\n        \n        //reduce the token left in the old contract\n        totalTokens -= _value;\n        totalMigrated += _value;\n        \n        //call the migration agent to complete the migration\n        //credits the same amount of LNC in the new contract\n        MigrationAgent(migrationAgent).migrateFrom(msg.sender, _value);\n        Migrate(msg.sender, migrationAgent, _value);\n    }",
+      "reason": "Reentrancy in BlocklancerToken.migrate(uint256) (2021-33403.sol#162-186): External calls: - MigrationAgent(migrationAgent).migrateFrom(msg.sender,_value) (2021-33403.sol#184) Event emitted after the call(s): - Migrate(msg.sender,migrationAgent,_value) (2021-33403.sol#185)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-events"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setMigrationAgent",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        200
+      ],
+      "code": "    function setMigrationAgent(address _agent) external {\n        //not possible in funding mode\n        if(funding) throw;\n        \n        //only allow to set this once\n        if(migrationAgent != 0) throw;\n        \n        //anly the owner can call this function\n        if(msg.sender != master) throw;\n        \n        //set the migration agent\n        migrationAgent = _agent;\n    }",
+      "reason": "BlocklancerToken.setMigrationAgent(address)._agent (2021-33403.sol#189) lacks a zero-check on : - migrationAgent = _agent (2021-33403.sol#200)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setExchangeRate",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        203,
+        204,
+        205,
+        206
+      ],
+      "code": "    function setExchangeRate(uint _exchangeRate){\n        if(msg.sender!=master)throw;\n        exchangeRate=_exchangeRate;\n    }",
+      "reason": "BlocklancerToken.setExchangeRate(uint256) (2021-33403.sol#203-206) should emit an event for: - exchangeRate = _exchangeRate (2021-33403.sol#205)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "addToken",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        223,
+        224,
+        225,
+        226,
+        227
+      ],
+      "code": "\tfunction addToken(address invest,uint256 value){\n\t\tif(msg.sender!=master)throw;\n\t\tbalances[invest]+=value;\n\t\ttotalTokens+=value;\n\t}",
+      "reason": "BlocklancerToken.addToken(address,uint256) (2021-33403.sol#223-227) should emit an event for: - totalTokens += value (2021-33403.sol#226)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setEarlyInvestorExchangeRate",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        229,
+        230,
+        231,
+        232
+      ],
+      "code": "\tfunction setEarlyInvestorExchangeRate(uint invest){\n\t\tif(msg.sender!=master)throw;\n\t\tEarlyInvestorExchangeRate=invest;\n\t}",
+      "reason": "BlocklancerToken.setEarlyInvestorExchangeRate(uint256) (2021-33403.sol#229-232) should emit an event for: - EarlyInvestorExchangeRate = invest (2021-33403.sol#231)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setStartDate",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        234,
+        235,
+        236,
+        237
+      ],
+      "code": "\tfunction setStartDate(uint time){\n\t\tif(msg.sender!=master)throw;\n\t\tfundingStart=time;\n\t}",
+      "reason": "BlocklancerToken.setStartDate(uint256) (2021-33403.sol#234-237) should emit an event for: - fundingStart = time (2021-33403.sol#236)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "ICOopen",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        253,
+        254,
+        255,
+        256,
+        257
+      ],
+      "code": "    function ICOopen() constant returns(bool){\n        if(!funding) return false;\n        else if(block.timestamp < fundingStart) return false;\n        else return true;\n    }",
+      "reason": "BlocklancerToken.ICOopen() (2021-33403.sol#253-257) uses timestamp for comparisons Dangerous comparisons: - block.timestamp < fundingStart (2021-33403.sol#255)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "fallback",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        260,
+        261,
+        262,
+        263,
+        264,
+        265,
+        266,
+        267,
+        268,
+        269,
+        270,
+        271,
+        272,
+        273,
+        274,
+        275,
+        276,
+        277,
+        278,
+        279,
+        280,
+        281,
+        282,
+        283,
+        284,
+        285
+      ],
+      "code": "    function() payable external {\n        //not possible if the funding has ended\n        if(!funding) throw;\n        \n        //not possible before the funding started\n        if(block.timestamp < fundingStart) throw;\n\n        // Do not allow creating 0 or more than the cap tokens.\n        if(msg.value == 0) throw;\n\n        //calculate the amount of LNC the sender receives\n        var numTokens = msg.value * getExchangeRate(msg.sender);\n        totalTokens += numTokens;\n\n        // increase the amount of token the sender holds\n        balances[msg.sender] += numTokens;\n        \n        //increase the amount of ether the sender pledged into the contract\n        balancesEther[msg.sender] += msg.value;\n        \n        //icrease the amount of people that sent ether to this contract\n        totalParticipants+=1;\n\n        // Log token creation\n        Transfer(0, msg.sender, numTokens);\n    }",
+      "reason": "BlocklancerToken.fallback() (2021-33403.sol#260-285) uses timestamp for comparisons Dangerous comparisons: - block.timestamp < fundingStart (2021-33403.sol#265)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    }
+  ],
+  "duration_s": 1.8529760837554932
+}

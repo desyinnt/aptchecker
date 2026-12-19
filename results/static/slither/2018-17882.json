@@ -1,0 +1,49 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        35,
+        36,
+        37,
+        38,
+        39
+      ],
+      "code": "    function transferOwnership(address newOwner) public onlyOwner {\n        if (newOwner != address(0)) {\n            owner = newOwner;\n        }\n    }",
+      "reason": "Ownable.transferOwnership(address) (2018-17882.sol#35-39) should emit an event for: - owner = newOwner (2018-17882.sol#37)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setFightsAddress",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        58
+      ],
+      "code": "    function setFightsAddress(address _fights) public onlyOwner {\n        fights = _fights;\n    }",
+      "reason": "BattleToken.setFightsAddress(address)._fights (2018-17882.sol#57) lacks a zero-check on : - fights = _fights (2018-17882.sol#58)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.6661691665649414
+}

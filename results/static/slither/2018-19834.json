@@ -1,0 +1,65 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transfer",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        101
+      ],
+      "code": "     function transfer(address to, uint tokens) public returns (bool success);",
+      "reason": "OldXRPCToken (2018-19834.sol#100-105) has incorrect ERC20 function interface:OldXRPCToken.transfer(address,uint256) (2018-19834.sol#101)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "fallback",
+      "vulnerability": "locked-ether (Medium impact, High confidence)",
+      "category": "locked_ether",
+      "severity": "medium",
+      "lines": [
+        234,
+        235,
+        236
+      ],
+      "code": "     function () public payable {\n         revert();\n     }",
+      "reason": "Contract locking ether found: Contract BOMBBA (2018-19834.sol#106-266) has payable functions: - BOMBBA.fallback() (2018-19834.sol#234-236) But does not have a function to withdraw the ether",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:locked-ether"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "quaker",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        124
+      ],
+      "code": "    function quaker(address wallet) public {\n        owner = msg.sender;\n        ownerWallet=wallet;\n        totalSupply = INITIAL_SUPPLY * 10 ** 18;\n        tokenBalances[wallet] = INITIAL_SUPPLY * 10 ** 18;   //Since we divided the token into 10^18 parts\n    }",
+      "reason": "BOMBBA.quaker(address).wallet (2018-19834.sol#122) lacks a zero-check on : - ownerWallet = wallet (2018-19834.sol#124)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.6679129600524902
+}

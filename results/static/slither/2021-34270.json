@@ -1,0 +1,154 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "mine",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        184,
+        185,
+        186,
+        187,
+        188,
+        189,
+        190,
+        191,
+        192,
+        193,
+        194,
+        195,
+        196
+      ],
+      "code": "    function mine(address _target, uint256 _minedAmount) onlyDoftManager {\n\trequire (_minedAmount > 0);\n        require (_target != 0x0);\n        require (miningStorage - _minedAmount >= 0);\n        require (balanceOf[doftManager] >= _minedAmount);                // Check if the sender has enough\n        require (balanceOf[_target] + _minedAmount > balanceOf[_target]); // Check for overflows\n\n\t    balanceOf[doftManager] -= _minedAmount;\n\t    balanceOf[_target] += _minedAmount;\n\t    miningStorage -= _minedAmount;\n\n\t    Mine(_target, _minedAmount);\n    }",
+      "reason": "Doftcoin.mine(address,uint256) (2021-34270.sol#184-196) contains a tautology or contradiction: - require(bool)(miningStorage - _minedAmount >= 0) (2021-34270.sol#187)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        19,
+        20,
+        21
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner {\n        owner = newOwner;\n    }",
+      "reason": "owned.transferOwnership(address) (2021-34270.sol#19-21) should emit an event for: - owner = newOwner (2021-34270.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        20
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner {\n        owner = newOwner;\n    }",
+      "reason": "owned.transferOwnership(address).newOwner (2021-34270.sol#19) lacks a zero-check on : - owner = newOwner (2021-34270.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferDoftManagment",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        35,
+        36,
+        37,
+        38
+      ],
+      "code": "    function transferDoftManagment(address newDoftManager) onlyDoftManager {\n        doftManager = newDoftManager;\n\t//coins for mining should be transferred after transferring of doftManagment\n    }",
+      "reason": "doftManaged.transferDoftManagment(address) (2021-34270.sol#35-38) should emit an event for: - doftManager = newDoftManager (2021-34270.sol#36)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferDoftManagment",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        36
+      ],
+      "code": "    function transferDoftManagment(address newDoftManager) onlyDoftManager {\n        doftManager = newDoftManager;\n\t//coins for mining should be transferred after transferring of doftManagment\n    }",
+      "reason": "doftManaged.transferDoftManagment(address).newDoftManager (2021-34270.sol#35) lacks a zero-check on : - doftManager = newDoftManager (2021-34270.sol#36)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "totalSupply",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        42
+      ],
+      "code": "    function totalSupply() constant returns (uint totalSupply);",
+      "reason": "ERC20.totalSupply().totalSupply (2021-34270.sol#42) shadows: - ERC20.totalSupply() (2021-34270.sol#42) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "totalSupply",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        62,
+        63,
+        64
+      ],
+      "code": "    function totalSupply() constant returns (uint totalSupply);",
+      "reason": "BasicToken.totalSupply().totalSupply (2021-34270.sol#62) shadows: - BasicToken.totalSupply() (2021-34270.sol#62-64) (function) - ERC20.totalSupply() (2021-34270.sol#42) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    }
+  ],
+  "duration_s": 1.4629628658294678
+}

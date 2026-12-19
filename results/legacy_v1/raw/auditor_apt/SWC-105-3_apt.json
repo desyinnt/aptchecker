@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "withdraw(uint256)",
+        "code": "function withdraw(uint256 amount) public {\n    require(amount >= balances[msg.sender]);\n    msg.sender.transfer(amount);\n    balances[msg.sender] -= amount;\n}",
+        "vulnerability": "Arbitrary Withdrawal",
+        "reason": "The function uses 'require(amount >= balances[msg.sender]);' where it should use 'require(amount <= balances[msg.sender]);'. This typo allows users to withdraw more Ether than their balance, leading to unauthorized withdrawal of funds.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "the developer was drunk and used the wrong comparison operator in 'withdraw()'",
+        "source": "apt"
+    },
+    {
+        "function_name": "withdraw(uint256)",
+        "code": "function withdraw(uint256 amount) public {\n    require(amount >= balances[msg.sender]);\n    msg.sender.transfer(amount);\n    balances[msg.sender] -= amount;\n}",
+        "vulnerability": "Integer Underflow",
+        "reason": "After an erroneous withdrawal (due to the vulnerability described above), 'balances[msg.sender] -= amount;' can lead to integer underflow if the withdrawal amount is greater than the sender's balance. This could corrupt the state of balances, making it possible for attackers to exploit the contract further.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "the developer was drunk and used the wrong comparison operator in 'withdraw()'",
+        "source": "apt"
+    },
+    {
+        "function_name": "deposit()",
+        "code": "function deposit() public payable {\n    assert(balances[msg.sender] + msg.value > balances[msg.sender]);\n    balances[msg.sender] += msg.value;\n}",
+        "vulnerability": "Assertion Misuse",
+        "reason": "The usage of 'assert' is inappropriate for checking user inputs or conditions that are not invariants. It is meant to check for conditions that should never be false unless there is a bug in the contract. Misusing 'assert' can lead to gas consumption issues and does not correctly handle potential errors or unexpected inputs.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "the developer was drunk and used the wrong comparison operator in 'withdraw()'",
+        "source": "apt"
+    }
+]

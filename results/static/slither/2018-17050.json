@@ -1,0 +1,96 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transfer",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56
+      ],
+      "code": "    function transfer(address _to, uint256 _value) {\n        if (balanceOf[msg.sender] < _value) revert();           // Check if the sender has enough\n        if (balanceOf[_to] + _value < balanceOf[_to]) revert(); // Check for overflows\n        balanceOf[msg.sender] -= _value;                     // Subtract from the sender\n        balanceOf[_to] += _value;                            // Add the same to the recipient\n        Transfer(msg.sender, _to, _value);                   // Notify anyone listening that this transfer took place\n    }",
+      "reason": "PolyAi (2018-17050.sol#93-141) has incorrect ERC20 function interface:token.transfer(address,uint256) (2018-17050.sol#50-56)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116
+      ],
+      "code": "    function transfer(address _to, uint256 _value) {\n        if (balanceOf[msg.sender] < _value) revert();           // Check if the sender has enough\n        if (balanceOf[_to] + _value < balanceOf[_to]) revert(); // Check for overflows\n        balanceOf[msg.sender] -= _value;                     // Subtract from the sender\n        balanceOf[_to] += _value;                            // Add the same to the recipient\n        Transfer(msg.sender, _to, _value);                   // Notify anyone listening that this transfer took place\n    }",
+      "reason": "PolyAi (2018-17050.sol#93-141) has incorrect ERC20 function interface:PolyAi.transfer(address,uint256) (2018-17050.sol#109-116)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        14,
+        15,
+        16
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner {\n        owner = newOwner;\n    }",
+      "reason": "owned.transferOwnership(address) (2018-17050.sol#14-16) should emit an event for: - owner = newOwner (2018-17050.sol#15)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        15
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner {\n        owner = newOwner;\n    }",
+      "reason": "owned.transferOwnership(address).newOwner (2018-17050.sol#14) lacks a zero-check on : - owner = newOwner (2018-17050.sol#15)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.8072073459625244
+}

@@ -1,0 +1,70 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "(contract)",
+      "vulnerability": "shadowing-abstract (Medium impact, High confidence)",
+      "category": "shadowing",
+      "severity": "medium",
+      "lines": [
+        68
+      ],
+      "code": "",
+      "reason": "Cryptbond.totalSupply (2018-19831.sol#68) shadows: - ERC20Basic.totalSupply (2018-19831.sol#37)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-abstract"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setParameters",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        112,
+        113,
+        114,
+        115
+      ],
+      "code": "     function setParameters (uint256 _value, uint256 _minReq) onlyOwner public {\n        value = _value;\n        minReq = _minReq;\n    }",
+      "reason": "Cryptbond.setParameters(uint256,uint256) (2018-19831.sol#112-115) should emit an event for: - value = _value (2018-19831.sol#113) - minReq = _minReq (2018-19831.sol#114)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        117,
+        118,
+        119,
+        120,
+        121
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner public {\n        if (newOwner != address(0)) {\n            owner = newOwner;\n        }\n    }",
+      "reason": "Cryptbond.transferOwnership(address) (2018-19831.sol#117-121) should emit an event for: - owner = newOwner (2018-19831.sol#119)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    }
+  ],
+  "duration_s": 1.8498399257659912
+}

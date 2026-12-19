@@ -1,0 +1,27 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.24",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "(contract)",
+      "vulnerability": "shadowing-state (High impact, High confidence)",
+      "category": "shadowing",
+      "severity": "high",
+      "lines": [
+        14
+      ],
+      "code": "",
+      "reason": "Presale.hardcap (SWC-119.sol#14) shadows: - Tokensale.hardcap (SWC-119.sol#4)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-state"
+      ]
+    }
+  ],
+  "duration_s": 1.350593090057373
+}

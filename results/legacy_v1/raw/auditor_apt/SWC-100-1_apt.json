@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "withdrawWinnings",
+        "code": "function withdrawWinnings() {\n    // Winner if the last 8 hex characters of the address are 0.\n    require(uint32(msg.sender) == 0);\n    _sendWinnings();\n}",
+        "vulnerability": "Improper Authorization",
+        "reason": "The require condition 'require(uint32(msg.sender) == 0)' in this function uses only the last 8 hexadecimal characters of the sender's address to authorize the withdrawal. This is insecure as it's feasible to create or find an address ending with '00000000' in hexadecimal, allowing potentially unauthorized users to withdraw all funds.",
+        "label": "Function Default Visibility",
+        "description": "The function declarations in lines 11 and 17 do not set the visibility of the functions. At least for Solidity 0.4.24 (as specified in the pragma statement), this means they will default to being treated as public. This allows anyone to call the _sendWinings() function and take the money.",
+        "source": "apt"
+    },
+    {
+        "function_name": "_sendWinnings",
+        "code": "function _sendWinnings() {\n    msg.sender.transfer(this.balance);\n}",
+        "vulnerability": "Unprotected Ether Withdrawal",
+        "reason": "The function '_sendWinnings()' transfers all contract's Ether balance to the message sender without any checks on who the sender is, apart from the initial check in 'withdrawWinnings()'. This function is particularly vulnerable because it can be exploited if the check in 'withdrawWinnings()' is bypassed or flawed, leading to potential loss of all funds in the contract.",
+        "label": "Function Default Visibility",
+        "description": "The function declarations in lines 11 and 17 do not set the visibility of the functions. At least for Solidity 0.4.24 (as specified in the pragma statement), this means they will default to being treated as public. This allows anyone to call the _sendWinings() function and take the money.",
+        "source": "apt"
+    },
+    {
+        "function_name": "_sendWinnings",
+        "code": "function _sendWinnings() {\n    msg.sender.transfer(this.balance);\n}",
+        "vulnerability": "Transaction Order Dependence",
+        "reason": "The function '_sendWinnings()' uses 'msg.sender.transfer(this.balance)', which relies on the current contract balance. This can lead to race conditions where the state may change unexpectedly due to other transactions being executed before this call, especially in a busy blockchain environment, potentially leading to unintended or harmful transactions.",
+        "label": "Function Default Visibility",
+        "description": "The function declarations in lines 11 and 17 do not set the visibility of the functions. At least for Solidity 0.4.24 (as specified in the pragma statement), this means they will default to being treated as public. This allows anyone to call the _sendWinings() function and take the money.",
+        "source": "apt"
+    }
+]

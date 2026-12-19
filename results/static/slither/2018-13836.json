@@ -1,0 +1,79 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "withdrawFunds",
+      "vulnerability": "unchecked-transfer (High impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "high",
+      "lines": [
+        108,
+        109,
+        110,
+        111,
+        112,
+        113,
+        114,
+        115,
+        116,
+        117,
+        118
+      ],
+      "code": "    function withdrawFunds(address _token) public returns (bool success) {\n        require(msg.sender == owner);\n        if (_token == address(0)) {\n            owner.transfer(this.balance);\n        }\n        else {\n            Token ERC20 = Token(_token);\n            ERC20.transfer(owner, ERC20.balanceOf(this));\n        }\n        return true;\n    }",
+      "reason": "RocketCoin.withdrawFunds(address) (2018-13836.sol#108-118) ignores return value by ERC20.transfer(owner,ERC20.balanceOf(this)) (2018-13836.sol#115)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-transfer"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "multiTransfer",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        70
+      ],
+      "code": "    function multiTransfer(address[] _addresses, uint[] _amounts) public returns (bool success) {\n        require(_addresses.length <= 100 && _addresses.length == _amounts.length);\n        uint totalAmount;\n        for (uint a = 0; a < _amounts.length; a++) {\n            totalAmount += _amounts[a];\n        }\n        require(totalAmount > 0 && balances[msg.sender] >= totalAmount);\n        balances[msg.sender] -= totalAmount;\n        for (uint b = 0; b < _addresses.length; b++) {\n            if (_amounts[b] > 0) {\n                balances[_addresses[b]] += _amounts[b];\n                Transfer(msg.sender, _addresses[b], _amounts[b]);\n            }\n        }\n        return true;\n    }",
+      "reason": "RocketCoin.multiTransfer(address[],uint256[]).totalAmount (2018-13836.sol#70) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "setupAirDrop",
+      "vulnerability": "events-maths (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        100,
+        101,
+        102,
+        103,
+        104,
+        105,
+        106
+      ],
+      "code": "    function setupAirDrop(bool _status, uint _amount, uint _Gwei) public returns (bool success) {\n        require(msg.sender == owner);\n        airDropStatus = _status;\n        airDropAmount = _amount * 10 ** decimals;\n        airDropGasPrice = _Gwei * 10 ** 9;\n        return true;\n    }",
+      "reason": "RocketCoin.setupAirDrop(bool,uint256,uint256) (2018-13836.sol#100-106) should emit an event for: - airDropAmount = _amount * 10 ** decimals (2018-13836.sol#103) - airDropGasPrice = _Gwei * 10 ** 9 (2018-13836.sol#104)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-maths"
+      ]
+    }
+  ],
+  "duration_s": 1.8197898864746094
+}

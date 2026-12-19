@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "airDrop",
+        "code": "function airDrop() hasNoBalance supportsToken public{\n    tokenBalance[msg.sender] += 20;\n}",
+        "vulnerability": "Reentrancy",
+        "reason": "The 'airDrop' function modifies the state of 'tokenBalance' after making a call to an external contract 'Bank' via the 'supportsToken' modifier. This could enable reentrancy attacks, where a malicious contract could call back into 'airDrop' during its execution of 'supportsToken', potentially leading to unexpected behavior such as draining tokens or other state corruption.",
+        "label": "State access after external call",
+        "description": "hasNoBalance comes before supportsToken.ModifierEntrancy.tokenBalance (SWC-107-1.sol#5) can be used in cross function reentrancies",
+        "source": "apt"
+    },
+    {
+        "function_name": "supportsToken",
+        "code": "modifier supportsToken() {\n    require(keccak256(abi.encodePacked(\"Nu Token\")) == bank.supportsToken());\n    _;\n}",
+        "vulnerability": "External call leading to state change",
+        "reason": "The 'supportsToken' modifier makes an external call to the 'Bank' contract's 'supportsToken' function, which returns a value that is then used in a state-changing operation (conditional requirement). This call could be influenced if the 'Bank' contract is malicious or becomes compromised, leading to potential issues with the integrity of the conditions checked in the modifier.",
+        "label": "State access after external call",
+        "description": "hasNoBalance comes before supportsToken.ModifierEntrancy.tokenBalance (SWC-107-1.sol#5) can be used in cross function reentrancies",
+        "source": "apt"
+    },
+    {
+        "function_name": "supportsToken",
+        "code": "function supportsToken() external returns(bytes32) {\n    return keccak256(abi.encodePacked(\"Nu Token\"));\n}",
+        "vulnerability": "Predictable return value",
+        "reason": "The 'supportsToken' function in the 'Bank' contract always returns a predictable value, which is the hash of a constant string. This predictable behavior could be exploited in scenarios where unpredictability is required to ensure fairness or prevent gaming of the system, such as in random number generation or cryptographic proofs.",
+        "label": "State access after external call",
+        "description": "hasNoBalance comes before supportsToken.ModifierEntrancy.tokenBalance (SWC-107-1.sol#5) can be used in cross function reentrancies",
+        "source": "apt"
+    }
+]

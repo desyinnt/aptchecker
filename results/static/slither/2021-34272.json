@@ -1,0 +1,67 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transfer",
+      "vulnerability": "erc20-interface (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        89,
+        90,
+        91
+      ],
+      "code": "    function transfer(address _to, uint256 _value) public {\n        _transfer(msg.sender, _to, _value);\n    }",
+      "reason": "RobotBTC (2021-34272.sol#178-256) has incorrect ERC20 function interface:TokenERC20.transfer(address,uint256) (2021-34272.sol#89-91)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:erc20-interface"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        19,
+        20,
+        21
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner public {\n        owner = newOwner;\n    }",
+      "reason": "Owned.transferOwnership(address) (2021-34272.sol#19-21) should emit an event for: - owner = newOwner (2021-34272.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        20
+      ],
+      "code": "    function transferOwnership(address newOwner) onlyOwner public {\n        owner = newOwner;\n    }",
+      "reason": "Owned.transferOwnership(address).newOwner (2021-34272.sol#19) lacks a zero-check on : - owner = newOwner (2021-34272.sol#20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.526383876800537
+}

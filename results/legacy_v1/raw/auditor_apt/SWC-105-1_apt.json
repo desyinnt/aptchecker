@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "refund",
+        "code": "function refund() public {\n    msg.sender.transfer(balances[msg.sender]);\n}",
+        "vulnerability": "Reentrancy",
+        "reason": "The 'refund' function transfers Ether to msg.sender based on their balance but does not reset the balance to zero after the transfer. This allows an attacker to call refund repeatedly in a single transaction (if they use a fallback function to keep calling refund), draining the contract's Ether.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "Unfortunately the developer forgot set the user's balance to 0 when refund() is called.An attacker can pay in a small amount of Ether and call refund() repeatedly to empty the contract.",
+        "source": "apt"
+    },
+    {
+        "function_name": "withdraw",
+        "code": "function withdraw(uint256 amount) public {\n    require(amount <= balances[msg.sender]);\n    msg.sender.transfer(amount);\n    balances[msg.sender] -= amount;\n}",
+        "vulnerability": "Unprotected Ether Withdrawal",
+        "reason": "The 'withdraw' function allows users to transfer an amount of Ether that is equal to or less than their stored balance. However, there is no check to ensure that the call to 'msg.sender.transfer' succeeds before reducing the sender's balance. If the transfer fails, the balance is still deducted, leading to a potential loss for the user.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "Unfortunately the developer forgot set the user's balance to 0 when refund() is called.An attacker can pay in a small amount of Ether and call refund() repeatedly to empty the contract.",
+        "source": "apt"
+    },
+    {
+        "function_name": "migrateTo",
+        "code": "function migrateTo(address to) public {\n    require(creator == msg.sender);\n    to.transfer(this.balance);\n}",
+        "vulnerability": "Unchecked Send",
+        "reason": "The 'migrateTo' function transfers all the balance of the contract to a new address, but it does not check the return value of 'to.transfer(this.balance)'. This could lead to loss of funds if the transfer fails, and the contract state would still indicate that the funds have been moved.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "Unfortunately the developer forgot set the user's balance to 0 when refund() is called.An attacker can pay in a small amount of Ether and call refund() repeatedly to empty the contract.",
+        "source": "apt"
+    }
+]

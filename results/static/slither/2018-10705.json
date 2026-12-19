@@ -1,0 +1,27 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "setOwner",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        32
+      ],
+      "code": "  function setOwner(address _owner) returns (bool success) {\n    owner = _owner;\n    return true;\n  }",
+      "reason": "Owned.setOwner(address)._owner (2018-10705.sol#31) lacks a zero-check on : - owner = _owner (2018-10705.sol#32)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.7245030403137207
+}

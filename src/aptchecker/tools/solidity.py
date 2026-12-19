@@ -1,0 +1,310 @@
+"""Lightweight Solidity source model: contracts, functions, line numbers, pragma.
+
+This is deliberately not a full parser. It only needs to (a) let the agents read
+functions by name with line numbers, (b) map static-analysis findings to
+functions, and (c) choose a compiler version from the pragma. It works on
+Solidity 0.4.x through 0.8.x and never needs a compiler.
+"""
+
+from __future__ import annotations
+
+import bisect
+import itertools
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+
+_VISIBILITY = ("public", "external", "internal", "private")
+_HEADER_KEYWORDS = {
+    "public", "external", "internal", "private", "pure", "view", "payable", "constant", "returns",
+    "virtual", "override", "nonpayable", "memory", "storage", "calldata",
+}
+
+
+@dataclass
+class FunctionInfo:
+    contract: str
+    name: str
+    kind: str  # function | constructor | legacy_constructor | fallback | receive | modifier
+    start_line: int
+    end_line: int
+    header: str
+    visibility: str
+    modifiers: list[str]
+    payable: bool
+    source: str
+
+    @property
+    def qualified_name(self) -> str:
+        return f"{self.contract}.{self.name}"
+
+
+@dataclass
+class ContractInfo:
+    name: str
+    kind: str
+    start_line: int
+    end_line: int
+    bases: list[str] = field(default_factory=list)
+
+
+def mask_comments_and_strings(text: str) -> str:
+    """Replace comments and string contents with spaces, keeping offsets and newlines intact."""
+    out = list(text)
+    i, n = 0, len(text)
+    while i < n:
+        ch = text[i]
+        nxt = text[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "/":
+            while i < n and text[i] != "\n":
+                out[i] = " "
+                i += 1
+        elif ch == "/" and nxt == "*":
+            out[i] = out[i + 1] = " "
+            i += 2
+            while i < n and not (text[i] == "*" and i + 1 < n and text[i + 1] == "/"):
+                if text[i] != "\n":
+                    out[i] = " "
+                i += 1
+            if i < n:
+                out[i] = " "
+                if i + 1 < n:
+                    out[i + 1] = " "
+                i += 2
+        elif ch in ("'", '"'):
+            quote = ch
+            i += 1
+            while i < n and text[i] != quote and text[i] != "\n":
+                if text[i] == "\\":
+                    out[i] = " "
+                    i += 1
+                    if i < n and text[i] != "\n":
+                        out[i] = " "
+                    i += 1
+                    continue
+                out[i] = " "
+                i += 1
+            i += 1
+        else:
+            i += 1
+    return "".join(out)
+
+
+_CONTRACT_RE = re.compile(r"\b(abstract\s+contract|contract|library|interface)\s+([A-Za-z_]\w*)([^{;]*)\{")
+_FUNC_RE = re.compile(
+    r"\b(?:(function)\s*([A-Za-z_]\w*)?\s*\(|(constructor)\s*\(|(modifier)\s+([A-Za-z_]\w*)|"
+    r"(fallback)\s*\(|(receive)\s*\(\s*\))"
+)
+
+
+class SoliditySource:
+    def __init__(self, text: str, path: str | None = None):
+        self.text = text.replace("\r\n", "\n")
+        self.path = path
+        self.lines = self.text.split("\n")
+        self.masked = mask_comments_and_strings(self.text)
+        self._line_starts = [0] + [m.end() for m in re.finditer("\n", self.text)]
+        self._depth = list(itertools.accumulate(
+            (1 if c == "{" else -1 if c == "}" else 0 for c in self.masked), initial=0))
+        self.contracts: list[ContractInfo] = []
+        self.functions: list[FunctionInfo] = []
+        self._parse()
+
+    @classmethod
+    def from_file(cls, path: str | Path) -> "SoliditySource":
+        path = Path(path)
+        return cls(path.read_text(encoding="utf-8", errors="replace"), str(path))
+
+    # ------------------------------------------------------------------ helpers
+    def line_of(self, offset: int) -> int:
+        return bisect.bisect_right(self._line_starts, offset)
+
+    def _match_brace(self, open_idx: int) -> int:
+        depth = 0
+        for i in range(open_idx, len(self.masked)):
+            c = self.masked[i]
+            if c == "{":
+                depth += 1
+            elif c == "}":
+                depth -= 1
+                if depth == 0:
+                    return i
+        return len(self.masked) - 1
+
+    # ------------------------------------------------------------------ parsing
+    def _parse(self) -> None:
+        for m in _CONTRACT_RE.finditer(self.masked):
+            open_idx = m.end() - 1
+            close_idx = self._match_brace(open_idx)
+            bases_text = m.group(3)
+            bases = []
+            if re.search(r"\bis\b", bases_text):
+                bases = [b.strip().split("(")[0].strip() for b in bases_text.split("is", 1)[1].split(",")]
+            info = ContractInfo(m.group(2), m.group(1).split()[-1], self.line_of(m.start()),
+                                self.line_of(close_idx), [b for b in bases if b])
+            self.contracts.append(info)
+            self._parse_members(info, open_idx, close_idx)
+
+    def _parse_members(self, contract: ContractInfo, open_idx: int, close_idx: int) -> None:
+        body_depth = self._depth[open_idx] + 1
+        for m in _FUNC_RE.finditer(self.masked, open_idx + 1, close_idx):
+            if self._depth[m.start()] != body_depth:
+                continue
+            if m.group(1):
+                name = m.group(2) or "fallback"
+                kind = "fallback" if not m.group(2) else "function"
+                if m.group(2) and m.group(2) == contract.name:
+                    kind = "legacy_constructor"
+            elif m.group(3):
+                name, kind = "constructor", "constructor"
+            elif m.group(4):
+                name, kind = m.group(5), "modifier"
+            elif m.group(6):
+                name, kind = "fallback", "fallback"
+            else:
+                name, kind = "receive", "receive"
+            # header ends at the first '{' or ';' at member depth
+            end_header = m.end()
+            while end_header < close_idx and self.masked[end_header] not in "{;":
+                end_header += 1
+            if end_header < close_idx and self.masked[end_header] == "{":
+                end_idx = self._match_brace(end_header)
+            else:
+                end_idx = end_header
+            header = " ".join(self.text[m.start():end_header].split())
+            visibility = next((v for v in _VISIBILITY if re.search(rf"\b{v}\b", header)), "default")
+            self.functions.append(FunctionInfo(
+                contract=contract.name, name=name, kind=kind,
+                start_line=self.line_of(m.start()), end_line=self.line_of(end_idx),
+                header=header, visibility=visibility, modifiers=_header_modifiers(header),
+                payable=bool(re.search(r"\bpayable\b", header)),
+                source=self.text[self._line_starts[self.line_of(m.start()) - 1]:end_idx + 1],
+            ))
+
+    # ------------------------------------------------------------------ queries
+    @property
+    def pragma(self) -> str | None:
+        m = re.search(r"pragma\s+solidity\s+([^;]+);", self.masked)
+        return " ".join(self.text[m.start(1):m.end(1)].split()) if m else None
+
+    def numbered(self, start: int = 1, end: int | None = None) -> str:
+        end = len(self.lines) if end is None else min(end, len(self.lines))
+        width = len(str(end))
+        return "\n".join(f"{i:>{width}} | {self.lines[i - 1]}" for i in range(max(1, start), end + 1))
+
+    def find_functions(self, name: str, contract: str | None = None) -> list[FunctionInfo]:
+        wanted = normalize_function_name(name)
+        if "." in name and not contract:
+            contract = name.split(".", 1)[0].strip()
+        out = [f for f in self.functions if normalize_function_name(f.name) == wanted]
+        if contract:
+            scoped = [f for f in out if f.contract == contract]
+            out = scoped or out
+        return out
+
+    def function_at_line(self, line: int) -> FunctionInfo | None:
+        best = None
+        for f in self.functions:
+            if f.start_line <= line <= f.end_line and (best is None or f.start_line >= best.start_line):
+                best = f
+        return best
+
+    def search(self, pattern: str, max_results: int = 40) -> list[tuple[int, str]]:
+        try:
+            rx = re.compile(pattern, re.IGNORECASE)
+        except re.error:
+            rx = re.compile(re.escape(pattern), re.IGNORECASE)
+        hits = [(i, line) for i, line in enumerate(self.lines, 1) if rx.search(line)]
+        return hits[:max_results]
+
+    def outline(self) -> str:
+        rows = []
+        for c in self.contracts:
+            bases = f" is {', '.join(c.bases)}" if c.bases else ""
+            rows.append(f"{c.kind} {c.name}{bases}  (lines {c.start_line}-{c.end_line})")
+            for f in (f for f in self.functions if f.contract == c.name):
+                mods = f" [{', '.join(f.modifiers)}]" if f.modifiers else ""
+                flags = " payable" if f.payable else ""
+                rows.append(f"  {f.kind:<18} {f.name:<28} {f.visibility:<9}{flags}{mods}  "
+                            f"(lines {f.start_line}-{f.end_line})")
+        return "\n".join(rows)
+
+
+def _header_modifiers(header: str) -> list[str]:
+    depth, i = 0, header.find("(")
+    if i < 0:
+        return []
+    for j in range(i, len(header)):
+        if header[j] == "(":
+            depth += 1
+        elif header[j] == ")":
+            depth -= 1
+            if depth == 0:
+                i = j + 1
+                break
+    tail = header[i:].split("returns", 1)[0]
+    tail = re.sub(r"\([^)]*\)", "", tail)
+    return [t for t in re.findall(r"[A-Za-z_]\w*", tail) if t not in _HEADER_KEYWORDS]
+
+
+def normalize_function_name(name: str) -> str:
+    """'Token.transfer(address,uint256)' -> 'transfer' (lower-case)."""
+    name = (name or "").strip()
+    name = name.split("(", 1)[0]
+    name = name.rsplit(".", 1)[-1]
+    name = name.replace("function", "").strip()
+    return name.lower()
+
+
+# ---------------------------------------------------------------------- solc versions
+_LATEST_PATCH = {4: 26, 5: 17, 6: 12, 7: 6, 8: 30}
+KNOWN_SOLC_VERSIONS: tuple[tuple[int, int, int], ...] = tuple(
+    (0, minor, patch)
+    for minor, last in _LATEST_PATCH.items()
+    for patch in range(11 if minor == 4 else 0, last + 1)
+)
+
+
+def _parse_version(text: str) -> tuple[int, int, int] | None:
+    m = re.match(r"\s*v?(\d+)(?:\.(\d+))?(?:\.(\d+))?", text)
+    if not m:
+        return None
+    return int(m.group(1)), int(m.group(2) or 0), int(m.group(3) or 0)
+
+
+def _satisfies(version: tuple[int, int, int], constraint: str) -> bool:
+    constraint = constraint.strip()
+    if not constraint or constraint in ("*", "x"):
+        return True
+    m = re.match(r"(\^|~|>=|<=|>|<|=)?\s*(.+)", constraint)
+    op, rest = (m.group(1) or "="), m.group(2)
+    target = _parse_version(rest)
+    if target is None:
+        return True
+    if op == "^":
+        upper = (target[0], target[1] + 1, 0) if target[0] == 0 else (target[0] + 1, 0, 0)
+        return target <= version < upper
+    if op == "~":
+        return target <= version < (target[0], target[1] + 1, 0)
+    return {"=": version == target, ">=": version >= target, "<=": version <= target,
+            ">": version > target, "<": version < target}[op]
+
+
+def resolve_solc_version(pragma: str | None,
+                         candidates: tuple[tuple[int, int, int], ...] = KNOWN_SOLC_VERSIONS) -> str | None:
+    """Pick the newest known compiler release that satisfies a ``pragma solidity`` expression."""
+    if not pragma:
+        return None
+    for alternative in pragma.split("||"):
+        parts = re.findall(r"(?:\^|~|>=|<=|>|<|=)?\s*v?\d+(?:\.\d+){0,2}", alternative)
+        lower_only = parts and all(p.strip().startswith(">") for p in parts)
+        if lower_only:
+            # '>=0.5.0' with no upper bound: newer major releases rarely compile old code,
+            # so stay within the minor series of the lower bound (like '^').
+            low = min(_parse_version(re.sub(r"^[>=\s]+", "", p)) or (0, 0, 0) for p in parts)
+            parts.append(f"<{low[0]}.{low[1] + 1}.0")
+        ok = [v for v in candidates if all(_satisfies(v, p) for p in parts)]
+        if ok:
+            best = max(ok)
+            return f"{best[0]}.{best[1]}.{best[2]}"
+    return None

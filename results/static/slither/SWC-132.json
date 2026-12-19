@@ -1,0 +1,96 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "constructor",
+      "vulnerability": "locked-ether (Medium impact, High confidence)",
+      "category": "locked_ether",
+      "severity": "medium",
+      "lines": [
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "code": "    constructor (address owner, uint256 unlockTime) public payable {\n        assembly {\n            sstore(0x00, owner)\n            sstore(0x01, unlockTime)\n        }\n    }",
+      "reason": "Contract locking ether found: Contract Lock (SWC-132.sol#7-30) has payable functions: - Lock.constructor(address,uint256) (SWC-132.sol#10-15) - Lock.fallback() (SWC-132.sol#20-29) But does not have a function to withdraw the ether",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:locked-ether"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "lock",
+      "vulnerability": "incorrect-equality (Medium impact, High confidence)",
+      "category": "unexpected_balance",
+      "severity": "medium",
+      "lines": [
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69
+      ],
+      "code": "    function lock(Term term, bytes calldata edgewareAddr, bool isValidator)\n        external\n        payable\n        didStart\n        didNotEnd\n    {\n        uint256 eth = msg.value;\n        address owner = msg.sender;\n        uint256 unlockTime = unlockTimeForTerm(term);\n        // Create ETH lock contract\n        Lock lockAddr = (new Lock).value(eth)(owner, unlockTime);\n        // ensure lock contract has all ETH, or fail\n        assert(address(lockAddr).balance == msg.value);\n        emit Locked(owner, eth, lockAddr, term, edgewareAddr, isValidator, now);\n    }",
+      "reason": "Lockdrop.lock(Lockdrop.Term,bytes,bool) (SWC-132.sol#55-69) uses a dangerous strict equality: - assert(bool)(address(lockAddr).balance == msg.value) (SWC-132.sol#67)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:incorrect-equality"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "lock",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69
+      ],
+      "code": "    function lock(Term term, bytes calldata edgewareAddr, bool isValidator)\n        external\n        payable\n        didStart\n        didNotEnd\n    {\n        uint256 eth = msg.value;\n        address owner = msg.sender;\n        uint256 unlockTime = unlockTimeForTerm(term);\n        // Create ETH lock contract\n        Lock lockAddr = (new Lock).value(eth)(owner, unlockTime);\n        // ensure lock contract has all ETH, or fail\n        assert(address(lockAddr).balance == msg.value);\n        emit Locked(owner, eth, lockAddr, term, edgewareAddr, isValidator, now);\n    }",
+      "reason": "Lockdrop.lock(Lockdrop.Term,bytes,bool) (SWC-132.sol#55-69) uses timestamp for comparisons Dangerous comparisons: - assert(bool)(address(lockAddr).balance == msg.value) (SWC-132.sol#67)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    }
+  ],
+  "duration_s": 1.516685962677002
+}

@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "migrateTo(address)",
+        "code": "function migrateTo(address to) public {\n    require(creator == msg.sender);\n    to.transfer(this.balance);\n}",
+        "vulnerability": "Unprotected Ether Withdrawal",
+        "reason": "Any sender can withdraw Ether from the contract account. The condition 'require(creator == msg.sender);' is intended to restrict this function to the creator only. However, due to the incorrect constructor naming, any user can become the creator by calling 'initWallet()'. This allows any user to potentially withdraw all the contract's funds.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "The constructor is wrongly named, so anyone can become 'creator' and withdraw all funds.",
+        "source": "apt"
+    },
+    {
+        "function_name": "initWallet()",
+        "code": "function initWallet() public {\n    creator = msg.sender;\n}",
+        "vulnerability": "Improper Access Control",
+        "reason": "The function allows any user to set themselves as the 'creator' of the contract. This is due to the constructor being incorrectly named (should be 'constructor' in Solidity 0.4.24 and above). As a result, the 'creator' variable, which is critical for access control in functions like 'migrateTo', can be set by any user, leading to potential misuse.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "The constructor is wrongly named, so anyone can become 'creator' and withdraw all funds.",
+        "source": "apt"
+    },
+    {
+        "function_name": "deposit()",
+        "code": "function deposit() public payable {\n    assert(balances[msg.sender] + msg.value > balances[msg.sender]);\n    balances[msg.sender] += msg.value;\n}",
+        "vulnerability": "Assertion Misuse",
+        "reason": "The use of 'assert' in this context is inappropriate for input validation. The assertion checks if the sum of 'msg.value' and the balance of 'msg.sender' is greater than the current balance, which should always be true and is not a condition that should use 'assert'. 'Assert' is generally used to check for invariants and should not fail during correct execution unless there is an internal error. Using 'require' would be more appropriate for validating inputs and preventing overflows.",
+        "label": "Unprotected Ether Withdrawal",
+        "description": "The constructor is wrongly named, so anyone can become 'creator' and withdraw all funds.",
+        "source": "apt"
+    }
+]

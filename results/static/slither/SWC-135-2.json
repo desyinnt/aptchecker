@@ -1,0 +1,30 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "deposit",
+      "vulnerability": "locked-ether (Medium impact, High confidence)",
+      "category": "locked_ether",
+      "severity": "medium",
+      "lines": [
+        11,
+        12,
+        13,
+        14
+      ],
+      "code": "    function deposit(uint amount) public payable {\n        require(msg.value == amount, 'msg.value must be equal to amount');\n        balance[msg.sender] = amount;\n    }",
+      "reason": "Contract locking ether found: Contract Wallet (SWC-135-2.sol#7-27) has payable functions: - Wallet.deposit(uint256) (SWC-135-2.sol#11-14) But does not have a function to withdraw the ether",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:locked-ether"
+      ]
+    }
+  ],
+  "duration_s": 1.30100417137146
+}

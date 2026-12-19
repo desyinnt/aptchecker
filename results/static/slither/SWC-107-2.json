@@ -1,0 +1,32 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.24",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "withdraw",
+      "vulnerability": "reentrancy-eth (High impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "high",
+      "lines": [
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "code": "  function withdraw(uint amount) public{\n    if (credit[msg.sender]>= amount) {\n      require(msg.sender.call.value(amount)());\n      credit[msg.sender]-=amount;\n    }\n  }",
+      "reason": "Reentrancy in SimpleDAO.withdraw(uint256) (SWC-107-2.sol#15-20): External calls: - require(bool)(msg.sender.call.value(amount)()) (SWC-107-2.sol#17) State variables written after the call(s): - credit[msg.sender] -= amount (SWC-107-2.sol#18) SimpleDAO.credit (SWC-107-2.sol#9) can be used in cross function reentrancies: - SimpleDAO.credit (SWC-107-2.sol#9) - SimpleDAO.donate(address) (SWC-107-2.sol#11-13) - SimpleDAO.queryCredit(address) (SWC-107-2.sol#22-24) - SimpleDAO.withdraw(uint256) (SWC-107-2.sol#15-20)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-eth"
+      ]
+    }
+  ],
+  "duration_s": 1.5990867614746094
+}

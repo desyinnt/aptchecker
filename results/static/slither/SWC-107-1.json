@@ -1,0 +1,29 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "airDrop",
+      "vulnerability": "reentrancy-no-eth (Medium impact, Medium confidence)",
+      "category": "reentrancy",
+      "severity": "medium",
+      "lines": [
+        14,
+        15,
+        16
+      ],
+      "code": "  function airDrop() hasNoBalance supportsToken  public{\n    tokenBalance[msg.sender] += 20;\n  }",
+      "reason": "Reentrancy in ModifierEntrancy.airDrop() (SWC-107-1.sol#14-16): External calls: - supportsToken() (SWC-107-1.sol#14) - require(bool)(keccak256(bytes)(abi.encodePacked(Nu Token)) == bank.supportsToken()) (SWC-107-1.sol#20) State variables written after the call(s): - tokenBalance[msg.sender] += 20 (SWC-107-1.sol#15) ModifierEntrancy.tokenBalance (SWC-107-1.sol#5) can be used in cross function reentrancies: - ModifierEntrancy.airDrop() (SWC-107-1.sol#14-16) - ModifierEntrancy.hasNoBalance() (SWC-107-1.sol#25-28) - ModifierEntrancy.tokenBalance (SWC-107-1.sol#5)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:reentrancy-no-eth"
+      ]
+    }
+  ],
+  "duration_s": 1.5012500286102295
+}

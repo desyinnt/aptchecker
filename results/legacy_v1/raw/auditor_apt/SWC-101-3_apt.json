@@ -1,0 +1,11 @@
+[
+    {
+        "function_name": "run(uint256)",
+        "code": "function run(uint256 input) public {\n    count -= input;\n}",
+        "vulnerability": "Integer Underflow",
+        "reason": "The function 'run' subtracts an input value from the 'count' state variable. Since 'count' is a uint (unsigned integer), subtracting a value greater than the current state of 'count' will cause an underflow. This means the operation will wrap around and count will be set to a very high value, near the maximum of uint256, which can be exploited to manipulate the contract's state in unintended ways.",
+        "label": "Integer Arithmetic Bugs",
+        "description": "'count -= input' is possible to cause an integer overflow or underflow. ",
+        "source": "apt"
+    }
+]

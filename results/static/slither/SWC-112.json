@@ -1,0 +1,29 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "forward",
+      "vulnerability": "controlled-delegatecall (High impact, Medium confidence)",
+      "category": "delegatecall",
+      "severity": "high",
+      "lines": [
+        11,
+        12,
+        13
+      ],
+      "code": "  function forward(address callee, bytes _data) public {\n    require(callee.delegatecall(_data));\n  }",
+      "reason": "Proxy.forward(address,bytes) (SWC-112.sol#11-13) uses delegatecall to a input-controlled function id - require(bool)(callee.delegatecall(_data)) (SWC-112.sol#12)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:controlled-delegatecall"
+      ]
+    }
+  ],
+  "duration_s": 1.5344741344451904
+}

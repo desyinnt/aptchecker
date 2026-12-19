@@ -1,0 +1,47 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "events-access (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        29,
+        30,
+        31
+      ],
+      "code": "        function transferOwnership(address _newOwner) onlyOwner public {\n            owner = _newOwner;\n        }",
+      "reason": "Owned.transferOwnership(address) (2019-15080.sol#29-31) should emit an event for: - owner = _newOwner (2019-15080.sol#30)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:events-access"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transferOwnership",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        30
+      ],
+      "code": "        function transferOwnership(address _newOwner) onlyOwner public {\n            owner = _newOwner;\n        }",
+      "reason": "Owned.transferOwnership(address)._newOwner (2019-15080.sol#29) lacks a zero-check on : - owner = _newOwner (2019-15080.sol#30)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.7778549194335938
+}

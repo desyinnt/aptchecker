@@ -1,0 +1,165 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "transfer_intou14",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        45,
+        46,
+        47,
+        48,
+        49,
+        50
+      ],
+      "code": "function transfer_intou14(address _to, uint _value) public returns (bool) {\n    require(balances_intou14[msg.sender] - _value >= 0);  //bug\n    balances_intou14[msg.sender] -= _value;  //bug\n    balances_intou14[_to] += _value;  //bug\n    return true;\n  }",
+      "reason": "EIP20Interface.transfer_intou14(address,uint256) (buggy_1.sol#45-50) contains a tautology or contradiction: - require(bool)(balances_intou14[msg.sender] - _value >= 0) (buggy_1.sol#46)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer_intou30",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        59,
+        60,
+        61,
+        62,
+        63,
+        64
+      ],
+      "code": "function transfer_intou30(address _to, uint _value) public returns (bool) {\n    require(balances_intou30[msg.sender] - _value >= 0);  //bug\n    balances_intou30[msg.sender] -= _value;  //bug\n    balances_intou30[_to] += _value;  //bug\n    return true;\n  }",
+      "reason": "EIP20Interface.transfer_intou30(address,uint256) (buggy_1.sol#59-64) contains a tautology or contradiction: - require(bool)(balances_intou30[msg.sender] - _value >= 0) (buggy_1.sol#60)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer_intou26",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        98,
+        99,
+        100,
+        101,
+        102,
+        103
+      ],
+      "code": "function transfer_intou26(address _to, uint _value) public returns (bool) {\n    require(balances_intou26[msg.sender] - _value >= 0);  //bug\n    balances_intou26[msg.sender] -= _value;  //bug\n    balances_intou26[_to] += _value;  //bug\n    return true;\n  }",
+      "reason": "HotDollarsToken.transfer_intou26(address,uint256) (buggy_1.sol#98-103) contains a tautology or contradiction: - require(bool)(balances_intou26[msg.sender] - _value >= 0) (buggy_1.sol#99)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "transfer_intou38",
+      "vulnerability": "tautology (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        123,
+        124,
+        125,
+        126,
+        127,
+        128
+      ],
+      "code": "function transfer_intou38(address _to, uint _value) public returns (bool) {\n    require(balances_intou38[msg.sender] - _value >= 0);  //bug\n    balances_intou38[msg.sender] -= _value;  //bug\n    balances_intou38[_to] += _value;  //bug\n    return true;\n  }",
+      "reason": "HotDollarsToken.transfer_intou38(address,uint256) (buggy_1.sol#123-128) contains a tautology or contradiction: - require(bool)(balances_intou38[msg.sender] - _value >= 0) (buggy_1.sol#124)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautology"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw_intou13",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        86,
+        87,
+        88,
+        89,
+        90
+      ],
+      "code": "function withdraw_intou13() public {\n        require(now > lockTime_intou13[msg.sender]);    \n        uint transferValue_intou13 = 10;           \n        msg.sender.transfer(transferValue_intou13);\n    }",
+      "reason": "EIP20Interface.withdraw_intou13() (buggy_1.sol#86-90) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > lockTime_intou13[msg.sender]) (buggy_1.sol#87)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdraw_intou33",
+      "vulnerability": "timestamp (Low impact, Medium confidence)",
+      "category": "timestamp_dependency",
+      "severity": "low",
+      "lines": [
+        194,
+        195,
+        196,
+        197,
+        198
+      ],
+      "code": "function withdraw_intou33() public {\n        require(now > lockTime_intou33[msg.sender]);    \n        uint transferValue_intou33 = 10;           \n        msg.sender.transfer(transferValue_intou33);\n    }",
+      "reason": "HotDollarsToken.withdraw_intou33() (buggy_1.sol#194-198) uses timestamp for comparisons Dangerous comparisons: - require(bool)(now > lockTime_intou33[msg.sender]) (buggy_1.sol#195)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:timestamp"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "allowance",
+      "vulnerability": "shadowing-local (Low impact, High confidence)",
+      "category": "shadowing",
+      "severity": "low",
+      "lines": [
+        200,
+        201,
+        202
+      ],
+      "code": "    function allowance(address _owner, address _spender) public view returns (uint256 remaining);",
+      "reason": "HotDollarsToken.transferFrom(address,address,uint256).allowance (buggy_1.sol#161) shadows: - HotDollarsToken.allowance(address,address) (buggy_1.sol#200-202) (function) - EIP20Interface.allowance(address,address) (buggy_1.sol#69) (function)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:shadowing-local"
+      ]
+    }
+  ],
+  "duration_s": 1.4670510292053223
+}

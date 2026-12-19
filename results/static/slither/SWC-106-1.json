@@ -1,0 +1,33 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "run",
+      "vulnerability": "suicidal (High impact, High confidence)",
+      "category": "unprotected_selfdestruct",
+      "severity": "high",
+      "lines": [
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17
+      ],
+      "code": "    function run(uint256 input) {\n        if (initialized == 0) {\n            return;\n        }\n\n        selfdestruct(msg.sender);\n    }",
+      "reason": "SuicideMultiTxFeasible.run(uint256) (SWC-106-1.sol#11-17) allows anyone to destruct the contract",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:suicidal"
+      ]
+    }
+  ],
+  "duration_s": 1.604400873184204
+}

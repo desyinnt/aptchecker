@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aptchecker"
+version = "2.0.0"
+description = "Tool-augmented multi-agent LLM auditing of Solidity smart contracts"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+keywords = ["smart contract", "solidity", "security", "audit", "llm", "agents", "slither", "mythril"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Topic :: Security",
+  "Topic :: Software Development :: Quality Assurance",
+]
+dependencies = [
+  "anthropic>=0.80",
+  "pydantic>=2.6",
+  "python-dotenv>=1.0",
+]
+
+[project.optional-dependencies]
+openai = ["openai>=1.40"]
+static = ["slither-analyzer>=0.10", "solc-select>=1.0"]
+dev = ["pytest>=8", "openai>=1.40"]
+
+[project.scripts]
+aptchecker = "aptchecker.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aptchecker"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

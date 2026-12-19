@@ -1,0 +1,27 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.26",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "migrateTo",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        32
+      ],
+      "code": "    function migrateTo(address to) public {\n        require(creator == msg.sender);\n        to.transfer(this.balance);\n    }",
+      "reason": "Wallet.migrateTo(address).to (SWC-105-3.sol#30) lacks a zero-check on : - to.transfer(this.balance) (SWC-105-3.sol#32)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.5743670463562012
+}

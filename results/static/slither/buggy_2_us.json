@@ -1,0 +1,389 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "bug_unchk_send27",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        8,
+        9
+      ],
+      "code": "  function bug_unchk_send27() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send27() (buggy_2_us.sol#8-9) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#9)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send31",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        11,
+        12
+      ],
+      "code": "  function bug_unchk_send31() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send31() (buggy_2_us.sol#11-12) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#12)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send13",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        14,
+        15
+      ],
+      "code": "  function bug_unchk_send13() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send13() (buggy_2_us.sol#14-15) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#15)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send11",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        18,
+        19
+      ],
+      "code": "  function bug_unchk_send11() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send11() (buggy_2_us.sol#18-19) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#19)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send1",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        21,
+        22
+      ],
+      "code": "  function bug_unchk_send1() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send1() (buggy_2_us.sol#21-22) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#22)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send2",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        24,
+        25
+      ],
+      "code": "  function bug_unchk_send2() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send2() (buggy_2_us.sol#24-25) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#25)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send17",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        27,
+        28
+      ],
+      "code": "  function bug_unchk_send17() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send17() (buggy_2_us.sol#27-28) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#28)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send3",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        30,
+        31
+      ],
+      "code": "  function bug_unchk_send3() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send3() (buggy_2_us.sol#30-31) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#31)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send9",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        33,
+        34
+      ],
+      "code": "  function bug_unchk_send9() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send9() (buggy_2_us.sol#33-34) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#34)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send25",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        36,
+        37
+      ],
+      "code": "  function bug_unchk_send25() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send25() (buggy_2_us.sol#36-37) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#37)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send19",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        41,
+        42
+      ],
+      "code": "  function bug_unchk_send19() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send19() (buggy_2_us.sol#41-42) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#42)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send26",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        65,
+        66
+      ],
+      "code": "function bug_unchk_send26() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send26() (buggy_2_us.sol#65-66) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#66)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send20",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        88,
+        89
+      ],
+      "code": "function bug_unchk_send20() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send20() (buggy_2_us.sol#88-89) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#89)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send32",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        114,
+        115
+      ],
+      "code": "function bug_unchk_send32() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send32() (buggy_2_us.sol#114-115) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#115)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send4",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        124,
+        125
+      ],
+      "code": "function bug_unchk_send4() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send4() (buggy_2_us.sol#124-125) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#125)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send7",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        133,
+        134
+      ],
+      "code": "function bug_unchk_send7() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send7() (buggy_2_us.sol#133-134) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#134)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send23",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        145,
+        146
+      ],
+      "code": "function bug_unchk_send23() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send23() (buggy_2_us.sol#145-146) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#146)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send14",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        153,
+        154
+      ],
+      "code": "function bug_unchk_send14() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send14() (buggy_2_us.sol#153-154) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#154)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send30",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        162,
+        163
+      ],
+      "code": "function bug_unchk_send30() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send30() (buggy_2_us.sol#162-163) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#163)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk_send8",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        169,
+        170
+      ],
+      "code": "function bug_unchk_send8() payable public{\n      msg.sender.transfer(1 ether);}",
+      "reason": "CareerOnToken.bug_unchk_send8() (buggy_2_us.sol#169-170) sends eth to arbitrary user Dangerous calls: - msg.sender.transfer(1000000000000000000) (buggy_2_us.sol#170)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    }
+  ],
+  "duration_s": 1.4045109748840332
+}

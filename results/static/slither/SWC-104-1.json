@@ -1,0 +1,47 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.4.25",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "callnotchecked",
+      "vulnerability": "unchecked-lowlevel (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        9,
+        10,
+        11
+      ],
+      "code": "  function callnotchecked(address callee) public {\n    callee.call();\n  }",
+      "reason": "ReturnValue.callnotchecked(address) (SWC-104-1.sol#9-11) ignores return value by callee.call() (SWC-104-1.sol#10)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-lowlevel"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "callnotchecked",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        10
+      ],
+      "code": "  function callnotchecked(address callee) public {\n    callee.call();\n  }",
+      "reason": "ReturnValue.callnotchecked(address).callee (SWC-104-1.sol#9) lacks a zero-check on : - callee.call() (SWC-104-1.sol#10)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 5.524009943008423
+}

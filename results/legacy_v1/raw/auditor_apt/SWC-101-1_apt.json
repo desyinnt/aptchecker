@@ -1,0 +1,29 @@
+[
+    {
+        "function_name": "buy",
+        "code": "function buy(uint256 numTokens) public payable {\n    require(msg.value == numTokens * PRICE_PER_TOKEN);\n    balanceOf[msg.sender] += numTokens;\n}",
+        "vulnerability": "Integer Arithmetic Bugs",
+        "reason": "In the 'buy' function, an integer overflow can occur when 'numTokens' is multiplied by 'PRICE_PER_TOKEN' (1 ether), potentially allowing the calculation to wrap around and result in a much smaller value than intended. This could lead to incorrect pricing calculations, allowing an attacker to buy tokens at a significantly reduced price or even for free if the overflow sets the product to zero. Additionally, when 'numTokens' is added to 'balanceOf[msg.sender]', another overflow can occur, incorrectly increasing the attacker's token balance.",
+        "label": "Integer Arithmetic Bugs",
+        "description": "'msg.sender.transfer(numTokens * PRICE_PER_TOKEN)' is possible to cause an integer overflow or underflow.",
+        "source": "apt"
+    },
+    {
+        "function_name": "sell",
+        "code": "function sell(uint256 numTokens) public {\n    require(balanceOf[msg.sender] >= numTokens);\n    balanceOf[msg.sender] -= numTokens;\n    msg.sender.transfer(numTokens * PRICE_PER_TOKEN);\n}",
+        "vulnerability": "Integer Arithmetic Bugs",
+        "reason": "In the 'sell' function, an integer overflow can occur similarly when 'numTokens' is multiplied by 'PRICE_PER_TOKEN'. This could lead to a situation where the contract transfers more ether than intended due to the overflowed value. Attackers could exploit this by selling a large number of tokens that results in an overflow, thereby extracting more ether from the contract than the amount that should have been legitimately obtained.",
+        "label": "Integer Arithmetic Bugs",
+        "description": "'msg.sender.transfer(numTokens * PRICE_PER_TOKEN)' is possible to cause an integer overflow or underflow.",
+        "source": "apt"
+    },
+    {
+        "function_name": "sell",
+        "code": "function sell(uint256 numTokens) public {\n    require(balanceOf[msg.sender] >= numTokens);\n    balanceOf[msg.sender] -= numTokens;\n    msg.sender.transfer(numTokens * PRICE_PER_TOKEN);\n}",
+        "vulnerability": "Unprotected Ether Withdrawal",
+        "reason": "The 'sell' function allows an attacker to withdraw ether from the contract without any additional checks beyond the token balance requirement. This can be exploited by first acquiring a large number of tokens (potentially through the overflow vulnerability in the 'buy' function) and then calling 'sell' to withdraw a substantial amount of ether, potentially draining the contract's funds.",
+        "label": "Integer Arithmetic Bugs",
+        "description": "'msg.sender.transfer(numTokens * PRICE_PER_TOKEN)' is possible to cause an integer overflow or underflow.",
+        "source": "apt"
+    }
+]

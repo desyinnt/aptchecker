@@ -1,0 +1,53 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "deposit",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "code": "    function deposit(uint amount) public payable {\n        require(msg.value == amount, 'incorrect amount');\n        // Should update user balance\n        balance[msg.sender] == amount;\n    }",
+      "reason": "DepositBox.balance (SWC-135-1.sol#4) is never initialized. It is used in: - DepositBox.deposit(uint256) (SWC-135-1.sol#7-11)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "deposit",
+      "vulnerability": "locked-ether (Medium impact, High confidence)",
+      "category": "locked_ether",
+      "severity": "medium",
+      "lines": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "code": "    function deposit(uint amount) public payable {\n        require(msg.value == amount, 'incorrect amount');\n        // Should update user balance\n        balance[msg.sender] == amount;\n    }",
+      "reason": "Contract locking ether found: Contract DepositBox (SWC-135-1.sol#3-13) has payable functions: - DepositBox.deposit(uint256) (SWC-135-1.sol#7-11) But does not have a function to withdraw the ether",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:locked-ether"
+      ]
+    }
+  ],
+  "duration_s": 1.2733550071716309
+}

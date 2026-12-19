@@ -1,0 +1,913 @@
+{
+  "tool": "slither",
+  "ok": true,
+  "error": null,
+  "solc_version": "0.5.17",
+  "findings": [
+    {
+      "id": "",
+      "function_name": "withdrawLeftOver_unchk45",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "code": "function withdrawLeftOver_unchk45() public {\n        require(payedOut_unchk45);\n        msg.sender.send(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawLeftOver_unchk45() (buggy_2_ue.sol#16-19) sends eth to arbitrary user Dangerous calls: - msg.sender.send(address(this).balance) (buggy_2_ue.sol#18)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk20",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "code": "function sendToWinner_unchk20() public {\n        require(!payedOut_unchk20);\n        winner_unchk20.send(winAmount_unchk20);\n        payedOut_unchk20 = true;\n    }",
+      "reason": "CareerOnToken.winner_unchk20 (buggy_2_ue.sol#27) is never initialized. It is used in: - CareerOnToken.sendToWinner_unchk20() (buggy_2_ue.sol#30-34)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk20",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "code": "function sendToWinner_unchk20() public {\n        require(!payedOut_unchk20);\n        winner_unchk20.send(winAmount_unchk20);\n        payedOut_unchk20 = true;\n    }",
+      "reason": "CareerOnToken.winAmount_unchk20 (buggy_2_ue.sol#28) is never initialized. It is used in: - CareerOnToken.sendToWinner_unchk20() (buggy_2_ue.sol#30-34)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk32",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "code": "function sendToWinner_unchk32() public {\n        require(!payedOut_unchk32);\n        winner_unchk32.send(winAmount_unchk32);\n        payedOut_unchk32 = true;\n    }",
+      "reason": "CareerOnToken.winner_unchk32 (buggy_2_ue.sol#37) is never initialized. It is used in: - CareerOnToken.sendToWinner_unchk32() (buggy_2_ue.sol#40-44)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk32",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "code": "function sendToWinner_unchk32() public {\n        require(!payedOut_unchk32);\n        winner_unchk32.send(winAmount_unchk32);\n        payedOut_unchk32 = true;\n    }",
+      "reason": "CareerOnToken.winAmount_unchk32 (buggy_2_ue.sol#38) is never initialized. It is used in: - CareerOnToken.sendToWinner_unchk32() (buggy_2_ue.sol#40-44)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "unhandledsend_unchk38",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        46,
+        47,
+        48
+      ],
+      "code": "  function unhandledsend_unchk38(address payable callee) public {\n    callee.send(5 ether);\n  }",
+      "reason": "CareerOnToken.unhandledsend_unchk38(address) (buggy_2_ue.sol#46-48) sends eth to arbitrary user Dangerous calls: - callee.send(5000000000000000000) (buggy_2_ue.sol#47)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "cash_unchk46",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        50,
+        51,
+        52,
+        53,
+        54
+      ],
+      "code": "  function cash_unchk46(uint roundIndex, uint subpotIndex, address payable winner_unchk46) public{\n        uint64 subpot_unchk46 = 3 ether;\n        winner_unchk46.send(subpot_unchk46);  //bug\n        subpot_unchk46= 0;\n}",
+      "reason": "CareerOnToken.cash_unchk46(uint256,uint256,address) (buggy_2_ue.sol#50-54) sends eth to arbitrary user Dangerous calls: - winner_unchk46.send(subpot_unchk46) (buggy_2_ue.sol#52)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "unhandledsend_unchk14",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        78,
+        79,
+        80
+      ],
+      "code": "  function unhandledsend_unchk14(address payable callee) public {\n    callee.send(5 ether);\n  }",
+      "reason": "CareerOnToken.unhandledsend_unchk14(address) (buggy_2_ue.sol#78-80) sends eth to arbitrary user Dangerous calls: - callee.send(5000000000000000000) (buggy_2_ue.sol#79)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk8",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        136,
+        137,
+        138,
+        139,
+        140
+      ],
+      "code": "function sendToWinner_unchk8() public {\n        require(!payedOut_unchk8);\n        winner_unchk8.send(winAmount_unchk8);\n        payedOut_unchk8 = true;\n    }",
+      "reason": "CareerOnToken.winner_unchk8 (buggy_2_ue.sol#133) is never initialized. It is used in: - CareerOnToken.sendToWinner_unchk8() (buggy_2_ue.sol#136-140)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk8",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        136,
+        137,
+        138,
+        139,
+        140
+      ],
+      "code": "function sendToWinner_unchk8() public {\n        require(!payedOut_unchk8);\n        winner_unchk8.send(winAmount_unchk8);\n        payedOut_unchk8 = true;\n    }",
+      "reason": "CareerOnToken.winAmount_unchk8 (buggy_2_ue.sol#134) is never initialized. It is used in: - CareerOnToken.sendToWinner_unchk8() (buggy_2_ue.sol#136-140)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk39",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        165,
+        166
+      ],
+      "code": "function bug_unchk39(address payable addr) public\n      {addr.send (4 ether); }",
+      "reason": "CareerOnToken.bug_unchk39(address) (buggy_2_ue.sol#165-166) sends eth to arbitrary user Dangerous calls: - addr.send(4000000000000000000) (buggy_2_ue.sol#166)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk44",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        202,
+        203,
+        204,
+        205,
+        206
+      ],
+      "code": "function sendToWinner_unchk44() public {\n        require(!payedOut_unchk44);\n        winner_unchk44.send(winAmount_unchk44);\n        payedOut_unchk44 = true;\n    }",
+      "reason": "CareerOnToken.winAmount_unchk44 (buggy_2_ue.sol#200) is never initialized. It is used in: - CareerOnToken.sendToWinner_unchk44() (buggy_2_ue.sol#202-206)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk44",
+      "vulnerability": "uninitialized-state (High impact, High confidence)",
+      "category": "other",
+      "severity": "high",
+      "lines": [
+        202,
+        203,
+        204,
+        205,
+        206
+      ],
+      "code": "function sendToWinner_unchk44() public {\n        require(!payedOut_unchk44);\n        winner_unchk44.send(winAmount_unchk44);\n        payedOut_unchk44 = true;\n    }",
+      "reason": "CareerOnToken.winner_unchk44 (buggy_2_ue.sol#199) is never initialized. It is used in: - CareerOnToken.sendToWinner_unchk44() (buggy_2_ue.sol#202-206)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-state"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawLeftOver_unchk33",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        231,
+        232,
+        233,
+        234
+      ],
+      "code": "function withdrawLeftOver_unchk33() public {\n        require(payedOut_unchk33);\n        msg.sender.send(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawLeftOver_unchk33() (buggy_2_ue.sol#231-234) sends eth to arbitrary user Dangerous calls: - msg.sender.send(address(this).balance) (buggy_2_ue.sol#233)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk27",
+      "vulnerability": "arbitrary-send-eth (High impact, Medium confidence)",
+      "category": "unprotected_withdrawal",
+      "severity": "high",
+      "lines": [
+        240,
+        241
+      ],
+      "code": "function bug_unchk27(address payable addr) public\n      {addr.send (42 ether); }",
+      "reason": "CareerOnToken.bug_unchk27(address) (buggy_2_ue.sol#240-241) sends eth to arbitrary user Dangerous calls: - addr.send(42000000000000000000) (buggy_2_ue.sol#241)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:arbitrary-send-eth"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk31",
+      "vulnerability": "tautological-compare (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "code": "  function bug_unchk31() public{\naddress payable addr_unchk31;\nif (!addr_unchk31.send (10 ether) || 1==1)\n\t{revert();}\n}",
+      "reason": "CareerOnToken.bug_unchk31() (buggy_2_ue.sol#8-12) compares a variable to itself: ! addr_unchk31.send(10000000000000000000) || 1 == 1 (buggy_2_ue.sol#10)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautological-compare"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk31",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        9
+      ],
+      "code": "  function bug_unchk31() public{\naddress payable addr_unchk31;\nif (!addr_unchk31.send (10 ether) || 1==1)\n\t{revert();}\n}",
+      "reason": "CareerOnToken.bug_unchk31().addr_unchk31 (buggy_2_ue.sol#9) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawLeftOver_unchk45",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        16,
+        17,
+        18,
+        19
+      ],
+      "code": "function withdrawLeftOver_unchk45() public {\n        require(payedOut_unchk45);\n        msg.sender.send(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawLeftOver_unchk45() (buggy_2_ue.sol#16-19) ignores return value by msg.sender.send(address(this).balance) (buggy_2_ue.sol#18)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk20",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        30,
+        31,
+        32,
+        33,
+        34
+      ],
+      "code": "function sendToWinner_unchk20() public {\n        require(!payedOut_unchk20);\n        winner_unchk20.send(winAmount_unchk20);\n        payedOut_unchk20 = true;\n    }",
+      "reason": "CareerOnToken.sendToWinner_unchk20() (buggy_2_ue.sol#30-34) ignores return value by winner_unchk20.send(winAmount_unchk20) (buggy_2_ue.sol#32)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk32",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        40,
+        41,
+        42,
+        43,
+        44
+      ],
+      "code": "function sendToWinner_unchk32() public {\n        require(!payedOut_unchk32);\n        winner_unchk32.send(winAmount_unchk32);\n        payedOut_unchk32 = true;\n    }",
+      "reason": "CareerOnToken.sendToWinner_unchk32() (buggy_2_ue.sol#40-44) ignores return value by winner_unchk32.send(winAmount_unchk32) (buggy_2_ue.sol#42)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "unhandledsend_unchk38",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        46,
+        47,
+        48
+      ],
+      "code": "  function unhandledsend_unchk38(address payable callee) public {\n    callee.send(5 ether);\n  }",
+      "reason": "CareerOnToken.unhandledsend_unchk38(address) (buggy_2_ue.sol#46-48) ignores return value by callee.send(5000000000000000000) (buggy_2_ue.sol#47)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "cash_unchk46",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        50,
+        51,
+        52,
+        53,
+        54
+      ],
+      "code": "  function cash_unchk46(uint roundIndex, uint subpotIndex, address payable winner_unchk46) public{\n        uint64 subpot_unchk46 = 3 ether;\n        winner_unchk46.send(subpot_unchk46);  //bug\n        subpot_unchk46= 0;\n}",
+      "reason": "CareerOnToken.cash_unchk46(uint256,uint256,address) (buggy_2_ue.sol#50-54) ignores return value by winner_unchk46.send(subpot_unchk46) (buggy_2_ue.sol#52)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "UncheckedExternalCall_unchk4",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        57
+      ],
+      "code": "  function UncheckedExternalCall_unchk4 () public\n{  address payable addr_unchk4;\n   if (! addr_unchk4.send (42 ether))  \n      {// comment1;\n      }\n\telse\n      {//comment2;\n      }\n}",
+      "reason": "CareerOnToken.UncheckedExternalCall_unchk4().addr_unchk4 (buggy_2_ue.sol#57) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk7",
+      "vulnerability": "tautological-compare (Medium impact, High confidence)",
+      "category": "logic_error",
+      "severity": "medium",
+      "lines": [
+        66,
+        67,
+        68,
+        69,
+        70
+      ],
+      "code": "  function bug_unchk7() public{\naddress payable addr_unchk7;\nif (!addr_unchk7.send (10 ether) || 1==1)\n\t{revert();}\n}",
+      "reason": "CareerOnToken.bug_unchk7() (buggy_2_ue.sol#66-70) compares a variable to itself: ! addr_unchk7.send(10000000000000000000) || 1 == 1 (buggy_2_ue.sol#68)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:tautological-compare"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk7",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        67
+      ],
+      "code": "  function bug_unchk7() public{\naddress payable addr_unchk7;\nif (!addr_unchk7.send (10 ether) || 1==1)\n\t{revert();}\n}",
+      "reason": "CareerOnToken.bug_unchk7().addr_unchk7 (buggy_2_ue.sol#67) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "my_func_unchk23",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        72,
+        73,
+        74
+      ],
+      "code": "  function my_func_unchk23(address payable dst) public payable{\n        dst.send(msg.value);\n    }",
+      "reason": "CareerOnToken.my_func_unchk23(address) (buggy_2_ue.sol#72-74) ignores return value by dst.send(msg.value) (buggy_2_ue.sol#73)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "unhandledsend_unchk14",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        78,
+        79,
+        80
+      ],
+      "code": "  function unhandledsend_unchk14(address payable callee) public {\n    callee.send(5 ether);\n  }",
+      "reason": "CareerOnToken.unhandledsend_unchk14(address) (buggy_2_ue.sol#78-80) ignores return value by callee.send(5000000000000000000) (buggy_2_ue.sol#79)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk30",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        104
+      ],
+      "code": "function bug_unchk30() public{\nuint receivers_unchk30;\naddress payable addr_unchk30;\nif (!addr_unchk30.send(42 ether))\n\t{receivers_unchk30 +=1;}\nelse\n\t{revert();}\n}",
+      "reason": "CareerOnToken.bug_unchk30().receivers_unchk30 (buggy_2_ue.sol#104) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk30",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        105
+      ],
+      "code": "function bug_unchk30() public{\nuint receivers_unchk30;\naddress payable addr_unchk30;\nif (!addr_unchk30.send(42 ether))\n\t{receivers_unchk30 +=1;}\nelse\n\t{revert();}\n}",
+      "reason": "CareerOnToken.bug_unchk30().addr_unchk30 (buggy_2_ue.sol#105) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk8",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        136,
+        137,
+        138,
+        139,
+        140
+      ],
+      "code": "function sendToWinner_unchk8() public {\n        require(!payedOut_unchk8);\n        winner_unchk8.send(winAmount_unchk8);\n        payedOut_unchk8 = true;\n    }",
+      "reason": "CareerOnToken.sendToWinner_unchk8() (buggy_2_ue.sol#136-140) ignores return value by winner_unchk8.send(winAmount_unchk8) (buggy_2_ue.sol#138)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk39",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        165,
+        166
+      ],
+      "code": "function bug_unchk39(address payable addr) public\n      {addr.send (4 ether); }",
+      "reason": "CareerOnToken.bug_unchk39(address) (buggy_2_ue.sol#165-166) ignores return value by addr.send(4000000000000000000) (buggy_2_ue.sol#166)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "my_func_uncheck36",
+      "vulnerability": "unchecked-lowlevel (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        175,
+        176,
+        177
+      ],
+      "code": "function my_func_uncheck36(address payable dst) public payable{\n        dst.call.value(msg.value)(\"\");\n    }",
+      "reason": "CareerOnToken.my_func_uncheck36(address) (buggy_2_ue.sol#175-177) ignores return value by dst.call.value(msg.value)() (buggy_2_ue.sol#176)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-lowlevel"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "my_func_unchk35",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        185,
+        186,
+        187
+      ],
+      "code": "function my_func_unchk35(address payable dst) public payable{\n        dst.send(msg.value);\n    }",
+      "reason": "CareerOnToken.my_func_unchk35(address) (buggy_2_ue.sol#185-187) ignores return value by dst.send(msg.value) (buggy_2_ue.sol#186)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "sendToWinner_unchk44",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        202,
+        203,
+        204,
+        205,
+        206
+      ],
+      "code": "function sendToWinner_unchk44() public {\n        require(!payedOut_unchk44);\n        winner_unchk44.send(winAmount_unchk44);\n        payedOut_unchk44 = true;\n    }",
+      "reason": "CareerOnToken.sendToWinner_unchk44() (buggy_2_ue.sol#202-206) ignores return value by winner_unchk44.send(winAmount_unchk44) (buggy_2_ue.sol#204)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "UncheckedExternalCall_unchk40",
+      "vulnerability": "uninitialized-local (Medium impact, Medium confidence)",
+      "category": "other",
+      "severity": "medium",
+      "lines": [
+        214
+      ],
+      "code": "function UncheckedExternalCall_unchk40 () public\n{  address payable addr_unchk40;\n   if (! addr_unchk40.send (2 ether))  \n      {// comment1;\n      }\n\telse\n      {//comment2;\n      }\n}",
+      "reason": "CareerOnToken.UncheckedExternalCall_unchk40().addr_unchk40 (buggy_2_ue.sol#214) is a local variable never initialized",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:uninitialized-local"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "withdrawLeftOver_unchk33",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        231,
+        232,
+        233,
+        234
+      ],
+      "code": "function withdrawLeftOver_unchk33() public {\n        require(payedOut_unchk33);\n        msg.sender.send(address(this).balance);\n    }",
+      "reason": "CareerOnToken.withdrawLeftOver_unchk33() (buggy_2_ue.sol#231-234) ignores return value by msg.sender.send(address(this).balance) (buggy_2_ue.sol#233)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk27",
+      "vulnerability": "unchecked-send (Medium impact, Medium confidence)",
+      "category": "unchecked_call",
+      "severity": "medium",
+      "lines": [
+        240,
+        241
+      ],
+      "code": "function bug_unchk27(address payable addr) public\n      {addr.send (42 ether); }",
+      "reason": "CareerOnToken.bug_unchk27(address) (buggy_2_ue.sol#240-241) ignores return value by addr.send(42000000000000000000) (buggy_2_ue.sol#241)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:unchecked-send"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "unhandledsend_unchk38",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        47
+      ],
+      "code": "  function unhandledsend_unchk38(address payable callee) public {\n    callee.send(5 ether);\n  }",
+      "reason": "CareerOnToken.unhandledsend_unchk38(address).callee (buggy_2_ue.sol#46) lacks a zero-check on : - callee.send(5000000000000000000) (buggy_2_ue.sol#47)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "cash_unchk46",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        52
+      ],
+      "code": "  function cash_unchk46(uint roundIndex, uint subpotIndex, address payable winner_unchk46) public{\n        uint64 subpot_unchk46 = 3 ether;\n        winner_unchk46.send(subpot_unchk46);  //bug\n        subpot_unchk46= 0;\n}",
+      "reason": "CareerOnToken.cash_unchk46(uint256,uint256,address).winner_unchk46 (buggy_2_ue.sol#50) lacks a zero-check on : - winner_unchk46.send(subpot_unchk46) (buggy_2_ue.sol#52)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "my_func_unchk23",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        73
+      ],
+      "code": "  function my_func_unchk23(address payable dst) public payable{\n        dst.send(msg.value);\n    }",
+      "reason": "CareerOnToken.my_func_unchk23(address).dst (buggy_2_ue.sol#72) lacks a zero-check on : - dst.send(msg.value) (buggy_2_ue.sol#73)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "unhandledsend_unchk14",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        79
+      ],
+      "code": "  function unhandledsend_unchk14(address payable callee) public {\n    callee.send(5 ether);\n  }",
+      "reason": "CareerOnToken.unhandledsend_unchk14(address).callee (buggy_2_ue.sol#78) lacks a zero-check on : - callee.send(5000000000000000000) (buggy_2_ue.sol#79)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk39",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        166
+      ],
+      "code": "function bug_unchk39(address payable addr) public\n      {addr.send (4 ether); }",
+      "reason": "CareerOnToken.bug_unchk39(address).addr (buggy_2_ue.sol#165) lacks a zero-check on : - addr.send(4000000000000000000) (buggy_2_ue.sol#166)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "my_func_uncheck36",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        176
+      ],
+      "code": "function my_func_uncheck36(address payable dst) public payable{\n        dst.call.value(msg.value)(\"\");\n    }",
+      "reason": "CareerOnToken.my_func_uncheck36(address).dst (buggy_2_ue.sol#175) lacks a zero-check on : - dst.call.value(msg.value)() (buggy_2_ue.sol#176)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "my_func_unchk35",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        186
+      ],
+      "code": "function my_func_unchk35(address payable dst) public payable{\n        dst.send(msg.value);\n    }",
+      "reason": "CareerOnToken.my_func_unchk35(address).dst (buggy_2_ue.sol#185) lacks a zero-check on : - dst.send(msg.value) (buggy_2_ue.sol#186)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    },
+    {
+      "id": "",
+      "function_name": "bug_unchk27",
+      "vulnerability": "missing-zero-check (Low impact, Medium confidence)",
+      "category": "other",
+      "severity": "low",
+      "lines": [
+        241
+      ],
+      "code": "function bug_unchk27(address payable addr) public\n      {addr.send (42 ether); }",
+      "reason": "CareerOnToken.bug_unchk27(address).addr (buggy_2_ue.sol#240) lacks a zero-check on : - addr.send(42000000000000000000) (buggy_2_ue.sol#241)",
+      "exploit_scenario": "",
+      "recommendation": "",
+      "source": "slither",
+      "evidence": [
+        "slither:missing-zero-check"
+      ]
+    }
+  ],
+  "duration_s": 1.5704939365386963
+}
