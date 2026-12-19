@@ -11,6 +11,7 @@ import os
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -109,7 +110,8 @@ def _sort_static(findings: list[Finding]) -> list[Finding]:
 
 def run_slither(path: str | Path, source: SoliditySource | None = None, *, timeout: int = 300,
                 include_informational: bool = False, auto_install_solc: bool = True,
-                files: dict[str, SoliditySource] | None = None) -> StaticRun:
+                files: dict[str, SoliditySource] | None = None, remappings: list[str] | None = None,
+                project_root: str | Path | None = None) -> StaticRun:
     start = time.time()
     path = Path(path).resolve()
     source = source or SoliditySource.from_file(path)
@@ -122,12 +124,13 @@ def run_slither(path: str | Path, source: SoliditySource | None = None, *, timeo
         env["SOLC_VERSION"] = version
     env.setdefault("PATH", "")
     env["PATH"] = f"{Path(sys.executable).parent}{os.pathsep}{env['PATH']}"
-    try:
-        proc = subprocess.run([exe, str(path), "--json", "-"], capture_output=True, text=True,
-                              timeout=timeout, env=env, cwd=str(path.parent))
-    except subprocess.TimeoutExpired:
-        return StaticRun(tool="slither", ok=False, error=f"timeout after {timeout}s", solc_version=version,
-                         duration_s=time.time() - start)
+    with tempfile.TemporaryDirectory(prefix="aptchecker-slither-") as scratch:
+        cwd, cmd, base = slither_command(exe, path, files, remappings, project_root, Path(scratch))
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, cwd=str(cwd))
+        except subprocess.TimeoutExpired:
+            return StaticRun(tool="slither", ok=False, error=f"timeout after {timeout}s", solc_version=version,
+                             duration_s=time.time() - start)
     try:
         data = json.loads(proc.stdout or "{}")
     except json.JSONDecodeError:
@@ -137,13 +140,56 @@ def run_slither(path: str | Path, source: SoliditySource | None = None, *, timeo
         err = data.get("error") or _tail(proc.stderr) or _tail(proc.stdout) or "slither failed"
         return StaticRun(tool="slither", ok=False, error=str(err)[:500], solc_version=version,
                          duration_s=time.time() - start)
-    findings = normalize_slither(data, source, include_informational=include_informational, files=files)
+    findings = normalize_slither(data, source, include_informational=include_informational, files=files,
+                                 base=base, root=path.parent)
     return StaticRun(tool="slither", ok=True, solc_version=version, findings=findings,
                      duration_s=time.time() - start)
 
 
+FRAMEWORK_MARKERS = ("foundry.toml", "hardhat.config.js", "hardhat.config.ts", "truffle-config.js", "truffle.js",
+                     "brownie-config.yaml")
+
+
+def _inside_framework_project(folder: Path) -> bool:
+    return any((p / marker).exists() for p in (folder, *folder.parents) for marker in FRAMEWORK_MARKERS)
+
+
+def slither_command(exe: str, path: Path, files: dict[str, SoliditySource] | None, remappings: list[str] | None,
+                    project_root: str | Path | None, scratch: Path) -> tuple[Path, list[str], Path]:
+    """(cwd, argv, base). Slither reports paths relative to cwd; base is where those paths really live.
+
+    Inside a Foundry/Hardhat/... project crytic-compile insists on that framework's build tool (forge,
+    npx hardhat), even for one file. We don't need it: copy the files we already resolved into a scratch
+    folder with the same layout and compile with plain solc plus our remappings. That also keeps the
+    remappings relative, which matters because --solc-remaps is split on spaces."""
+    in_place = (path.parent, [exe, str(path), "--json", "-"], path.parent)
+    if not remappings and not _inside_framework_project(path.parent):
+        return in_place
+    root = Path(project_root).resolve() if project_root else path.parent
+    copies = {}
+    for key in files or {path.name: None}:
+        absolute = (path.parent / key).resolve()
+        relative = os.path.relpath(absolute, root)
+        if relative.startswith(".."):
+            return in_place  # a file outside the project can't be mirrored; let slither try as-is
+        copies[absolute] = relative
+    for absolute, relative in copies.items():
+        dest = scratch / relative
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(absolute, dest)
+    argv = [exe, os.path.relpath(path, root), "--json", "-"]
+    if remappings:
+        mapped = []
+        for entry in remappings:
+            prefix, target = entry.split("=", 1)
+            mapped.append(f"{prefix}={Path(os.path.relpath(target, root)).as_posix().rstrip('/')}/")
+        argv += ["--solc-remaps", " ".join(mapped)]
+    return scratch, argv, root
+
+
 def normalize_slither(data: dict, source: SoliditySource | None = None, *, include_informational: bool = False,
-                      files: dict[str, SoliditySource] | None = None) -> list[Finding]:
+                      files: dict[str, SoliditySource] | None = None, base: Path | None = None,
+                      root: Path | None = None) -> list[Finding]:
     findings: list[Finding] = []
     for det in (data.get("results") or {}).get("detectors", []) or []:
         severity = SLITHER_SEVERITY.get(det.get("impact", ""), "low")
@@ -165,7 +211,9 @@ def normalize_slither(data: dict, source: SoliditySource | None = None, *, inclu
                 break
             if not lines:
                 lines, reported = mapping.get("lines", []), mapping.get("filename_relative", "")
-        file, src = _pick_file(reported, files, None, source)
+        if base is not None and reported and not os.path.isabs(reported):
+            reported = str((Path(base) / reported).resolve())  # slither reports paths relative to its cwd
+        file, src = _pick_file(reported, files, root, source)
         code = ""
         if src is not None:
             matches = src.find_functions(func_name) if func_name else []

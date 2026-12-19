@@ -1,0 +1,5 @@
+[profile.default]
+src = "src"
+remappings = [
+    "solmate/=lib/solmate/src/",
+]
