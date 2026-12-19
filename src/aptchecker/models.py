@@ -16,6 +16,7 @@ class Finding(BaseModel):
     # a possible bug, from an auditor or from slither/mythril
     id: str = ""
     function_name: str
+    file: str = ""  # imported file the finding is in; empty means the audited file itself
     vulnerability: str = Field(description="Short title of the vulnerability")
     category: str = "other"
     severity: Severity = "medium"

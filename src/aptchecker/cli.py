@@ -62,10 +62,32 @@ def _config_from_args(args: argparse.Namespace) -> AuditConfig:
         auditor_temperature=args.auditor_temperature, ranker=RankerConfig(dedupe=not args.no_dedupe))
 
 
+# folders we don't descend into when given a directory: dependencies, tests and build output
+_SKIP_DIRS = {"node_modules", "lib", "test", "tests", "mocks", "out", "cache", "artifacts", "build"}
+
+
+def expand_contract_paths(paths: list[str]) -> list[Path]:
+    """Files stay as they are; a directory becomes every .sol file under it (minus deps/tests)."""
+    out: list[Path] = []
+    for p in map(Path, paths):
+        if not p.is_dir():
+            out.append(p)
+            continue
+        for f in sorted(p.rglob("*.sol")):
+            folders = f.relative_to(p).parts[:-1]
+            if not any(part in _SKIP_DIRS or part.startswith(".") for part in folders):
+                out.append(f)
+    return out
+
+
 def cmd_audit(args: argparse.Namespace) -> int:
     cfg = _config_from_args(args)
     provider = get_provider(cfg.provider, cfg.model, base_url=cfg.base_url)
-    for contract in args.contracts:
+    contracts = expand_contract_paths(args.contracts)
+    if not contracts:
+        print("error: no .sol files found", file=sys.stderr)
+        return 2
+    for contract in contracts:
         print(f"Auditing {contract} with {provider.describe()} ...", file=sys.stderr)
         report = audit_contract(contract, cfg, provider)
         paths = write_report(report, args.out, tuple(args.format))
@@ -175,7 +197,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub = p.add_subparsers(dest="command", required=True)
 
     a = sub.add_parser("audit", help="audit one or more contracts")
-    a.add_argument("contracts", nargs="+")
+    a.add_argument("contracts", nargs="+", help=".sol files or folders (imports are followed)")
     a.add_argument("--out", default="aptchecker-report")
     a.add_argument("--format", nargs="+", default=["json", "md"], choices=["json", "md", "sarif"])
     a.add_argument("--print", action="store_true", help="also print the Markdown report")

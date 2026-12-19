@@ -86,12 +86,30 @@ def _tail(text: str | None, n: int = 3) -> str:
     return " | ".join(lines[-n:])
 
 
+def _pick_file(reported: str, files: dict[str, SoliditySource] | None, root: Path | None,
+               default: SoliditySource | None) -> tuple[str, SoliditySource | None]:
+    """Which of our files a tool's file name refers to: ("" , main source) unless it's an import we loaded."""
+    if not files or not reported:
+        return "", default
+    key = reported
+    if root is not None and os.path.isabs(reported):
+        key = os.path.relpath(reported, root)
+    key = Path(key).as_posix()
+    if key.startswith("./"):
+        key = key[2:]
+    main = next(iter(files))
+    if key in files and key != main:
+        return key, files[key]
+    return "", default
+
+
 def _sort_static(findings: list[Finding]) -> list[Finding]:
     return sorted(findings, key=lambda f: (_IMPACT_ORDER.get(f.severity, 9), f.lines[:1] or [0]))
 
 
 def run_slither(path: str | Path, source: SoliditySource | None = None, *, timeout: int = 300,
-                include_informational: bool = False, auto_install_solc: bool = True) -> StaticRun:
+                include_informational: bool = False, auto_install_solc: bool = True,
+                files: dict[str, SoliditySource] | None = None) -> StaticRun:
     start = time.time()
     path = Path(path).resolve()
     source = source or SoliditySource.from_file(path)
@@ -119,45 +137,47 @@ def run_slither(path: str | Path, source: SoliditySource | None = None, *, timeo
         err = data.get("error") or _tail(proc.stderr) or _tail(proc.stdout) or "slither failed"
         return StaticRun(tool="slither", ok=False, error=str(err)[:500], solc_version=version,
                          duration_s=time.time() - start)
-    findings = normalize_slither(data, source, include_informational=include_informational)
+    findings = normalize_slither(data, source, include_informational=include_informational, files=files)
     return StaticRun(tool="slither", ok=True, solc_version=version, findings=findings,
                      duration_s=time.time() - start)
 
 
-def normalize_slither(data: dict, source: SoliditySource | None = None, *,
-                      include_informational: bool = False) -> list[Finding]:
+def normalize_slither(data: dict, source: SoliditySource | None = None, *, include_informational: bool = False,
+                      files: dict[str, SoliditySource] | None = None) -> list[Finding]:
     findings: list[Finding] = []
     for det in (data.get("results") or {}).get("detectors", []) or []:
         severity = SLITHER_SEVERITY.get(det.get("impact", ""), "low")
         if severity == "informational" and not include_informational:
             continue
         check = det.get("check", "unknown")
-        func_name, lines = "", []
+        func_name, lines, reported = "", [], ""
         for el in det.get("elements", []):
             el_type = el.get("type")
             parent = (el.get("type_specific_fields") or {}).get("parent") or {}
+            mapping = el.get("source_mapping", {})
             if el_type == "function":
-                func_name = el.get("name", "")
-                lines = el.get("source_mapping", {}).get("lines", [])
+                func_name, lines, reported = el.get("name", ""), mapping.get("lines", []), mapping.get(
+                    "filename_relative", "")
                 break
             if el_type == "node" and parent.get("type") == "function":
-                func_name = parent.get("name", "")
-                lines = el.get("source_mapping", {}).get("lines", [])
+                func_name, lines, reported = parent.get("name", ""), mapping.get("lines", []), mapping.get(
+                    "filename_relative", "")
                 break
             if not lines:
-                lines = el.get("source_mapping", {}).get("lines", [])
+                lines, reported = mapping.get("lines", []), mapping.get("filename_relative", "")
+        file, src = _pick_file(reported, files, None, source)
         code = ""
-        if source is not None:
-            matches = source.find_functions(func_name) if func_name else []
+        if src is not None:
+            matches = src.find_functions(func_name) if func_name else []
             if matches:
                 code = matches[0].source
             elif lines:
-                fn = source.function_at_line(lines[0])
+                fn = src.function_at_line(lines[0])
                 if fn:
                     func_name, code = fn.name, fn.source
         description = " ".join((det.get("description") or "").split())
         findings.append(Finding(
-            function_name=func_name or "(contract)",
+            function_name=func_name or "(contract)", file=file,
             vulnerability=f"{check} ({det.get('impact', '?')} impact, {det.get('confidence', '?')} confidence)",
             category=SLITHER_CATEGORY.get(check, "other"),
             severity=severity, lines=lines[:50], code=code, reason=description[:1500],
@@ -167,7 +187,8 @@ def normalize_slither(data: dict, source: SoliditySource | None = None, *,
 
 
 def run_mythril(path: str | Path, source: SoliditySource | None = None, *, timeout: int = 600,
-                execution_timeout: int = 120, auto_install_solc: bool = True) -> StaticRun:
+                execution_timeout: int = 120, auto_install_solc: bool = True,
+                files: dict[str, SoliditySource] | None = None) -> StaticRun:
     start = time.time()
     path = Path(path).resolve()
     source = source or SoliditySource.from_file(path)
@@ -197,11 +218,13 @@ def run_mythril(path: str | Path, source: SoliditySource | None = None, *, timeo
     if data.get("error"):
         return StaticRun(tool="mythril", ok=False, error=str(data["error"])[:500], solc_version=version,
                          duration_s=time.time() - start)
-    return StaticRun(tool="mythril", ok=True, solc_version=version, findings=normalize_mythril(data, source),
+    findings = normalize_mythril(data, source, files=files, root=path.parent)
+    return StaticRun(tool="mythril", ok=True, solc_version=version, findings=findings,
                      duration_s=time.time() - start)
 
 
-def normalize_mythril(data: dict, source: SoliditySource | None = None) -> list[Finding]:
+def normalize_mythril(data: dict, source: SoliditySource | None = None, *,
+                      files: dict[str, SoliditySource] | None = None, root: Path | None = None) -> list[Finding]:
     findings: list[Finding] = []
     for issue in data.get("issues", []) or []:
         swc = str(issue.get("swc-id", "")).replace("SWC-", "")
@@ -209,17 +232,18 @@ def normalize_mythril(data: dict, source: SoliditySource | None = None) -> list[
         lineno = issue.get("lineno")
         lines = [int(lineno)] if isinstance(lineno, int) or (isinstance(lineno, str) and lineno.isdigit()) else []
         code = issue.get("code") or ""
-        if source is not None:
+        file, src = _pick_file(str(issue.get("filename") or ""), files, root, source)
+        if src is not None:
             name = func.split("(")[0] if func and func not in ("fallback", "constructor") else func
-            matches = source.find_functions(name) if name else []
+            matches = src.find_functions(name) if name else []
             if matches:
                 func, code = matches[0].name, matches[0].source
             elif lines:
-                fn = source.function_at_line(lines[0])
+                fn = src.function_at_line(lines[0])
                 if fn:
                     func, code = fn.name, fn.source
         findings.append(Finding(
-            function_name=func or "(contract)",
+            function_name=func or "(contract)", file=file,
             vulnerability=f"{issue.get('title', 'Mythril issue')} (SWC-{swc})" if swc else issue.get("title", ""),
             category=MYTHRIL_SWC_CATEGORY.get(swc, "other"),
             severity=str(issue.get("severity", "medium")).lower(),

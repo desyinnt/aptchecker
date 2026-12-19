@@ -30,12 +30,12 @@ def score(review: CriticReview | None, finding: Finding, cfg: RankerConfig) -> f
                  + cfg.w_profitability * review.profitability, 4)
 
 
-def _dedupe_key(f: Finding) -> tuple[str, str]:
+def _dedupe_key(f: Finding) -> tuple[str, str, str]:
     func = normalize_function_name(f.function_name)
     if f.category != "other":
-        return func, f.category
+        return f.file, func, f.category
     words = re.findall(r"[a-z]+", f.vulnerability.lower())
-    return func, " ".join(sorted(set(words))[:4])
+    return f.file, func, " ".join(sorted(set(words))[:4])
 
 
 def rank(findings: list[Finding], reviews: list[CriticReview], cfg: RankerConfig | None = None) -> list[RankedFinding]:
@@ -54,7 +54,7 @@ def rank(findings: list[Finding], reviews: list[CriticReview], cfg: RankerConfig
     # best first; on ties prefer reviewed > auditor > earlier
     scored.sort(key=lambda t: (-t[0], t[2] is None, t[1].source.startswith(("slither", "mythril")), order[t[1].id]))
 
-    groups: dict[tuple[str, str], RankedFinding] = {}
+    groups: dict[tuple[str, ...], RankedFinding] = {}
     ranked: list[RankedFinding] = []
     for s, f, review in scored:
         key = _dedupe_key(f) if cfg.dedupe else (f.id, "")

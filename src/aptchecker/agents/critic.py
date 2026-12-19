@@ -90,8 +90,9 @@ def format_candidates(findings: list[Finding], max_code_lines: int = 40) -> str:
         code = "\n".join(f.code.splitlines()[:max_code_lines])
         if f.code and len(f.code.splitlines()) > max_code_lines:
             code += "\n... (truncated; use get_function to read the rest)"
+        where = f"`{f.function_name}` in {f.file}" if f.file else f"`{f.function_name}`"
         blocks.append(
-            f"[{f.id}] function `{f.function_name}` ({lines}), reported by {f.source}\n"
+            f"[{f.id}] function {where} ({lines}), reported by {f.source}\n"
             f"vulnerability: {f.vulnerability}\ncategory: {f.category}; claimed severity: {f.severity}\n"
             f"reason: {f.reason}\n" + (f"exploit scenario: {f.exploit_scenario}\n" if f.exploit_scenario else "")
             + (f"code:\n```solidity\n{code}\n```" if code else ""))
@@ -101,7 +102,7 @@ def format_candidates(findings: list[Finding], max_code_lines: int = 40) -> str:
 def run_critic(provider: LLMProvider, ws: ContractWorkspace, findings: list[Finding], *, gen: GenerationConfig,
                max_turns: int, name: str = "critic") -> tuple[list[CriticReview], AgentTrace]:
     submission = ReviewsSubmission([f.id for f in findings])
-    task = critic_task(ws.name, ws.source.numbered(), format_candidates(findings))
+    task = critic_task(ws.name, ws.render_sources(), format_candidates(findings))
     trace = run_agent(provider, name=name, system=CRITIC_SYSTEM_PROMPT, task=task, tools=ws.tools(),
                       submission=submission, gen=gen, max_turns=max_turns)
     return submission.result(), trace
