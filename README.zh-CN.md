@@ -55,6 +55,8 @@ python scripts/static_baseline.py --tools slither
 python scripts/legacy_v1_eval.py
 ```
 
+论文草稿在 [`paper/`](paper/) 里（LaTeX 源码和编好的 `main.pdf`），表格用 `make tables` 从 `results/` 生成。
+
 `results/` 里目前是 Slither 基线和重新评分的 v1 结果，完整的 agent 评测还没跑。Mythril 0.24.8 在我机器上连最简单的
 SWC-101 溢出例子都没报出来，所以暂时没有 Mythril 基线。
 

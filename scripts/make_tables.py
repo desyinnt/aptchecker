@@ -1,6 +1,6 @@
 """Writes the paper's tables and number macros (paper/generated/) from results/.
 
-    python scripts/make_tables.py --paper ../paper
+    python scripts/make_tables.py            (or: cd paper && make tables)
 
 Don't type numbers into the paper by hand - regenerate them with this.
 """
@@ -59,7 +59,7 @@ def macro(name: str, value) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--paper", default="../paper")
+    ap.add_argument("--paper", default="paper")
     args = ap.parse_args()
     out = Path(args.paper) / "generated"
     out.mkdir(parents=True, exist_ok=True)

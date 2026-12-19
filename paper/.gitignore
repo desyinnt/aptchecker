@@ -1,0 +1,8 @@
+arxiv/
+arxiv.tar.gz
+main.bbl
+*.aux
+*.log
+*.out
+*.blg
+*.xdv

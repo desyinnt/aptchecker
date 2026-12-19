@@ -1,0 +1,474 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit,calc}
+\usepackage{enumitem}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+\usepackage[capitalise,noabbrev]{cleveref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\setlength{\emergencystretch}{2.5em}
+\newcommand{\sys}{\textsc{APTChecker}}
+\newcommand{\code}[1]{\texttt{#1}}
+% Public code and data repository (make it public before submitting to arXiv).
+\newcommand{\repourl}{\url{https://github.com/desyinnt/aptchecker}}
+
+\input{generated/numbers}
+% \input is not expandable inside tabular; the primitive \@@input is.
+\makeatletter
+\newcommand{\tablerows}[1]{\@@input generated/#1.tex }
+\makeatother
+
+\title{\sys: Tool-Using LLM Agents\\ for Smart Contract Auditing\\[6pt]
+\large A Repaired Benchmark, a Static Baseline and Lessons from a 2024 Prototype}
+
+% TODO(authors): replace with your name(s), affiliation(s) and e-mail before submitting.
+\author{Anonymous Author(s)}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Large language models (LLMs) can explain smart-contract vulnerabilities that rule-based analyzers miss, yet LLM-based
+auditors are usually evaluated on small hand-curated datasets with ad-hoc matching of free-text findings, and the
+engineering defects of their pipelines are rarely reported. We present \sys, an open-source auditor for Solidity in
+which several LLM \emph{auditor agents}, each reviewing the contract from a different perspective, navigate the code
+and invoke the Slither and Mythril analyzers as tools; a \emph{critic agent} re-verifies every candidate finding
+against the source and a deterministic \emph{ranker} fuses its scores and merges duplicates. The framework is
+model-agnostic and runs on Claude, OpenAI and any OpenAI-compatible endpoint. Alongside the system we contribute
+(i)~a repaired benchmark of \NumContracts{} vulnerable contracts from the SWC Registry, CVE reports and the SolidiFI
+benchmark, in which we found and corrected mismatched label keys, a duplicated contract and orphaned labels inherited
+from the dataset of our 2024 prototype; (ii)~an explicit and reproducible rule for matching free-text findings to
+labels; (iii)~a static baseline under that rule: Slither ranks the labelled vulnerability among its top five findings
+for only \SlitherHitFive\% of the contracts and reports it at any rank for \SlitherAny\%, with no match at all on
+integer-overflow labels; and (iv)~a retrospective analysis of the 2024 prototype's GPT-4 Turbo runs. On its
+\LegacyN{}-contract pilot, critic-based re-ranking did not improve on the auditors' own ordering, duplicates filled a
+third of the top-five positions, and we identify failure modes (silently empty LLM outputs, positional alignment of
+critic scores, LLM re-formatting of analyzer output) that can invalidate results without any visible error. We
+release code, data and all raw outputs; the full-scale evaluation of the agentic pipeline is specified as a
+one-command protocol and will be reported in a future revision.
+\end{abstract}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Introduction}
+\label{sec:intro}
+
+Smart contracts hold and move billions of dollars of assets, and once deployed their code usually cannot be patched.
+Vulnerabilities such as unchecked arithmetic, missing access control or reentrancy have repeatedly been exploited
+\citep{atzei2017survey,zhou2023sok}. Automated analyzers built on static analysis
+\citep{feist2019slither,tikhomirov2018smartcheck,tsankov2018securify} and symbolic execution
+\citep{luu2016oyente,mueller2018mythril} are fast and precise for the patterns they encode, but large-scale studies
+report that they miss many real vulnerabilities and flag many benign constructs
+\citep{durieux2020smartbugs,ghaleb2020solidifi}, and practitioners rely on manual review for business-logic flaws
+\citep{chaliasos2024tools}.
+
+Large language models (LLMs) are an attractive complement: they read code and documentation together, can reason
+about intent, and explain their findings in prose. Early studies show both promise and a high rate of false
+positives \citep{david2023manual,chen2023chatgpt}. GPTLens \citep{hu2023gptlens} addresses false positives with two
+roles: an \emph{auditor} that generates candidate vulnerabilities and a \emph{critic} that scores them, after which
+candidates are ranked. GPTScan \citep{sun2024gptscan} combines LLM matching with program analysis to confirm logic
+vulnerabilities, and later systems introduce agents and fine-tuned models \citep{ma2025iaudit}.
+
+In 2024 we built a prototype, \sys{} v1, that extended GPTLens by feeding Mythril's output into the auditor prompt and
+by letting the critic judge four candidate sources together: plain LLM auditing, LLM auditing with Mythril hints,
+raw Mythril findings and Slither findings. Returning to that prototype two years later, we found that its central
+design choice, a fixed prompt chain in which analyzer output is pasted into the prompt, sits awkwardly with how LLMs
+are now used for code: as \emph{agents} that decide which tools to call and which code to inspect
+\citep{yao2023react,schick2023toolformer}. We also found that several defects in the prototype and its dataset would
+have silently distorted any numbers we reported.
+
+This paper therefore makes four contributions:
+\begin{enumerate}
+  \item \textbf{A tool-using multi-agent auditor} (\cref{sec:design}). Auditor agents with distinct review
+  \emph{lenses} inspect the contract through code-navigation tools and may run Slither and Mythril on demand; a
+  critic agent reviews every candidate by identifier; a deterministic ranker fuses scores and merges duplicates.
+  The agent loop is provider-neutral and the outputs include SARIF \citep{sarif} for code-scanning integration.
+  \item \textbf{A repaired benchmark and matching protocol} (\cref{sec:benchmark}). We rebuilt the prototype's
+  dataset into \NumContracts{} labelled contracts, documenting each defect we fixed, and we define an explicit rule
+  for deciding whether a free-text finding matches a label, applied identically to every method.
+  \item \textbf{A static baseline} (\cref{sec:static}): Slither on the full benchmark under that rule, broken down
+  by subset and vulnerability family, together with a sanity check that led us to exclude Mythril.
+  \item \textbf{A retrospective of the 2024 prototype} (\cref{sec:legacy}): its GPT-4 Turbo runs re-scored with
+  the new protocol, an analysis of whether the critic's scores separate label-matching findings from the rest, and
+  a catalogue of failure modes with the corresponding design responses.
+\end{enumerate}
+We are explicit about what this version of the paper does \emph{not} contain: we have not yet run the agentic
+pipeline over the whole benchmark. \Cref{sec:protocol} gives the exact protocol, which the released code executes
+with one command, and we will add the results in a revision. Code, data, raw outputs of every run reported here and
+the scripts that generate every table are released together at \repourl.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Background and Related Work}
+\label{sec:related}
+
+\paragraph{Program analysis for smart contracts.}
+Oyente \citep{luu2016oyente} pioneered symbolic execution of EVM bytecode; Mythril \citep{mueller2018mythril}
+combines symbolic execution with SMT solving and reports issues by SWC identifier. Securify \citep{tsankov2018securify}
+checks compliance and violation patterns over a Datalog representation, SmartCheck \citep{tikhomirov2018smartcheck}
+matches XPath patterns over the syntax tree, and Slither \citep{feist2019slither} runs data-flow detectors over an
+intermediate representation and is widely used in practice. Durieux et al.\ \citep{durieux2020smartbugs} evaluated
+nine tools on annotated and in-the-wild contracts and found low detection rates on the annotated set; Ghaleb and
+Pattabiraman \citep{ghaleb2020solidifi} injected bugs systematically (SolidiFI) and showed that each tool misses many
+injected instances. The SWC Registry \citep{swcregistry} catalogues weakness classes with small test contracts.
+
+\paragraph{LLMs for smart contract auditing.}
+David et al.\ \citep{david2023manual} and Chen et al.\ \citep{chen2023chatgpt} evaluated general-purpose LLMs as
+auditors and found useful recall with many false positives and sensitivity to prompting. GPTLens
+\citep{hu2023gptlens} separates generation (auditor) from discrimination (critic) and ranks candidates by a weighted
+score of correctness, severity and profitability; \sys{} keeps this decomposition and its scoring rubric. GPTScan
+\citep{sun2024gptscan} breaks logic-vulnerability types into scenarios and properties, uses the LLM to match
+candidate functions and confirms them with static analysis. PropertyGPT \citep{liu2025propertygpt} generates
+properties for formal verification, and iAudit \citep{ma2025iaudit} combines a fine-tuned detector with LLM agents
+that produce justifications. Our work differs in two respects: the analyzers are tools that the agents choose to call
+rather than fixed pre- or post-processing steps, and we focus on evaluation hygiene, namely dataset correctness,
+transparent matching and pipeline failure modes, which strongly affect the numbers reported for such systems.
+
+\paragraph{Tool use and multiple agents.}
+ReAct \citep{yao2023react} interleaves reasoning with actions, and Toolformer \citep{schick2023toolformer} learns
+when to call tools. Multi-agent debate \citep{du2024debate} and frameworks such as AutoGen \citep{wu2023autogen} use
+several LLM instances that critique each other. The critic in \sys{} is an instance of LLM-as-a-judge
+\citep{zheng2023judge}, with the known risk that judge scores are poorly calibrated; we measure this for the
+prototype in \cref{sec:legacy}.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{The 2024 Prototype (\sys{} v1)}
+\label{sec:v1}
+
+The prototype followed GPTLens closely and added static analysis in three ways. For each contract it produced four
+candidate lists in the same JSON schema (function name, function code, vulnerability, reason):
+\begin{itemize}
+  \item \textbf{LLM auditor} (GPTLens-style): GPT-4 Turbo with the GPTLens auditor prompt, temperature 0.7, top-5
+  findings;
+  \item \textbf{LLM auditor with Mythril hints} (``APT''): the same prompt followed by Mythril's findings for the
+  contract, introduced as reference results of a traditional tool;
+  \item \textbf{Mythril}: Mythril's text report parsed into the schema with regular expressions;
+  \item \textbf{Slither}: Slither's coloured terminal output, cut down to its detector sections and given to the LLM
+  with an instruction to merge and re-format it into the schema.
+\end{itemize}
+A critic (GPT-4 Turbo, temperature 0, three calibration examples) scored each list for correctness, severity and
+profitability on a 0--9 scale, the lists were concatenated, and the ranker sorted them by
+$0.5\,C + 0.25\,S + 0.25\,P$. A React web interface uploaded contracts and displayed the ranked results through
+small Node.js servers that invoked the Python scripts.
+
+The prototype's dataset contained contracts from the SWC Registry, contracts named in CVE entries and SolidiFI
+contracts. The complete four-source pipeline was run on \LegacyN{} SWC contracts; other runs covered subsets of the
+sources. \Cref{sec:legacy} re-analyses these outputs.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Design of \sys{} v2}
+\label{sec:design}
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\small, node distance=6mm and 9mm,
+  box/.style={draw, rounded corners=2pt, align=center, minimum height=9mm, inner sep=4pt, fill=#1},
+  box/.default=white, arr/.style={-{Stealth[length=2.2mm]}, thick}]
+  \node[box=gray!10] (src) {\code{contract.sol}};
+  \node[box=blue!8, right=of src, minimum width=34mm] (aud) {Auditor agents\\[-1pt]\scriptsize generalist $\cdot$
+    asset flow $\cdot$ EVM pitfalls};
+  \node[box=orange!12, above=8mm of aud, minimum width=70mm, xshift=18mm] (tools) {Tools: \code{list\_functions},
+    \code{get\_function}, \code{read\_lines}, \code{search\_code},\\ \code{run\_slither}, \code{run\_mythril}
+    \scriptsize(JSON output, compiler from pragma, cached per contract)};
+  \node[box=gray!10, below=of aud] (cand) {Candidate findings\\[-1pt]\scriptsize(+ raw analyzer findings)};
+  \node[box=blue!8, right=of cand] (crit) {Critic agent\\[-1pt]\scriptsize scores $C,S,P\in[0,9]$, verdict, by id};
+  \node[box=green!10, right=16mm of crit] (rank) {Ranker\\[-1pt]\scriptsize $0.5C{+}0.25S{+}0.25P$, de-dup};
+  \node[box=gray!10, above=of rank] (rep) {Report\\[-1pt]\scriptsize Markdown $\cdot$ JSON $\cdot$ SARIF};
+  \draw[arr] (src) -- (aud);
+  \draw[arr] (aud) -- node[right, font=\scriptsize] {\code{submit\_findings}} (cand);
+  \draw[arr] (cand) -- (crit);
+  \draw[arr] (crit) -- node[below, font=\scriptsize] {\code{submit\_reviews}} (rank);
+  \draw[arr] (rank) -- (rep);
+  \draw[arr, <->, dashed] (aud.north) -- (aud.north |- tools.south);
+  \draw[arr, <->, dashed] (crit.north) -- (crit.north |- tools.south);
+\end{tikzpicture}}
+\caption{\sys{} v2. Auditor agents and the critic agent work through the same tool layer; the static analyzers run at
+most once per contract and their results are shared. Every agent ends by calling a submission tool whose arguments
+are validated against a schema.}
+\label{fig:arch}
+\end{figure}
+
+\Cref{fig:arch} shows the v2 architecture. The design goals were (a)~to let the model decide which evidence to
+gather instead of pasting everything into one prompt, (b)~to make every intermediate result typed and attributable,
+so that failures surface instead of silently producing empty or misaligned output, and (c)~to keep the method
+independent of a particular model provider.
+
+\subsection{Tool layer}
+A lightweight Solidity model masks comments and strings, locates contracts, functions, modifiers, constructors
+(including pre-0.4.22 constructors named after the contract) and fallback functions by brace matching, and records
+line ranges, visibility and modifiers. It needs no compiler, so it also works on files that do not compile. On top
+of it the agents get four navigation tools: \code{list\_functions} (an outline of the file),
+\code{get\_function} (line-numbered source of a function or modifier), \code{read\_lines} and \code{search\_code}
+(regular-expression search).
+
+Two analysis tools wrap Slither and Mythril. Both are run with JSON output; the v1 approach of scraping coloured
+terminal text and asking an LLM to re-format it is gone. The compiler version is chosen from the contract's
+\code{pragma}: we pick the newest release that satisfies the constraint and, for open-ended constraints such as
+\code{>=0.5.0}, stay within the minor series of the lower bound, because newer compilers rarely accept old code.
+Compilers are installed on demand with \code{solc-select} and shared with Mythril. Findings are normalised into the
+common finding type with a category from our taxonomy (\cref{sec:matching}), severity, function and lines, and
+informational detectors are dropped by default. Each analyzer runs at most once per contract; concurrent requests
+from several agents wait for the same run.
+
+\subsection{Auditor agents}
+Each auditor is an LLM agent with the navigation tools, optionally the analysis tools, and a terminal
+\code{submit\_findings} tool whose schema requires, per finding, the function, a short title, a category from a
+closed list, a severity, line numbers, the complete function source, the reasoning, an abuse scenario and a fix.
+GPTLens obtained diverse auditors by sampling at a non-zero temperature. Current reasoning models often do not
+accept sampling parameters, so \sys{} diversifies auditors by \emph{lens} instead: a generalist, an asset-flow and
+access-control specialist, and an EVM-pitfalls specialist (integer overflow before Solidity 0.8, reentrancy,
+unchecked calls, block-attribute randomness, \code{tx.origin}, delegatecall, misnamed constructors). The prompt
+presents the full line-numbered contract and states two version facts that are easy to get wrong: arithmetic wraps
+silently before 0.8.0 unless checked, and before 0.4.22 a constructor is a function named after the contract. It
+asks for at most $k$ findings (default 5) and discourages reporting powers deliberately given to a trusted owner
+unless they break user balances or supply. Static analysis can be offered in three modes: as tools the agent may
+call (\emph{agent}, the default), pasted into the prompt as in v1 (\emph{prompt}), or not at all.
+
+\subsection{Critic agent}
+The critic receives the contract and the candidate list, in which every candidate carries an identifier
+(\code{F1}, \code{F2}, \ldots), its source, location, claim and code. It has the navigation tools and must call
+\code{submit\_reviews} with, for each identifier, correctness, severity and profitability scores from 0 to 9, a
+verdict (confirmed, plausible, rejected) and a justification; the prompt keeps the three GPTLens calibration
+examples. Reviews are keyed by identifier, not by position. If a submission omits identifiers, the tool records the
+valid part and asks for the missing ones only. Large candidate sets are split into batches reviewed in parallel. By
+default the critic also reviews the raw analyzer findings, as in v1, so a correct analyzer finding that no auditor
+repeated can still reach the top of the ranking.
+
+\subsection{Ranker}
+The ranker computes $s = 0.5\,C + 0.25\,S + 0.25\,P$ (the GPTLens weights) and sorts by $s$, breaking ties in favour
+of reviewed findings, then auditor findings, then original order. It then merges findings that share a function and
+a category, keeping the highest-scored one and recording all sources that reported it. Merging matters for top-$k$
+metrics: in the v1 pilot, repeated reports of the same issue filled \LegacyDupSlots{} of the 55 top-five positions
+across \LegacyN{} contracts (\cref{sec:legacy}). Optionally,
+rejected findings or findings below a score threshold are dropped. Without a critic (an ablation), findings are
+ordered by their claimed severity.
+
+\subsection{Agent loop and providers}
+All agents share one loop. A provider adapter keeps the conversation in the provider's native format, so
+provider-specific content such as reasoning blocks is returned unchanged, and exposes three operations: add a user
+message, send, and add tool results. The loop executes tool calls, returns tool errors to the model rather than
+raising them, validates submissions against the schema and returns the validation errors so that the model can fix
+them, salvages a JSON answer from plain text when a model answers without calling the submission tool, reminds the
+model to submit when it stops early or runs out of turns, and records refusals and API errors in the report. The
+Anthropic adapter uses the official SDK with streaming, prompt caching, effort control and server-side refusal
+fallback where available. The OpenAI adapter covers OpenAI and any compatible endpoint (DeepSeek, OpenRouter, xAI,
+Ollama, vLLM), sending a temperature only to models that accept one. A scripted provider drives the test suite
+offline. Reports are written as Markdown, JSON (including per-agent traces with tool calls and token usage) and
+SARIF 2.1.0 \citep{sarif}.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Benchmark and Evaluation Protocol}
+\label{sec:benchmark}
+
+\subsection{Contracts and labels}
+\Cref{tab:dataset} summarises the benchmark. Each contract carries one label: a vulnerability type, a description
+and, where the description names it, the affected function. SWC contracts are the registry's minimal test cases; CVE
+contracts are real tokens and games whose vulnerabilities were assigned CVE identifiers between 2018 and 2021;
+SolidiFI contracts are three real contracts, each with many injected instances of one bug type. \Cref{tab:families}
+groups the labels into vulnerability families.
+
+\begin{table}[t]
+\centering
+\caption{Benchmark composition. LOC counts all lines of the file. ``Fn'' is the number of contracts whose label
+names the vulnerable function(s).}
+\label{tab:dataset}
+\begin{tabular}{lrrrrrr}
+\toprule
+Subset & Contracts & Distinct labels & Mean LOC & Median LOC & LOC range & Fn \\
+\midrule
+\tablerows{tab_dataset}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Label families, and the number of contracts on which Slither reports a label-matching finding at any rank
+(\cref{sec:static}).}
+\label{tab:families}
+\label{tab:static-family}
+\begin{tabular}{lrr}
+\toprule
+Family & Contracts & Slither \\
+\midrule
+\tablerows{tab_static_family}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Repairs to the inherited dataset}
+\label{sec:repairs}
+Rebuilding the dataset from the prototype's folder revealed four defects, all of which would have silently changed
+reported numbers:
+\begin{itemize}
+  \item \textbf{Mismatched keys.} Four SolidiFI labels used a double underscore (\code{buggy\_2\_\_td}) while the
+  files used a single one, so four contracts were evaluated against an ``unknown'' label.
+  \item \textbf{A duplicated contract.} The file for CVE-2021-3006 (the \code{breed} function of Seal Finance) is
+  byte-identical to the file for CVE-2020-35962 (Loopring). The described contract was never collected, so any
+  method was scored against a label that the code cannot exhibit. We dropped the sample.
+  \item \textbf{Orphaned labels.} Three CVE labels had no contract file.
+  \item \textbf{Formatting noise.} Labels with trailing spaces (\code{"Reentrancy "}) and empty descriptions.
+\end{itemize}
+Two SWC test cases import files that the registry distributes separately and the dataset never contained; they
+cannot be compiled, so static analyzers fail on them, while LLM agents can still read them. We keep them and report
+the failures.
+
+\subsection{Matching findings to labels}
+\label{sec:matching}
+LLM findings are free text, so evaluation needs a rule for deciding whether a finding describes the labelled
+vulnerability. Manual judgement does not scale across runs and models, and an LLM judge adds another source of
+variance. We use a transparent two-part rule, applied identically to every method:
+\begin{sloppypar}
+\begin{enumerate}
+  \item \textbf{Category.} The taxonomy defines \NumCategories{} categories (plus \code{other}) with keyword patterns (e.g.\ \code{integer\_overflow}:
+  ``overflow'', ``underflow'', ``SafeMath'', \ldots). A finding's category set is its own \code{category} field
+  (set by v2 auditors and by the analyzer adapters) plus every category whose patterns occur in its title, falling
+  back to the first sentence of its reasoning when the title matches nothing. Each label maps to a set of accepted
+  categories; for example ``Typo Constructor'' accepts \code{constructor\_naming} and \code{access\_control}, and
+  ``Wrong Logic'' accepts \code{logic\_error}, \code{access\_control} and \code{unprotected\_withdrawal}.
+  \item \textbf{Location.} When the label names functions, the finding must be in one of them, either by function
+  name or because its quoted code defines one of them.
+\end{enumerate}
+\end{sloppypar}
+The rule is deliberately lenient on wording and strict on location. Its main weakness is that a finding with the
+right category in the right function counts even if its explanation is wrong; for that reason we also inspect critic
+verdicts and report how often top findings are confirmed once v2 results are available.
+
+\subsection{Metrics}
+For each contract we take the method's ranked finding list and record the rank of the first matching finding.
+\textbf{hit@$k$} is the fraction of contracts with a match in the top $k$, \textbf{any-hit} the fraction with a match
+at any rank, and \textbf{MRR} the mean reciprocal rank (0 when there is no match). We also report the mean number of
+findings per contract, because a method can buy any-hit with long lists that no auditor will read. The benchmark has
+one label per contract and real contracts can contain other genuine vulnerabilities, so findings that do not match
+the label are \emph{not} counted as false positives: the metrics measure recall of the labelled issue and how
+prominently it is ranked, not precision.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Static Baselines}
+\label{sec:static}
+
+We ran Slither 0.11.6 on all \NumContracts{} contracts with the compiler chosen from each pragma (contracts without
+a pragma use 0.4.26). Findings are ranked by impact (High, Medium, Low; informational and optimisation detectors
+dropped), with line order breaking ties. \Cref{tab:static} reports the results.
+
+\paragraph{Why there is no Mythril baseline.} We also ran Mythril 0.24.8, but a sanity check failed: on SWC-101-3, the
+registry's minimal integer-underflow test case (\code{count -= input} on a public state variable), it reported no
+issue, with the full module set or with only its integer-arithmetic module, with 30 or 60\,s of symbolic execution
+and with compilers 0.4.19 and 0.4.26, although it reached 99\% instruction coverage; on SWC-101-1 it reported
+nothing with 120\,s either. The prototype's 2024
+Mythril runs did report integer bugs on these SWC contracts. Since the problem may lie in our installation rather
+than in Mythril, reporting its numbers would misrepresent the tool, so we leave Mythril out of the baselines. Its
+wrapper in \sys{} is unaffected for other detectors (it reports, for example, the external call in SWC-107-2).
+
+\begin{table}[t]
+\centering
+\caption{Slither on the benchmark: contracts (and percentages) whose labelled vulnerability appears among the top-$k$
+findings or at any rank. ``Fail'' counts contracts Slither could not analyse; ``Findings'' is the mean number of
+findings per contract.}
+\label{tab:static}
+\small
+\begin{tabular}{llrrrrrrr}
+\toprule
+Tool & Subset & $n$ & Fail & hit@1 & hit@3 & hit@5 & any & Findings \\
+\midrule
+\tablerows{tab_static}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{static_discussion}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Retrospective: the 2024 Prototype}
+\label{sec:legacy}
+
+\input{legacy_discussion}
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Evaluation Protocol for the Agentic Pipeline}
+\label{sec:protocol}
+
+The released harness runs the complete v2 pipeline on the benchmark and scores it with the rule of
+\cref{sec:matching}:
+\begin{center}
+\code{aptchecker bench -{}-out results/runs/<name>}\\
+\code{aptchecker eval results/runs/<name>}
+\end{center}
+Each contract's report, including every agent's tool calls, errors and token usage, is stored, so runs are
+resumable and auditable. We will report the following configurations, each on the same model:
+\begin{enumerate}
+  \item \textbf{Full}: two auditors (generalist and asset-flow lenses), Slither as an agent tool, raw Slither
+  findings passed to the critic, critic and ranker with de-duplication; Mythril is added once the problem described
+  in \cref{sec:static} is resolved.
+  \item \textbf{No tools}: auditors without the analysis tools (navigation tools only), to measure what on-demand
+  analysis adds.
+  \item \textbf{Prompt mode}: analyzer output pasted into the prompt as in v1, to compare tool use with prompt
+  stuffing.
+  \item \textbf{No critic}: findings ordered by claimed severity (\code{-{}-no-critic}); and \textbf{unranked}
+  (\code{eval -{}-unranked}), the auditors' own order, to isolate the critic and ranker.
+  \item \textbf{Single lens} and \textbf{three lenses}, to measure the value of auditor diversity.
+\end{enumerate}
+We will report hit@1/3/5, any-hit, MRR and findings per contract overall and per subset, the share of top-ranked
+findings the critic confirms, tool-call statistics (which tools agents call and when), and cost in tokens. To limit
+the influence of run-to-run variance we will repeat the full configuration three times and report the spread.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Threats to Validity and Limitations}
+\label{sec:threats}
+
+\paragraph{Benchmark.} The SWC and CVE contracts and their descriptions are public and were likely seen during the
+pre-training of current LLMs, which inflates LLM results on them; SolidiFI's injected bugs are less likely to be
+memorised but are stylised. The benchmark is small (\NumContracts{} contracts), has one label per contract and
+contains few modern DeFi contracts, the setting where business-logic bugs dominate \citep{zhou2023sok}.
+
+\paragraph{Matching.} The keyword taxonomy can both over-match (a finding with the right words but a wrong
+explanation) and under-match (an unusual title); the location constraint reduces the first risk where labels name
+a function. The rule is code, so every decision can be inspected and re-run.
+
+\paragraph{Retrospective data.} The prototype's complete pipeline covers only \LegacyN{} small SWC contracts and one
+model; those numbers motivate the design but do not support general claims. The prototype's Slither candidates were
+re-formatted by an LLM, so they are not raw Slither output.
+
+\paragraph{Static baseline.} Results depend on the Slither version, its detector set and the compiler choice; we
+release the raw outputs for inspection. Mythril, a symbolic analyzer with different strengths (notably integer
+overflow), is missing from the baselines for the reason given in \cref{sec:static}.
+
+% ---------------------------------------------------------------------------------------------------------
+\section{Conclusion}
+\label{sec:conclusion}
+
+\sys{} recasts LLM-based smart-contract auditing as a small team of tool-using agents: auditors with different
+lenses that gather their own evidence, a critic that re-checks every candidate by identifier, and a deterministic
+ranker. On a repaired benchmark of \NumContracts{} contracts, a mature static analyzer reports the labelled
+vulnerability for only a minority of contracts and rarely at the top of its list, which leaves clear room for
+LLM-based review. Our retrospective of the 2024 prototype shows that the engineering of such pipelines, from dataset
+keys to the alignment of critic scores, can change results without producing any error, and the v2 design closes
+each failure mode we found. The full-scale evaluation of the agentic pipeline, following the protocol in
+\cref{sec:protocol}, will be added in a revision; code, data and raw outputs are released so that others can run it
+with any model.
+
+\paragraph{Responsible use.} \sys{} is meant for reviewing code one owns or is authorised to assess. Its findings can
+be wrong in both directions and are a starting point for human review, not a security guarantee.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\appendix
+\section{Auditor and Critic Prompts}
+\label{app:prompts}
+
+\input{appendix_prompts}
+
+\end{document}

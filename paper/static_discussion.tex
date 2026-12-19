@@ -1,0 +1,21 @@
+\paragraph{Slither rarely ranks the labelled issue near the top.} Slither ranks the labelled vulnerability first for
+\SlitherHitOne\% of the contracts and among its top five for \SlitherHitFive\%, and reports it at any rank for
+\SlitherAny\% (\SlitherAnyCount{} of \NumContracts). The CVE subset, made of real deployed tokens and games, is the
+hardest: Slither reports the labelled issue for only \SlitherCveAny\% of these contracts.
+
+\paragraph{Coverage follows the detectors' design.} \Cref{tab:static-family} breaks the any-rank results down by
+family. Slither has no integer-overflow detector and matches none of the \NumOverflow{} overflow labels, the largest
+family in the benchmark. Its data-flow detectors cover reentrancy and \code{tx.origin} well. Access-control and
+business-logic flaws, which make up more than half of the CVE labels (an unprotected \code{setOwner}, a misspelled
+constructor, a wrong comparison in \code{transferFrom}), are rarely reported, because recognising them requires
+knowing what the function is \emph{meant} to allow. This is the gap LLM-based review is expected to fill.
+
+\paragraph{Ranking matters as much as detection.} On the SolidiFI contracts Slither reports
+\SlitherSolidifiMeanFindings{} findings per contract on average. It finds a label-matching issue somewhere in
+\SlitherSolidifiAny\% of them but in its top five in only \SlitherSolidifiHitFive\%, because the injected bug type
+competes with many other detector hits of equal or higher impact. Sorting by impact alone is not a useful ranking for
+a reviewer, which is the motivation for scoring candidates with a critic.
+
+\paragraph{Tool failures happen.} Slither could not analyse \SlitherFailed{} contracts, the two SWC files whose
+imports are missing. Analyzer output is therefore optional evidence for the agents: \sys{} reports a failed run to
+the agent as text instead of raising an error.

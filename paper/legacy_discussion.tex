@@ -1,0 +1,86 @@
+We re-scored the outputs of the 2024 prototype with the protocol of \cref{sec:benchmark}. The complete four-source
+pipeline was run on \LegacyN{} SWC contracts (SWC-100 to SWC-107, 11 to 39 lines each), producing
+\LegacyCandidates{} candidate findings, all reviewed by the critic. The model was GPT-4 Turbo
+(\code{gpt-4-turbo-2024-04-09}) with one auditor per source. For each source we evaluate its list in the order the
+auditor produced it and after sorting by the critic's score; for the fused list we compare the prototype's
+concatenation order (APT, GPTLens-style, Mythril, Slither) with the ranker's order.
+
+\begin{table}[t]
+\centering
+\caption{The 2024 prototype on \LegacyN{} SWC contracts (GPT-4 Turbo): number of contracts whose labelled vulnerability
+is at rank~1, in the top~3 or anywhere, in each source's original order and after re-ranking by the critic's score.}
+\label{tab:legacy}
+\small
+\begin{tabular}{lrrrrrr}
+\toprule
+& & \multicolumn{3}{c}{Original order} & \multicolumn{2}{c}{Critic order} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-7}
+Candidate source & Findings/contract & hit@1 & hit@3 & any & hit@1 & hit@3 \\
+\midrule
+\tablerows{tab_legacy}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Results.} \Cref{tab:legacy} shows three things. First, on these small textbook contracts the LLM auditors
+are strong on their own: with Mythril's findings in the prompt the auditor's first finding matches the label in
+\LegacyAptOrigHitOne{} of \LegacyN{} contracts, against \LegacyGptlensOrigHitOne{} without them. Raw Mythril output
+puts the labelled issue first in only \LegacyMythrilOrigHitOne{} contracts. Second, re-ranking by the critic
+helps the noisiest source, raising Mythril from \LegacyMythrilOrigHitOne{} to \LegacyMythrilCriticHitOne{}, but does
+not help the LLM sources (\LegacyAptOrigHitOne{}$\to$\LegacyAptCriticHitOne{} for APT and
+\LegacyGptlensOrigHitOne{}$\to$\LegacyGptlensCriticHitOne{} for GPTLens-style auditing). The fused ranker list puts
+the labelled vulnerability first in \LegacyFusedRankerHitOne{} contracts, fewer than the
+\LegacyFusedOrigHitOne{} obtained by simply placing the APT list first. That comparison flatters the concatenation,
+which happens to start with the best source on this pilot; still, in this pilot the critic did not improve on the
+auditor's own ordering. Third, the critic's scores carry signal, but weakly: label-matching findings score
+\LegacyMeanMatching{} on average and other findings \LegacyMeanOther{} (on the 0--9 scale of the weighted score), and a
+random label-matching finding outranks a random other finding with probability \LegacyAUC{} (ties count one half).
+Many findings tie, because the three integer scores take few distinct weighted values.
+
+\paragraph{Duplicates.} The prototype did not merge findings. In \LegacyDupContracts{} of the \LegacyN{} contracts the
+ranker's top five contained the same issue (same function and category) more than once, \LegacyDupSlots{} of the 55
+top-five slots in total and up to \LegacyDupMax{} in a single contract, typically because the same issue came from
+several sources. This wastes the positions that a reviewer reads first and motivated de-duplication in v2.
+
+\paragraph{Failure modes.} Re-reading the prototype's code and outputs revealed defects that do not raise errors but
+change or endanger results. \Cref{tab:failures} lists them with the corresponding v2 design response.
+\begin{itemize}
+  \item \textbf{Silently empty outputs.} A separate GPTLens-style run over \LegacyGptlensFiles{} contracts left
+  \LegacyGptlensEmpty{} of \LegacyGptlensFiles{} result files as empty lists: the script caught API exceptions, printed
+  them and wrote an empty list, which is indistinguishable from ``no vulnerability found''. Any recall computed from
+  those files would have been zero for reasons unrelated to the model.
+  \item \textbf{Positional alignment of critic scores.} Critic scores were attached to findings by list position. If
+  the critic skipped, merged or reordered a finding, every later finding would have received another finding's
+  scores. We checked the \LegacyCandidates{} reviewed findings: only one criticism discusses a different function
+  than the finding it is attached to, and it does so legitimately (as the consequence of the flaw), so the defect
+  appears to have stayed latent in these runs, but nothing in the pipeline would have detected it.
+  \item \textbf{LLM-rewritten analyzer output.} The ``Slither'' candidates were produced by asking the LLM to merge and
+  rewrite Slither's terminal output, so their titles and reasoning are LLM text, and Slither was always run with
+  compiler 0.4.24 regardless of the contract's pragma.
+  \item \textbf{Configuration drift.} The model name was hard-coded in the API wrapper, so the command-line model
+  option had no effect and the recorded configuration did not describe the run.
+  \item \textbf{Lost locations.} Source code was whitespace-collapsed before prompting, which removed line numbers
+  and made findings hard to locate.
+\end{itemize}
+
+\begin{table}[t]
+\centering
+\caption{Defects found in the 2024 prototype and how v2 addresses them.}
+\label{tab:failures}
+\small
+\begin{tabular}{p{0.42\linewidth}p{0.52\linewidth}}
+\toprule
+Defect in v1 & Response in v2 \\
+\midrule
+API errors written as empty results & Errors recorded per agent in the report; failed contracts flagged in evaluation \\
+Critic scores matched to findings by position & Reviews keyed by finding id; missing ids requested again \\
+LLM re-formats analyzer output; fixed compiler & Analyzer JSON output; compiler chosen from the pragma \\
+Model name hard-coded, CLI option ignored & Provider and model recorded in every report and run config \\
+Whitespace-collapsed source & Line-numbered source; findings carry line ranges \\
+Duplicates fill the top of the ranking & De-duplication by function and category \\
+Dataset key mismatches, duplicate, orphans & Rebuilt dataset with documented repairs (\cref{sec:repairs}) \\
+API key in source code; shell commands built from user input in the web demo & Credentials from the environment
+only; the web demo is not part of v2 \\
+\bottomrule
+\end{tabular}
+\end{table}

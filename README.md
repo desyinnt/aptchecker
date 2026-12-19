@@ -87,6 +87,9 @@ python scripts/legacy_v1_eval.py                    # re-score the 2024 outputs
 How a finding gets matched to a label is in [`eval/metrics.py`](src/aptchecker/eval/metrics.py). Short
 version: right category, and the right function when the label names one.
 
+The paper draft is in [`paper/`](paper/) (LaTeX, plus a built `main.pdf`). Its tables are generated from
+`results/` with `make tables`.
+
 `results/` currently has the Slither baseline and the re-scored v1 runs. I haven't run the full agent
 benchmark yet. There's no Mythril baseline either: the version I tried (0.24.8) didn't even flag the basic
 SWC-101 overflow example on my machine, see [results/README.md](results/README.md).
