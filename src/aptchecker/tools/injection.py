@@ -43,7 +43,7 @@ MAX_FLAGS = 20
 def _comment_and_string_text(src: SoliditySource) -> str:
     # masking blanks out exactly the comment and string contents, so the characters
     # that differ between the two are the ones we want; newlines stay for line numbers
-    return "".join(t if (t != m or t == "\n") else " " for t, m in zip(src.text, src.masked))
+    return "".join(t if (t != m or t == "\n") else " " for t, m in zip(src.text, src.masked, strict=True))
 
 
 def _where(src: SoliditySource, line: int) -> str:

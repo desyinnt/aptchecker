@@ -85,4 +85,4 @@ SWC-101 溢出例子都没报出来，所以暂时没有 Mythril 基线。
 pip install -e ".[dev]" && pytest -q
 ```
 
-离线跑，用的是脚本化的假模型，不需要 API Key。
+离线跑，用的是脚本化的假模型，不需要 API Key。代码检查用 `ruff check .`，CI 里两个都会跑。

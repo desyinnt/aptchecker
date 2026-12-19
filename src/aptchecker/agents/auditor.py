@@ -36,8 +36,8 @@ SUBMIT_FINDINGS_SCHEMA = {
                     "exploit_scenario": {"type": "string", "description": "How it could be abused"},
                     "recommendation": {"type": "string", "description": "How to fix it"},
                 },
-                "required": ["function_name", "file", "vulnerability", "category", "severity", "lines", "code", "reason",
-                             "exploit_scenario", "recommendation"],
+                "required": ["function_name", "file", "vulnerability", "category", "severity", "lines", "code",
+                             "reason", "exploit_scenario", "recommendation"],
                 "additionalProperties": False,
             },
         }

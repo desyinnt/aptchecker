@@ -129,7 +129,7 @@ Stuff I fixed along the way:
 pip install -e ".[dev]" && pytest -q
 ```
 
-They run offline against a scripted fake model, no API key needed.
+They run offline against a scripted fake model, no API key needed. `ruff check .` is the linter; CI runs both.
 
 ## License
 

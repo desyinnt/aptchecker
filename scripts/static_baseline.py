@@ -8,6 +8,7 @@ Results are cached in results/static/<tool>/; delete a file to re-run that contr
 from __future__ import annotations
 
 import argparse
+import functools
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
@@ -52,9 +53,9 @@ def main() -> None:
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             options = ({"execution_timeout": args.mythril_execution_timeout,
                         "timeout": args.mythril_execution_timeout * 3} if tool == "mythril" else {})
-            runs = list(pool.map(lambda s: run_one(tool, s, out_dir, options), samples))
+            runs = list(pool.map(functools.partial(run_one, tool, out_dir=out_dir, options=options), samples))
         results = []
-        for sample, run in zip(samples, runs):
+        for sample, run in zip(samples, runs, strict=True):
             views = [FindingView(f.function_name, f.vulnerability, f.category, f.reason, f.code, f.source)
                      for f in run.findings]
             results.append(evaluate_ranking(sample, views, failed=not run.ok))
