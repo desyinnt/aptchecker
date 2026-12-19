@@ -84,6 +84,11 @@ python scripts/static_baseline.py --tools slither
 python scripts/legacy_v1_eval.py                    # re-score the 2024 outputs
 ```
 
+Add `--cache-dir results/agent-cache` to keep every agent's finished answer on disk. Re-running then costs
+nothing, and ablations get cleaner: `--no-critic` or a ranker change reuses the exact auditor output from the
+full run instead of a new (and different) sample. Anything that changes a prompt, the model or the settings is
+a cache miss.
+
 How a finding gets matched to a label is in [`eval/metrics.py`](src/aptchecker/eval/metrics.py). Short
 version: right category, and the right function when the label names one.
 

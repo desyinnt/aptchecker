@@ -40,6 +40,8 @@ def _add_audit_options(p: argparse.ArgumentParser) -> None:
     a.add_argument("--lenses", nargs="+", default=list(LENSES), choices=list(LENSES))
     a.add_argument("--top-k", type=int, default=5, help="max findings per auditor")
     a.add_argument("--max-turns", type=int, default=16)
+    a.add_argument("--cache-dir", default=None,
+                   help="keep finished agent runs here and reuse them (free re-runs, controlled ablations)")
     a.add_argument("--no-critic", action="store_true", help="skip the critic agent (ablation)")
     a.add_argument("--no-dedupe", action="store_true", help="do not merge duplicate findings in the ranker")
     a.add_argument("--auditor-temperature", type=float, default=0.7)
@@ -59,7 +61,8 @@ def _config_from_args(args: argparse.Namespace) -> AuditConfig:
         static_mode=args.static_mode if args.static_tools else "off",
         static_candidates=bool(args.static_tools) and not args.no_static_candidates,
         use_critic=not args.no_critic, max_turns=args.max_turns, max_tokens=args.max_tokens, effort=args.effort,
-        auditor_temperature=args.auditor_temperature, ranker=RankerConfig(dedupe=not args.no_dedupe))
+        auditor_temperature=args.auditor_temperature, cache_dir=args.cache_dir,
+        ranker=RankerConfig(dedupe=not args.no_dedupe))
 
 
 def cmd_audit(args: argparse.Namespace) -> int:
