@@ -58,6 +58,7 @@ aptchecker static Token.sol                 # 只跑 slither，不用大模型
 ```bash
 aptchecker bench --out results/runs/opus --jobs 4
 aptchecker eval results/runs/opus
+aptchecker compare results/runs/opus results/runs/opus-no-critic --names Full "No critic"   # 多次实验对比
 python scripts/static_baseline.py --tools slither
 python scripts/legacy_v1_eval.py
 ```

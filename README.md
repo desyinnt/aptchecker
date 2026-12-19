@@ -89,6 +89,7 @@ names, one contract that was a copy of another); [data/README.md](data/README.md
 aptchecker bench --out results/runs/opus --jobs 4   # one report per contract, safe to re-run
 aptchecker eval results/runs/opus                   # hit@1/3/5, MRR
 aptchecker eval results/runs/opus --unranked        # auditors only, before critic + ranker
+aptchecker compare results/runs/opus results/runs/opus-no-critic --names Full "No critic"
 
 python scripts/static_baseline.py --tools slither
 python scripts/legacy_v1_eval.py                    # re-score the 2024 outputs
@@ -98,6 +99,10 @@ Add `--cache-dir results/agent-cache` to keep every agent's finished answer on d
 nothing, and ablations get cleaner: `--no-critic` or a ranker change reuses the exact auditor output from the
 full run instead of a new (and different) sample. Anything that changes a prompt, the model or the settings is
 a cache miss.
+
+`compare` prints one row per run (hit@k, any-hit, MRR, findings per contract, tokens) and bolds the best value in
+each column. `--format latex` gives rows you can paste into a paper table, and `--subset each` makes one table per
+benchmark subset.
 
 How a finding gets matched to a label is in [`eval/metrics.py`](src/aptchecker/eval/metrics.py). Short
 version: right category, and the right function when the label names one.

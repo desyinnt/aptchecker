@@ -13,7 +13,6 @@ from pathlib import Path
 from . import __version__
 from .agents.ranker import RankerConfig
 from .llm import PROVIDERS, LLMError, get_provider
-from .models import AuditReport
 from .pipeline import AuditConfig, audit_contract
 from .prompts import LENSES
 from .report import to_markdown, write_report
@@ -135,32 +134,48 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
 
 def cmd_eval(args: argparse.Namespace) -> int:
-    from .eval import FindingView, evaluate_ranking, load_dataset, summarize_by_source
+    from .eval import load_dataset
+    from .eval.runs import score_run
 
-    samples = load_dataset(args.dataset)
     run_dir = Path(args.run_dir)
-    results = []
-    for sample in samples:
-        path = run_dir / f"{sample.id}.json"
-        if not path.exists():
-            continue
-        report = AuditReport.model_validate_json(path.read_text())
-        if args.unranked:  # auditor findings in submission order, before critic and ranker
-            findings = [f for f in report.candidates if not f.source.startswith(("slither", "mythril"))]
-        else:
-            findings = [r.finding for r in report.ranked]
-        views = [FindingView(f.function_name, f.vulnerability, f.category, f.reason, f.code, f.source)
-                 for f in findings]
-        failed = bool(report.errors) and not report.ranked
-        results.append(evaluate_ranking(sample, views, failed=failed))
-    summary = summarize_by_source(results, ks=tuple(args.k))
+    score = score_run(run_dir, load_dataset(args.dataset), unranked=args.unranked, ks=tuple(args.k))
+    summary = score.summaries
     payload = {"run_dir": str(run_dir), "summary": {k: vars(v) for k, v in summary.items()},
-               "per_sample": [vars(r) for r in results]}
+               "per_sample": [vars(r) for r in score.results]}
     (run_dir / ("metrics_unranked.json" if args.unranked else "metrics.json")).write_text(json.dumps(payload, indent=2))
     print(f"{'subset':<10} {'n':>4} " + " ".join(f"{'hit@' + str(k):>7}" for k in args.k) + f" {'MRR':>6} {'#find':>6}")
     for name, s in summary.items():
         print(f"{name:<10} {s.n:>4} " + " ".join(f"{s.hit_at.get(k, 0):>7.3f}" for k in args.k)
               + f" {s.mrr:>6.3f} {s.mean_findings:>6.1f}")
+    return 0
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    from .eval import load_dataset
+    from .eval.runs import comparison_table, score_run, subsets_present
+
+    if args.names and len(args.names) != len(args.run_dirs):
+        print("error: give one --names entry per run folder", file=sys.stderr)
+        return 2
+    samples = load_dataset(args.dataset)
+    names = args.names or [None] * len(args.run_dirs)
+    scores = [score_run(d, samples, unranked=args.unranked, ks=tuple(args.k), name=n)
+              for d, n in zip(args.run_dirs, names, strict=True)]
+    subsets = subsets_present(scores) if args.subset == "each" else [args.subset]
+    parts = []
+    for subset in subsets:
+        table = comparison_table(scores, tuple(args.k), subset=subset, fmt=args.format)
+        parts.append(table if len(subsets) == 1 else
+                     (f"### {subset}\n\n{table}" if args.format == "md" else f"% --- {subset}\n{table}"))
+    text = "\n".join(parts)
+    for score in scores:
+        if score.missing:
+            print(f"note: {score.name} has no report for {len(score.missing)} contract(s)", file=sys.stderr)
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"Wrote {args.out}", file=sys.stderr)
+    else:
+        print(text, end="")
     return 0
 
 
@@ -223,6 +238,17 @@ def build_parser() -> argparse.ArgumentParser:
     e.add_argument("--k", nargs="+", type=int, default=[1, 3, 5])
     e.add_argument("--unranked", action="store_true", help="score auditor output in original order (no critic/ranker)")
     e.set_defaults(func=cmd_eval)
+
+    c = sub.add_parser("compare", help="put several bench runs side by side (Markdown or LaTeX table)")
+    c.add_argument("run_dirs", nargs="+")
+    c.add_argument("--names", nargs="+", default=[], help="row labels, one per run folder")
+    c.add_argument("--dataset", default="data")
+    c.add_argument("--k", nargs="+", type=int, default=[1, 3, 5])
+    c.add_argument("--subset", default="all", help="all, swc, cve, solidifi, or 'each' for one table per subset")
+    c.add_argument("--format", default="md", choices=["md", "latex"])
+    c.add_argument("--unranked", action="store_true", help="use the auditors' own order (no critic/ranker)")
+    c.add_argument("--out", default=None, help="write the table to a file instead of stdout")
+    c.set_defaults(func=cmd_compare)
 
     s = sub.add_parser("static", help="run the static analyzers only")
     s.add_argument("contract")
