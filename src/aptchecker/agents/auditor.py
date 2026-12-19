@@ -79,7 +79,8 @@ class FindingsSubmission:
 
 
 def run_auditor(provider: LLMProvider, ws: ContractWorkspace, lens: Lens, *, top_k: int, static_tools: list[str],
-                static_mode: str, gen: GenerationConfig, max_turns: int) -> tuple[list[Finding], AgentTrace]:
+                static_mode: str, gen: GenerationConfig, max_turns: int,
+                notes: list[str] | None = None) -> tuple[list[Finding], AgentTrace]:
     agent_tools = list(static_tools) if static_mode == "agent" else []
     summaries = None
     if static_mode == "prompt" and static_tools:
@@ -89,6 +90,8 @@ def run_auditor(provider: LLMProvider, ws: ContractWorkspace, lens: Lens, *, top
     system = auditor_system_prompt(lens, top_k, list(static_tools), static_mode)
     task = auditor_task(ws.name, ws.source.pragma, ws.source.numbered(), len(ws.source.lines), summaries)
     submission = FindingsSubmission(source=f"auditor:{lens.id}", top_k=top_k)
+    if notes:
+        task += "\n\n" + "\n\n".join(notes)
     trace = run_agent(provider, name=f"auditor:{lens.id}", system=system, task=task,
                       tools=ws.tools(agent_tools), submission=submission, gen=gen, max_turns=max_turns)
     return submission.result(), trace
