@@ -78,9 +78,13 @@ def auditor_system_prompt(lens: Lens, top_k: int, static_tools: list[str], stati
 
 
 def auditor_task(name: str, pragma: str | None, numbered_source: str, n_lines: int,
-                 static_summaries: list[str] | None = None) -> str:
-    parts = [f"Audit the contract file `{name}.sol` ({n_lines} lines, pragma solidity {pragma or 'not specified'}).",
-             f"```solidity\n{numbered_source}\n```"]
+                 static_summaries: list[str] | None = None, imported: list[str] | None = None) -> str:
+    intro = f"Audit the contract file `{name}.sol` ({n_lines} lines, pragma solidity {pragma or 'not specified'})."
+    if imported:
+        intro += (f" It imports {len(imported)} other file(s) ({', '.join(imported)}), listed after it. Bugs in "
+                  "imported code count too; set `file` to the file's path as shown, or leave it empty for "
+                  f"`{name}.sol` itself.")
+    parts = [intro, f"```solidity\n{numbered_source}\n```"]
     if static_summaries:
         parts.append("Static-analysis output (unverified hints):\n" + "\n\n".join(static_summaries))
     return "\n\n".join(parts)

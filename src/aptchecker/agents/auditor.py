@@ -24,6 +24,9 @@ SUBMIT_FINDINGS_SCHEMA = {
                 "type": "object",
                 "properties": {
                     "function_name": {"type": "string", "description": "Affected function (plain name)"},
+                    "file": {"type": "string",
+                             "description": "Imported file the function is in, as shown in the listing; "
+                                            "empty string for the audited file"},
                     "vulnerability": {"type": "string", "description": "Short title of the vulnerability"},
                     "category": {"type": "string", "enum": [c.id for c in CATEGORIES]},
                     "severity": {"type": "string", "enum": SEVERITIES},
@@ -33,7 +36,7 @@ SUBMIT_FINDINGS_SCHEMA = {
                     "exploit_scenario": {"type": "string", "description": "How it could be abused"},
                     "recommendation": {"type": "string", "description": "How to fix it"},
                 },
-                "required": ["function_name", "vulnerability", "category", "severity", "lines", "code", "reason",
+                "required": ["function_name", "file", "vulnerability", "category", "severity", "lines", "code", "reason",
                              "exploit_scenario", "recommendation"],
                 "additionalProperties": False,
             },
@@ -88,10 +91,14 @@ def run_auditor(provider: LLMProvider, ws: ContractWorkspace, lens: Lens, *, top
 
         summaries = [summarize_for_agent(ws.static(t)) for t in static_tools]
     system = auditor_system_prompt(lens, top_k, list(static_tools), static_mode)
-    task = auditor_task(ws.name, ws.source.pragma, ws.source.numbered(), len(ws.source.lines), summaries)
+    task = auditor_task(ws.name, ws.source.pragma, ws.render_sources(), len(ws.source.lines), summaries,
+                        imported=ws.imported_files)
     submission = FindingsSubmission(source=f"auditor:{lens.id}", top_k=top_k)
     if notes:
         task += "\n\n" + "\n\n".join(notes)
     trace = run_agent(provider, name=f"auditor:{lens.id}", system=system, task=task,
                       tools=ws.tools(agent_tools), submission=submission, gen=gen, max_turns=max_turns)
-    return submission.result(), trace
+    findings = submission.result()
+    for f in findings:
+        f.file = ws.canonical_file(f.file)
+    return findings, trace

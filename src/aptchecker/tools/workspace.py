@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -12,6 +13,8 @@ from .solidity import SoliditySource
 from .static import STATIC_TOOLS, summarize_for_agent
 
 _EMPTY_OBJECT = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+
+MAX_FILES = 40  # stop following imports after this many files
 
 
 @dataclass
@@ -25,60 +28,153 @@ class Tool:
         return self.handler(**(arguments or {}))
 
 
+def _resolve_import(spec: str, importer: Path, root: Path) -> Path | None:
+    # relative imports resolve from the importing file; bare ones ("contracts/X.sol") we try from
+    # the audited file's folder. Remapped packages (@openzeppelin/..., lib/forge-std/...) aren't followed.
+    tries = [importer.parent / spec] if spec.startswith(("./", "../")) else [root / spec, importer.parent / spec]
+    for candidate in tries:
+        candidate = candidate.resolve()
+        if candidate.is_file():
+            return candidate
+    return None
+
+
+def _collect_files(main: Path, main_src: SoliditySource) -> tuple[dict[str, SoliditySource], list[str]]:
+    root = main.parent
+    files = {main.name: main_src}
+    unresolved: list[str] = []
+    seen = {main}
+    queue = [(main, main_src)]
+    while queue:
+        current, src = queue.pop(0)
+        for spec in src.imports:
+            target = _resolve_import(spec, current, root)
+            if target is None:
+                if spec not in unresolved:
+                    unresolved.append(spec)
+                continue
+            if target in seen or len(files) >= MAX_FILES:
+                continue
+            seen.add(target)
+            imported = SoliditySource.from_file(target)
+            files[Path(os.path.relpath(target, root)).as_posix()] = imported
+            queue.append((target, imported))
+    return files, unresolved
+
+
 @dataclass
 class ContractWorkspace:
-    # one contract plus its cached slither/mythril runs
+    # one contract (plus whatever it imports) and its cached slither/mythril runs
     path: Path
     source: SoliditySource
     static_options: dict[str, dict] = field(default_factory=dict)
+    files: dict[str, SoliditySource] = field(default_factory=dict)  # display path -> source, audited file first
+    unresolved_imports: list[str] = field(default_factory=list)
     _static: dict[str, StaticRun] = field(default_factory=dict)
     _locks: dict[str, threading.Lock] = field(default_factory=lambda: {t: threading.Lock() for t in STATIC_TOOLS})
+
+    def __post_init__(self) -> None:
+        if not self.files:
+            self.files = {self.path.name: self.source}
 
     @classmethod
     def load(cls, path: str | Path, static_options: dict[str, dict] | None = None) -> "ContractWorkspace":
         path = Path(path).resolve()
-        return cls(path=path, source=SoliditySource.from_file(path), static_options=static_options or {})
+        source = SoliditySource.from_file(path)
+        files, unresolved = _collect_files(path, source)
+        return cls(path=path, source=source, static_options=static_options or {}, files=files,
+                   unresolved_imports=unresolved)
 
     @property
     def name(self) -> str:
         return self.path.stem
 
+    @property
+    def imported_files(self) -> list[str]:
+        return [name for name in self.files if name != self.path.name]
+
+    def canonical_file(self, name: str) -> str:
+        """Map what a model wrote in `file` to a key of self.files ("" for the audited file)."""
+        name = (name or "").strip().replace("\\", "/")
+        if name.startswith("./"):
+            name = name[2:]
+        if name in ("", self.path.name):
+            return ""
+        if name in self.files:
+            return name
+        same_base = [key for key in self.imported_files if key.rsplit("/", 1)[-1] == name.rsplit("/", 1)[-1]]
+        return same_base[0] if len(same_base) == 1 else name
+
+    def _source_for(self, file: str) -> SoliditySource:
+        key = self.canonical_file(file)
+        if key == "":
+            return self.source
+        if key not in self.files:
+            raise ValueError(f"Unknown file {file!r}. Files: {', '.join(self.files)}")
+        return self.files[key]
+
+    def render_sources(self, max_lines: int = 1500) -> str:
+        """Line-numbered source for the prompt: the audited file, then its imports while they fit."""
+        if len(self.files) == 1:
+            text = self.source.numbered()
+        else:
+            parts, used = [], 0
+            for name, src in self.files.items():
+                if used and used + len(src.lines) > max_lines:
+                    parts.append(f"// ===== {name} ({len(src.lines)} lines, not shown: read it with get_function "
+                                 f"or read_lines) =====")
+                    continue
+                parts.append(f"// ===== {name} =====\n{src.numbered()}")
+                used += len(src.lines)
+            text = "\n\n".join(parts)
+        if self.unresolved_imports:
+            text += "\n\n// imports that are not available here: " + ", ".join(self.unresolved_imports)
+        return text
+
     def static(self, tool: str) -> StaticRun:
         """At most one run per tool and contract; parallel callers wait for the same run."""
         with self._locks[tool]:
             if tool not in self._static:
-                self._static[tool] = STATIC_TOOLS[tool](self.path, self.source, **self.static_options.get(tool, {}))
+                self._static[tool] = STATIC_TOOLS[tool](self.path, self.source, files=self.files,
+                                                        **self.static_options.get(tool, {}))
             return self._static[tool]
 
     def static_runs(self) -> list[StaticRun]:
         return list(self._static.values())
 
     def _list_functions(self) -> str:
-        outline = self.source.outline()
-        pragma = self.source.pragma or "none"
-        return f"pragma solidity {pragma}\n{outline or '(no contracts found)'}"
+        blocks = []
+        for name, src in self.files.items():
+            header = f"// {name}\n" if len(self.files) > 1 else ""
+            blocks.append(f"{header}pragma solidity {src.pragma or 'none'}\n{src.outline() or '(no contracts found)'}")
+        return "\n\n".join(blocks)
 
     def _get_function(self, name: str, contract: str = "") -> str:
-        matches = self.source.find_functions(name, contract or None)
-        if not matches:
-            known = ", ".join(sorted({f.name for f in self.source.functions})) or "none"
+        out = []
+        for file, src in self.files.items():
+            prefix = f"{file}: " if len(self.files) > 1 else ""
+            for f in src.find_functions(name, contract or None):
+                out.append(f"// {prefix}{f.contract}.{f.name} ({f.kind}, {f.visibility}, lines "
+                           f"{f.start_line}-{f.end_line})\n" + src.numbered(f.start_line, f.end_line))
+        if not out:
+            known = ", ".join(sorted({f.name for src in self.files.values() for f in src.functions})) or "none"
             raise ValueError(f"No function named {name!r}. Known functions: {known}")
-        return "\n\n".join(
-            f"// {f.contract}.{f.name} ({f.kind}, {f.visibility}, lines {f.start_line}-{f.end_line})\n"
-            + self.source.numbered(f.start_line, f.end_line) for f in matches)
+        return "\n\n".join(out)
 
-    def _read_lines(self, start: int, end: int) -> str:
+    def _read_lines(self, start: int, end: int, file: str = "") -> str:
+        src = self._source_for(file)
         start, end = int(start), int(end)
         if end < start:
             start, end = end, start
         end = min(end, start + 199)
-        return self.source.numbered(start, end)
+        return src.numbered(start, end)
 
     def _search_code(self, pattern: str) -> str:
-        hits = self.source.search(pattern)
-        if not hits:
-            return f"No lines match {pattern!r}."
-        return "\n".join(f"{i} | {line}" for i, line in hits)
+        rows = []
+        for file, src in self.files.items():
+            prefix = f"{file}:" if len(self.files) > 1 else ""
+            rows += [f"{prefix}{i} | {line}" for i, line in src.search(pattern)]
+        return "\n".join(rows[:60]) if rows else f"No lines match {pattern!r}."
 
     def _run_static(self, tool: str) -> str:
         return summarize_for_agent(self.static(tool))
@@ -86,23 +182,26 @@ class ContractWorkspace:
     def tools(self, static_tools: list[str] | tuple[str, ...] = ()) -> list[Tool]:
         tools = [
             Tool("list_functions",
-                 "List every contract, function, modifier and constructor in the file with its visibility, "
-                 "modifiers and line range.", _EMPTY_OBJECT, lambda: self._list_functions()),
+                 "List every contract, function, modifier and constructor in the audited file and the files it "
+                 "imports, with visibility, modifiers and line range.", _EMPTY_OBJECT, lambda: self._list_functions()),
             Tool("get_function",
-                 "Return the full source of a function or modifier (with line numbers). Use the plain name, "
-                 "e.g. 'transferFrom'; pass contract when several contracts define the same name.",
+                 "Return the full source of a function or modifier (with line numbers), searching all files. Use "
+                 "the plain name, e.g. 'transferFrom'; pass contract when several contracts define the same name.",
                  {"type": "object",
                   "properties": {"name": {"type": "string", "description": "Function or modifier name"},
                                  "contract": {"type": "string", "description": "Contract name, or empty string"}},
                   "required": ["name", "contract"], "additionalProperties": False},
                  lambda name, contract="": self._get_function(name, contract)),
-            Tool("read_lines", "Return source lines start..end (inclusive, at most 200 lines) with line numbers.",
+            Tool("read_lines", "Return lines start..end (inclusive, at most 200) of a file, with line numbers.",
                  {"type": "object",
-                  "properties": {"start": {"type": "integer"}, "end": {"type": "integer"}},
-                  "required": ["start", "end"], "additionalProperties": False},
-                 lambda start, end: self._read_lines(start, end)),
+                  "properties": {"start": {"type": "integer"}, "end": {"type": "integer"},
+                                 "file": {"type": "string",
+                                          "description": "Imported file as listed by list_functions, or empty "
+                                                         "string for the audited file"}},
+                  "required": ["start", "end", "file"], "additionalProperties": False},
+                 lambda start, end, file="": self._read_lines(start, end, file)),
             Tool("search_code",
-                 "Search the contract for a regular expression (case-insensitive) and return matching lines.",
+                 "Search all files for a regular expression (case-insensitive) and return matching lines.",
                  {"type": "object", "properties": {"pattern": {"type": "string"}},
                   "required": ["pattern"], "additionalProperties": False},
                  lambda pattern: self._search_code(pattern)),

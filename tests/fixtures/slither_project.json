@@ -1,0 +1,242 @@
+{
+ "success": true,
+ "error": null,
+ "results": {
+  "detectors": [
+   {
+    "elements": [
+     {
+      "type": "variable",
+      "name": "newOwner",
+      "source_mapping": {
+       "start": 308,
+       "length": 16,
+       "filename_relative": "lib/Ownable.sol",
+       "filename_short": "lib/Ownable.sol",
+       "is_dependency": false,
+       "lines": [
+        16
+       ],
+       "starting_column": 32,
+       "ending_column": 48
+      },
+      "type_specific_fields": {
+       "parent": {
+        "type": "function",
+        "name": "transferOwnership",
+        "source_mapping": {
+         "start": 281,
+         "length": 85,
+         "filename_relative": "lib/Ownable.sol",
+         "filename_short": "lib/Ownable.sol",
+         "is_dependency": false,
+         "lines": [
+          16,
+          17,
+          18
+         ],
+         "starting_column": 5,
+         "ending_column": 6
+        },
+        "type_specific_fields": {
+         "parent": {
+          "type": "contract",
+          "name": "Ownable",
+          "source_mapping": {
+           "start": 25,
+           "length": 343,
+           "filename_relative": "lib/Ownable.sol",
+           "filename_short": "lib/Ownable.sol",
+           "is_dependency": false,
+           "lines": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+           ],
+           "starting_column": 1,
+           "ending_column": 2
+          }
+         },
+         "signature": "transferOwnership(address)"
+        }
+       }
+      }
+     },
+     {
+      "type": "node",
+      "name": "owner = newOwner",
+      "source_mapping": {
+       "start": 343,
+       "length": 16,
+       "filename_relative": "lib/Ownable.sol",
+       "filename_short": "lib/Ownable.sol",
+       "is_dependency": false,
+       "lines": [
+        17
+       ],
+       "starting_column": 9,
+       "ending_column": 25
+      },
+      "type_specific_fields": {
+       "parent": {
+        "type": "function",
+        "name": "transferOwnership",
+        "source_mapping": {
+         "start": 281,
+         "length": 85,
+         "filename_relative": "lib/Ownable.sol",
+         "filename_short": "lib/Ownable.sol",
+         "is_dependency": false,
+         "lines": [
+          16,
+          17,
+          18
+         ],
+         "starting_column": 5,
+         "ending_column": 6
+        },
+        "type_specific_fields": {
+         "parent": {
+          "type": "contract",
+          "name": "Ownable",
+          "source_mapping": {
+           "start": 25,
+           "length": 343,
+           "filename_relative": "lib/Ownable.sol",
+           "filename_short": "lib/Ownable.sol",
+           "is_dependency": false,
+           "lines": [
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19
+           ],
+           "starting_column": 1,
+           "ending_column": 2
+          }
+         },
+         "signature": "transferOwnership(address)"
+        }
+       }
+      }
+     }
+    ],
+    "description": "Ownable.transferOwnership(address).newOwner (lib/Ownable.sol#16) lacks a zero-check on :\n\t\t- owner = newOwner (lib/Ownable.sol#17)\n",
+    "id": "091f29b7767ceed2940568e47bfa18d4e458639f8ce6ec0e1d89cccd5d7d8d9f",
+    "check": "missing-zero-check",
+    "impact": "Low",
+    "confidence": "Medium",
+    "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#missing-zero-address-validation"
+   },
+   {
+    "elements": [
+     {
+      "type": "pragma",
+      "name": "^0.8.0",
+      "source_mapping": {
+       "start": 0,
+       "length": 23,
+       "filename_relative": "Main.sol",
+       "filename_short": "Main.sol",
+       "is_dependency": false,
+       "lines": [
+        1
+       ],
+       "starting_column": 1,
+       "ending_column": 24
+      },
+      "type_specific_fields": {
+       "directive": [
+        "solidity",
+        "^",
+        "0.8",
+        ".0"
+       ]
+      }
+     },
+     {
+      "type": "pragma",
+      "name": "^0.8.0",
+      "source_mapping": {
+       "start": 0,
+       "length": 23,
+       "filename_relative": "lib/Math.sol",
+       "filename_short": "lib/Math.sol",
+       "is_dependency": false,
+       "lines": [
+        1
+       ],
+       "starting_column": 1,
+       "ending_column": 24
+      },
+      "type_specific_fields": {
+       "directive": [
+        "solidity",
+        "^",
+        "0.8",
+        ".0"
+       ]
+      }
+     },
+     {
+      "type": "pragma",
+      "name": "^0.8.0",
+      "source_mapping": {
+       "start": 0,
+       "length": 23,
+       "filename_relative": "lib/Ownable.sol",
+       "filename_short": "lib/Ownable.sol",
+       "is_dependency": false,
+       "lines": [
+        1
+       ],
+       "starting_column": 1,
+       "ending_column": 24
+      },
+      "type_specific_fields": {
+       "directive": [
+        "solidity",
+        "^",
+        "0.8",
+        ".0"
+       ]
+      }
+     }
+    ],
+    "description": "Version constraint ^0.8.0 contains known severe issues (https://solidity.readthedocs.io/en/latest/bugs.html)\n\t- FullInlinerNonExpressionSplitArgumentEvaluationOrder\n\t- MissingSideEffectsOnSelectorAccess\n\t- AbiReencodingHeadOverflowWithStaticArrayCleanup\n\t- DirtyBytesArrayToStorage\n\t- DataLocationChangeInInternalOverride\n\t- NestedCalldataArrayAbiReencodingSizeValidation\n\t- SignedImmutables\n\t- ABIDecodeTwoDimensionalArrayMemory\n\t- KeccakCaching.\nIt is used by:\n\t- ^0.8.0 (Main.sol#1)\n\t- ^0.8.0 (lib/Math.sol#1)\n\t- ^0.8.0 (lib/Ownable.sol#1)\n",
+    "id": "f2630aac8be80fc28e122c444f6a16fb77a0a370e8ec713b59647dcda86d8706",
+    "check": "solc-version",
+    "impact": "Informational",
+    "confidence": "High",
+    "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#incorrect-versions-of-solidity"
+   }
+  ]
+ }
+}

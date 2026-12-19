@@ -38,7 +38,8 @@ def to_markdown(report: AuditReport, limit: int | None = None) -> str:
     for r in ranked:
         f = r.finding
         out += ["", f"### {r.rank}. {f.vulnerability}", "",
-                f"- Function: `{f.function_name}`" + (f" (lines {f.lines[0]}-{f.lines[-1]})" if f.lines else ""),
+                f"- Function: `{f.function_name}`" + (f" in `{f.file}`" if f.file else "")
+                + (f" (lines {f.lines[0]}-{f.lines[-1]})" if f.lines else ""),
                 f"- Category: {f.category}; claimed severity: {f.severity}"]
         if r.review:
             out.append(f"- Critic: correctness {r.review.correctness}/9, severity {r.review.severity}/9, "
@@ -63,7 +64,7 @@ def to_sarif(report: AuditReport) -> dict:
             "ruleId": f.category,
             "level": _SARIF_LEVEL.get(f.severity, "warning"),
             "message": {"text": f"{f.vulnerability}: {f.reason}"},
-            "locations": [{"physicalLocation": {"artifactLocation": {"uri": uri},
+            "locations": [{"physicalLocation": {"artifactLocation": {"uri": f.file or uri},
                                                 "region": {"startLine": f.lines[0] if f.lines else 1,
                                                            "endLine": f.lines[-1] if f.lines else 1}}}],
             "properties": {"rank": r.rank, "score": r.score, "sources": r.supporting_sources,

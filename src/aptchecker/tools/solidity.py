@@ -90,6 +90,7 @@ def mask_comments_and_strings(text: str) -> str:
 
 
 _CONTRACT_RE = re.compile(r"\b(abstract\s+contract|contract|library|interface)\s+([A-Za-z_]\w*)([^{;]*)\{")
+_IMPORT_RE = re.compile(r"""\bimport\s+(?:[^;"']*?\bfrom\s+)?["']([^"']+)["']""")
 _FUNC_RE = re.compile(
     r"\b(?:(function)\s*([A-Za-z_]\w*)?\s*\(|(constructor)\s*\(|(modifier)\s+([A-Za-z_]\w*)|"
     r"(fallback)\s*\(|(receive)\s*\(\s*\))"
@@ -182,6 +183,11 @@ class SoliditySource:
     def pragma(self) -> str | None:
         m = re.search(r"pragma\s+solidity\s+([^;]+);", self.masked)
         return " ".join(self.text[m.start(1):m.end(1)].split()) if m else None
+
+    @property
+    def imports(self) -> list[str]:
+        # skip anything inside a comment or string (masked out)
+        return [m.group(1) for m in _IMPORT_RE.finditer(self.text) if self.masked[m.start()] == "i"]
 
     def numbered(self, start: int = 1, end: int | None = None) -> str:
         end = len(self.lines) if end is None else min(end, len(self.lines))

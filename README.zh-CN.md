@@ -46,6 +46,10 @@ aptchecker audit Token.sol --provider ollama --model qwen2.5-coder:32b
 aptchecker static Token.sol                 # 只跑 slither，不用大模型
 ```
 
+会跟着 import 走：相对路径（`./lib/Ownable.sol`）和同目录下的路径都会加载给 agent 看，发现的问题也可以落在这些文件里。
+`@openzeppelin/...` 这种重映射的包暂时不解析，但会告诉 agent 缺了哪些。也可以直接传一个目录，会审计里面所有 `.sol`
+文件，跳过 `lib/`、`node_modules/`、测试和编译产物。
+
 ## 数据和评测
 
 `data/` 里是 88 个带标签的漏洞合约（SWC、CVE 合约、SolidiFI）。搬过来的时候发现旧数据集有几个问题

@@ -55,6 +55,11 @@ aptchecker audit Token.sol --provider ollama --model qwen2.5-coder:32b
 aptchecker static Token.sol                 # just slither, no LLM
 ```
 
+Imports are followed: relative ones (`./lib/Ownable.sol`) and plain paths next to the file get loaded and
+shown to the agents, and findings can point into those files. Remapped packages like `@openzeppelin/...` aren't
+resolved yet; the agents are told they're missing. You can also pass a folder, which audits every `.sol` file in
+it and skips `lib/`, `node_modules/`, tests and build output.
+
 A few flags:
 
 - `--auditors N`: how many auditors (default 2)
