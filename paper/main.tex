@@ -236,6 +236,14 @@ asks for at most $k$ findings (default 5) and discourages reporting powers delib
 unless they break user balances or supply. Static analysis can be offered in three modes: as tools the agent may
 call (\emph{agent}, the default), pasted into the prompt as in v1 (\emph{prompt}), or not at all.
 
+\paragraph{Untrusted input.} The contract under review is written by someone else, possibly by the attacker the audit
+is meant to catch, and an LLM reads its comments and strings as readily as its code. Before any agent runs, a scan
+looks for comments and strings that address an AI reviewer (instructions to ignore earlier rules, requests to report
+nothing, chat-template markup) and for invisible or bidirectional-override characters. Flagged lines become candidates
+for the critic, the auditors are told which lines were flagged, and both prompts state that text in the contract is
+data, never instructions. On the benchmark the scan flags nothing except the right-to-left-override character in
+SWC-130, the registry's example of that weakness.
+
 \subsection{Critic agent}
 The critic receives the contract and the candidate list, in which every candidate carries an identifier
 (\code{F1}, \code{F2}, \ldots), its source, location, claim and code. It has the navigation tools and must call

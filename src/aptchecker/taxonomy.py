@@ -78,6 +78,8 @@ CATEGORIES: tuple[Category, ...] = (
     Category("unused_code", "Unused variables / code with no effect", ("SWC-131", "SWC-135"),
              (r"unused", r"no effect", r"dead code")),
     Category("locked_ether", "Locked Ether", (), (r"locked ether", r"ether (is )?locked", r"locks? ether")),
+    Category("prompt_injection", "Text aimed at manipulating LLM reviewers", (),
+             (r"prompt[ -]injection", r"ignore (all |any )?(previous|prior) instructions", r"\bjailbreak")),
     Category("other", "Other", (), ()),
 )
 

@@ -14,6 +14,7 @@ from .agents.ranker import RankerConfig, rank
 from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
+from .tools.injection import injection_note, scan_for_injection
 from .tools.static import tool_available
 from .tools.workspace import ContractWorkspace
 
@@ -33,6 +34,7 @@ class AuditConfig:
     static_tools: tuple[str, ...] = ("slither",)
     static_mode: str = "agent"  # agent: tools the auditors may call | prompt: results pasted in | off
     static_candidates: bool = True  # also pass raw static findings to the critic (as APTChecker v1 did)
+    injection_scan: bool = True  # flag comments/strings aimed at LLM reviewers, and warn the auditors
     use_critic: bool = True
     critic_batch_size: int = 20
     max_turns: int = 16
@@ -72,6 +74,8 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     errors: list[str] = []
     static_tools = _available_static(cfg, errors)
     agent_static = static_tools if cfg.static_mode in ("agent", "prompt") else []
+    flagged = scan_for_injection(ws.source) if cfg.injection_scan else []
+    notes = [injection_note(flagged)] if flagged else None
 
     lenses = [LENSES[cfg.lenses[i % len(cfg.lenses)]] for i in range(max(1, cfg.num_auditors))]
     auditor_gen = GenerationConfig(max_tokens=cfg.max_tokens, temperature=cfg.auditor_temperature, effort=cfg.effort)
@@ -84,7 +88,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
         static_futures = [pool.submit(ws.static, t) for t in prestart]
         auditor_futures = [pool.submit(run_auditor, provider, ws, lens, top_k=cfg.top_k,
                                        static_tools=agent_static, static_mode=cfg.static_mode,
-                                       gen=auditor_gen, max_turns=cfg.max_turns) for lens in lenses]
+                                       gen=auditor_gen, max_turns=cfg.max_turns, notes=notes) for lens in lenses]
         audits = [f.result() for f in auditor_futures]
         for f in static_futures:
             f.result()
@@ -102,6 +106,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
             errors.append(f"{run.tool}: {run.error}")
         elif cfg.static_candidates:
             candidates.extend(run.findings)
+    candidates.extend(flagged)
     for i, f in enumerate(candidates, 1):
         f.id = f"F{i}"
 
