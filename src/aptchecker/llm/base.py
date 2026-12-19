@@ -1,8 +1,7 @@
-"""Provider-neutral interface for a tool-using chat session.
+"""What a provider has to implement.
 
-Each provider keeps the conversation in its own native format (so provider
-features such as Claude's thinking blocks are passed back unchanged) and exposes
-the same small surface to the agents: add a user message, send, add tool results.
+Sessions keep the chat in the provider's own format, so things like Claude's
+thinking blocks get sent back untouched.
 """
 
 from __future__ import annotations
@@ -47,13 +46,7 @@ class AssistantTurn:
 
 @dataclass
 class GenerationConfig:
-    """Per-role generation settings.
-
-    ``temperature`` is only sent to providers/models that accept it (Claude's
-    current models do not take sampling parameters); ``effort`` is only sent to
-    Anthropic models that support it.
-    """
-
+    # temperature only goes to models that accept it; effort is Claude-only
     max_tokens: int = 32000
     temperature: Optional[float] = None
     effort: Optional[str] = "high"
@@ -72,7 +65,7 @@ class ChatSession(ABC):
 
     @abstractmethod
     def add_tool_results(self, results: list[ToolResult], note: str | None = None) -> None:
-        """Append tool results (all of them in one message) and optionally a short user note."""
+        """All results go into one message; `note` is an optional extra line for the model."""
 
     @abstractmethod
     def send(self) -> AssistantTurn: ...

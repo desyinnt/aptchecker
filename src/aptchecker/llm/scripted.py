@@ -1,9 +1,7 @@
-"""A deterministic, offline provider used by the test-suite and for dry runs.
+"""Fake provider for tests: a policy function decides every reply.
 
-A *policy* is a callable ``(role, system, transcript) -> AssistantTurn`` where
-``transcript`` is the list of events so far (user texts and tool results). The
-role is inferred from the tool set: an auditor has ``submit_findings`` and a
-critic has ``submit_reviews``.
+policy(role, system, transcript) -> AssistantTurn. role is "auditor" or "critic",
+guessed from which submit tool the session was given.
 """
 
 from __future__ import annotations

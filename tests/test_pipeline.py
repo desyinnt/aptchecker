@@ -1,4 +1,4 @@
-"""End-to-end tests of the agent loop and pipeline with a scripted (offline) model."""
+"""Agent loop and pipeline, driven by the scripted provider (no API calls)."""
 
 import re
 

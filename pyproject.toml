@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "aptchecker"
 version = "2.0.0"
-description = "Tool-augmented multi-agent LLM auditing of Solidity smart contracts"
+description = "LLM agents that audit Solidity smart contracts"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

@@ -1,4 +1,4 @@
-"""Request/response handling of the real providers, against fake SDK clients (no network)."""
+"""Provider request/response handling, checked against fake SDK clients."""
 
 from types import SimpleNamespace as NS
 

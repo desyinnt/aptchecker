@@ -1,9 +1,8 @@
-"""Generate the paper's LaTeX tables and number macros from the result files.
+"""Writes the paper's tables and number macros (paper/generated/) from results/.
 
     python scripts/make_tables.py --paper ../paper
 
-Every number in the paper's results section comes from here, so re-running the
-experiments and this script keeps text and tables consistent.
+Don't type numbers into the paper by hand - regenerate them with this.
 """
 
 from __future__ import annotations
@@ -68,7 +67,7 @@ def main() -> None:
     by_id = {s.id: s for s in samples}
     macros = [macro("NumContracts", len(samples)), macro("NumCategories", len(CATEGORIES) - 1)]
 
-    # ---------------------------------------------------------------- dataset table
+    # dataset
     loc = {s.id: len(s.path.read_text(encoding="utf-8", errors="replace").splitlines()) for s in samples}
     rows = []
     for key, name in SUBSETS:
@@ -83,7 +82,7 @@ def main() -> None:
     fam_counts = Counter(family(s.label) for s in samples)
     (out / "tab_families.tex").write_text("\n".join(f"{f} & {fam_counts.get(f, 0)} \\\\" for f in FAMILIES) + "\n")
 
-    # ---------------------------------------------------------------- static baselines
+    # static tools
     static = {}
     for tool in ("slither", "mythril"):
         path = Path("results/static") / f"{tool}_metrics.json"
@@ -115,7 +114,7 @@ def main() -> None:
         rows.append("\\midrule")
     (out / "tab_static.tex").write_text("\n".join(rows[:-1]) + "\n")
 
-    # per-family any-hit for each static tool
+    # any-hit per family
     fam_hits = {tool: defaultdict(int) for tool in static}
     for tool, data in static.items():
         for r in data["per_sample"]:
@@ -143,7 +142,7 @@ def main() -> None:
     for tool in static:
         macros.append(macro(f"{tool.capitalize()}OverflowAny", fam_hits[tool].get("Integer over/underflow", 0)))
 
-    # ---------------------------------------------------------------- legacy v1 pilot
+    # old v1 pilot
     legacy_path = Path("results/legacy_v1/metrics.json")
     if legacy_path.exists():
         lg = json.loads(legacy_path.read_text())
@@ -184,7 +183,7 @@ def main() -> None:
                    macro("LegacyMentionOK", lg["criticism_mentions_function"]["mentions"]),
                    macro("LegacyMentionTotal", lg["criticism_mentions_function"]["total"])]
 
-    # ---------------------------------------------------------------- appendix: the actual prompts
+    # appendix: dump the real prompts so the paper can't drift from the code
     import textwrap
 
     def verbatim(text: str) -> str:

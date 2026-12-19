@@ -1,9 +1,7 @@
-"""Vulnerability taxonomy.
+"""Vulnerability categories.
 
-The auditor agents label each finding with one of these category ids, and the
-evaluation code uses the same ids (plus keyword rules for free-text titles) to
-decide whether a finding matches a ground-truth label. Keeping both in one place
-means the matching rules are explicit and reproducible.
+Auditors tag findings with these ids, and the eval code uses the same ids plus the
+keyword patterns to match findings against labels.
 """
 
 from __future__ import annotations
@@ -88,12 +86,12 @@ _COMPILED = [(c.id, [re.compile(p, re.IGNORECASE) for p in c.patterns]) for c in
 
 
 def classify_text(text: str) -> set[str]:
-    """Return every category whose keyword patterns occur in ``text``."""
+    """Categories whose keywords show up in `text`."""
     text = text or ""
     return {cid for cid, patterns in _COMPILED if any(p.search(text) for p in patterns)}
 
 
-# Ground-truth labels in the dataset -> the set of categories a finding may carry to count as a match.
+# label (as written in labels.json) -> categories a finding needs one of to count as a hit
 LABEL_CATEGORIES: dict[str, frozenset[str]] = {
     "integer overflow": frozenset({"integer_overflow"}),
     "integer arithmetic bugs": frozenset({"integer_overflow"}),
@@ -157,5 +155,4 @@ def label_categories(label: str) -> frozenset[str]:
 
 
 def category_prompt_table() -> str:
-    """A compact table of the categories, for the agents' system prompts."""
     return "\n".join(f"- {c.id}: {c.title}" + (f" ({', '.join(c.swc)})" if c.swc else "") for c in CATEGORIES)

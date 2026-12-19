@@ -1,4 +1,4 @@
-"""The labelled benchmark: one vulnerable contract per entry, with a vulnerability label."""
+"""Loads the labelled benchmark from data/."""
 
 from __future__ import annotations
 

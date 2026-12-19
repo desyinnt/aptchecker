@@ -1,4 +1,4 @@
-"""Tools the agents can call while auditing one contract."""
+"""The tools an agent gets for one contract: code navigation plus the static analyzers."""
 
 from __future__ import annotations
 
@@ -27,8 +27,7 @@ class Tool:
 
 @dataclass
 class ContractWorkspace:
-    """One contract under audit, plus a per-contract cache of static-analysis runs."""
-
+    # one contract plus its cached slither/mythril runs
     path: Path
     source: SoliditySource
     static_options: dict[str, dict] = field(default_factory=dict)
@@ -45,7 +44,7 @@ class ContractWorkspace:
         return self.path.stem
 
     def static(self, tool: str) -> StaticRun:
-        """Run a static analyzer once per contract; concurrent callers share the result."""
+        """At most one run per tool and contract; parallel callers wait for the same run."""
         with self._locks[tool]:
             if tool not in self._static:
                 self._static[tool] = STATIC_TOOLS[tool](self.path, self.source, **self.static_options.get(tool, {}))
@@ -54,7 +53,6 @@ class ContractWorkspace:
     def static_runs(self) -> list[StaticRun]:
         return list(self._static.values())
 
-    # ------------------------------------------------------------------ tool handlers
     def _list_functions(self) -> str:
         outline = self.source.outline()
         pragma = self.source.pragma or "none"
@@ -85,7 +83,6 @@ class ContractWorkspace:
     def _run_static(self, tool: str) -> str:
         return summarize_for_agent(self.static(tool))
 
-    # ------------------------------------------------------------------ tool registry
     def tools(self, static_tools: list[str] | tuple[str, ...] = ()) -> list[Tool]:
         tools = [
             Tool("list_functions",

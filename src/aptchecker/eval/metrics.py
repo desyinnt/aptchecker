@@ -1,15 +1,13 @@
-"""Matching ranked findings against ground-truth labels, and top-k metrics.
+"""Scoring: is the labelled bug in a ranked list, and how far down?
 
-A finding *matches* a sample when
-  1. its category set intersects the label's accepted categories, where the
-     category set is the finding's own ``category`` field plus every category
-     whose keywords occur in its title (``vulnerability``), falling back to the
-     first sentence of its reasoning when the title matches nothing; and
-  2. when the label names specific functions, the finding is located in one of
-     them (by function name, or because its quoted code defines one of them).
+A finding is a hit when
+  1. its categories overlap the ones the label accepts. Its categories are its own
+     `category` field plus whatever the keyword rules find in the title (or in the
+     first sentence of the reason, if the title gives nothing), and
+  2. if the label names functions, the finding is in one of them (same name, or
+     its code defines that function).
 
-The rule is deliberately simple so that every method (LLM agents, static
-analyzers, the legacy pipeline) is judged by exactly the same yardstick.
+Kept simple on purpose: agents, slither and the old v1 outputs all go through it.
 """
 
 from __future__ import annotations
@@ -25,8 +23,7 @@ from .dataset import Sample
 
 @dataclass
 class FindingView:
-    """The minimum the matcher needs; works for new reports and legacy JSON alike."""
-
+    # just what the matcher reads, so old v1 json works too
     function_name: str
     vulnerability: str
     category: str = "other"

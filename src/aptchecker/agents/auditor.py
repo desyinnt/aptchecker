@@ -1,4 +1,4 @@
-"""Auditor agent: reads the contract, optionally calls static analyzers, submits findings."""
+"""Auditor agent. Reads the contract, maybe runs slither/mythril, submits findings."""
 
 from __future__ import annotations
 

@@ -1,4 +1,4 @@
-"""Ranker: deterministic score fusion and de-duplication of reviewed findings."""
+"""Ranker: critic scores -> sorted, de-duplicated list. No LLM involved."""
 
 from __future__ import annotations
 
@@ -13,8 +13,7 @@ _SEVERITY_POINTS = {"critical": 9, "high": 7, "medium": 5, "low": 3, "informatio
 
 @dataclass
 class RankerConfig:
-    """Score = w_c * correctness + w_s * severity + w_p * profitability (GPTLens weights by default)."""
-
+    # score = w_c*correctness + w_s*severity + w_p*profitability, weights from GPTLens
     w_correctness: float = 0.5
     w_severity: float = 0.25
     w_profitability: float = 0.25
@@ -25,7 +24,7 @@ class RankerConfig:
 
 def score(review: CriticReview | None, finding: Finding, cfg: RankerConfig) -> float:
     if review is None:
-        # Without a critic, fall back to the claimed severity on the same 0-9 scale.
+        # no critic review: use the severity the auditor claimed, on the same 0-9 scale
         return float(_SEVERITY_POINTS.get(finding.severity, 3))
     return round(cfg.w_correctness * review.correctness + cfg.w_severity * review.severity
                  + cfg.w_profitability * review.profitability, 4)
@@ -52,7 +51,7 @@ def rank(findings: list[Finding], reviews: list[CriticReview], cfg: RankerConfig
         if s < cfg.min_score:
             continue
         scored.append((s, f, review))
-    # Highest score first; ties prefer critic-reviewed, then auditor findings, then original order.
+    # best first; on ties prefer reviewed > auditor > earlier
     scored.sort(key=lambda t: (-t[0], t[2] is None, t[1].source.startswith(("slither", "mythril")), order[t[1].id]))
 
     groups: dict[tuple[str, str], RankedFinding] = {}

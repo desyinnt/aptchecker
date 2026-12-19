@@ -1,9 +1,8 @@
-"""Lightweight Solidity source model: contracts, functions, line numbers, pragma.
+"""Quick Solidity parsing, no compiler needed.
 
-This is deliberately not a full parser. It only needs to (a) let the agents read
-functions by name with line numbers, (b) map static-analysis findings to
-functions, and (c) choose a compiler version from the pragma. It works on
-Solidity 0.4.x through 0.8.x and never needs a compiler.
+Not a real parser - just enough to find contracts and functions with line numbers,
+map tool output back to functions, and pick a solc version from the pragma.
+Works on 0.4 through 0.8 code.
 """
 
 from __future__ import annotations
@@ -49,7 +48,7 @@ class ContractInfo:
 
 
 def mask_comments_and_strings(text: str) -> str:
-    """Replace comments and string contents with spaces, keeping offsets and newlines intact."""
+    """Blank out comments and string contents. Offsets and newlines stay put."""
     out = list(text)
     i, n = 0, len(text)
     while i < n:
@@ -115,7 +114,6 @@ class SoliditySource:
         path = Path(path)
         return cls(path.read_text(encoding="utf-8", errors="replace"), str(path))
 
-    # ------------------------------------------------------------------ helpers
     def line_of(self, offset: int) -> int:
         return bisect.bisect_right(self._line_starts, offset)
 
@@ -131,7 +129,6 @@ class SoliditySource:
                     return i
         return len(self.masked) - 1
 
-    # ------------------------------------------------------------------ parsing
     def _parse(self) -> None:
         for m in _CONTRACT_RE.finditer(self.masked):
             open_idx = m.end() - 1
@@ -181,7 +178,6 @@ class SoliditySource:
                 source=self.text[self._line_starts[self.line_of(m.start()) - 1]:end_idx + 1],
             ))
 
-    # ------------------------------------------------------------------ queries
     @property
     def pragma(self) -> str | None:
         m = re.search(r"pragma\s+solidity\s+([^;]+);", self.masked)
@@ -256,7 +252,6 @@ def normalize_function_name(name: str) -> str:
     return name.lower()
 
 
-# ---------------------------------------------------------------------- solc versions
 _LATEST_PATCH = {4: 26, 5: 17, 6: 12, 7: 6, 8: 30}
 KNOWN_SOLC_VERSIONS: tuple[tuple[int, int, int], ...] = tuple(
     (0, minor, patch)
@@ -292,15 +287,15 @@ def _satisfies(version: tuple[int, int, int], constraint: str) -> bool:
 
 def resolve_solc_version(pragma: str | None,
                          candidates: tuple[tuple[int, int, int], ...] = KNOWN_SOLC_VERSIONS) -> str | None:
-    """Pick the newest known compiler release that satisfies a ``pragma solidity`` expression."""
+    """Newest solc release we know of that satisfies the pragma."""
     if not pragma:
         return None
     for alternative in pragma.split("||"):
         parts = re.findall(r"(?:\^|~|>=|<=|>|<|=)?\s*v?\d+(?:\.\d+){0,2}", alternative)
         lower_only = parts and all(p.strip().startswith(">") for p in parts)
         if lower_only:
-            # '>=0.5.0' with no upper bound: newer major releases rarely compile old code,
-            # so stay within the minor series of the lower bound (like '^').
+            # '>=0.5.0' with no upper bound: stay on 0.5.x, newer compilers usually
+            # reject old code anyway
             low = min(_parse_version(re.sub(r"^[>=\s]+", "", p)) or (0, 0, 0) for p in parts)
             parts.append(f"<{low[0]}.{low[1] + 1}.0")
         ok = [v for v in candidates if all(_satisfies(v, p) for p in parts)]

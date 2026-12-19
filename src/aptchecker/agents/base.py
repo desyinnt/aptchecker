@@ -1,4 +1,4 @@
-"""Provider-neutral agent loop: call tools until the agent submits its result."""
+"""The tool loop shared by the auditor and the critic."""
 
 from __future__ import annotations
 
@@ -16,22 +16,19 @@ log = logging.getLogger("aptchecker.agent")
 MAX_TOOL_OUTPUT_CHARS = 20000
 
 
+# The tool an agent calls to finish (submit_findings / submit_reviews).
 class Submission(Protocol):
-    """The terminal tool of an agent (e.g. ``submit_findings``)."""
-
     spec: ToolSpec
 
-    def accept(self, arguments: dict[str, Any]) -> tuple[bool, str]:
-        """Record a submission. Returns (complete, message for the model)."""
+    def accept(self, arguments: dict[str, Any]) -> tuple[bool, str]: ...  # (done?, reply to the model)
 
-    def result(self) -> Any:
-        """Whatever has been accepted so far (may be partial)."""
+    def result(self) -> Any: ...
 
     def has_result(self) -> bool: ...
 
 
+# Some models answer with JSON in plain text instead of calling the tool.
 def extract_json_object(text: str) -> dict | None:
-    """Best-effort recovery of a JSON object from free text (for models that answer without calling the tool)."""
     if not text:
         return None
     start, end = text.find("{"), text.rfind("}")
@@ -46,7 +43,7 @@ def extract_json_object(text: str) -> dict | None:
 
 def run_agent(provider: LLMProvider, *, name: str, system: str, task: str, tools: list[Tool],
               submission: Submission, gen: GenerationConfig, max_turns: int = 16) -> AgentTrace:
-    """Run one agent to completion. The agent's output is left in ``submission``."""
+    """Run until the agent submits (or gives up). The result ends up in `submission`."""
     start = time.time()
     trace = AgentTrace(agent=name)
     by_name = {t.name: t for t in tools}
@@ -96,7 +93,7 @@ def run_agent(provider: LLMProvider, *, name: str, system: str, task: str, tools
                     note = f"You have one turn left. Call {terminal} now with your final answer."
                 session.add_tool_results(results, note)
                 continue
-            # The model stopped without calling a tool: try to salvage a JSON answer from its text.
+            # no tool call - maybe the answer is sitting in the text as JSON
             recovered = extract_json_object(turn.text)
             if recovered is not None:
                 ok, _ = submission.accept(recovered)

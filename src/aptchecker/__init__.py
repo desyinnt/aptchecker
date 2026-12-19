@@ -1,4 +1,4 @@
-"""APTChecker: tool-augmented multi-agent LLM auditing of Solidity smart contracts."""
+"""APTChecker - LLM agents that audit Solidity contracts."""
 
 __version__ = "2.0.0"
 

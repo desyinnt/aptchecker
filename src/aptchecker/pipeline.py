@@ -1,4 +1,4 @@
-"""Orchestration: static analysis -> auditor agents -> critic agent -> ranker -> report."""
+"""The whole audit: static tools -> auditors -> critic -> ranker."""
 
 from __future__ import annotations
 
@@ -77,9 +77,8 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     auditor_gen = GenerationConfig(max_tokens=cfg.max_tokens, temperature=cfg.auditor_temperature, effort=cfg.effort)
     critic_gen = GenerationConfig(max_tokens=cfg.max_tokens, temperature=cfg.critic_temperature, effort=cfg.effort)
 
-    # Analyzer output that is needed anyway (for the critic, or pasted into the prompt) starts right
-    # away; the workspace caches each run, so an auditor that calls run_slither while it is still
-    # running simply waits for it. Otherwise the analyzers only run if an agent asks for them.
+    # If we need slither/mythril output anyway (critic or prompt mode), start it now. Runs are
+    # cached, so an auditor asking for the same tool meanwhile just waits for it.
     prestart = static_tools if (cfg.static_candidates or cfg.static_mode == "prompt") else []
     with ThreadPoolExecutor(max_workers=len(lenses) + len(prestart)) as pool:
         static_futures = [pool.submit(ws.static, t) for t in prestart]

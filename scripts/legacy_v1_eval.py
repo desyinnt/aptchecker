@@ -1,13 +1,8 @@
-"""Re-score the 2024 APTChecker v1 outputs (GPT-4 Turbo) with the v2 matcher.
+"""Re-score the old v1 outputs (2024, GPT-4 Turbo) with the new matcher.
 
-The v1 pipeline ran the full Auditor -> Critic -> Ranker flow on 11 SWC-registry
-contracts with four candidate sources: GPTLens-style LLM auditing ("gptlens"),
-LLM auditing with Mythril output in the prompt ("apt"), raw Mythril findings,
-and Slither findings re-formatted by the LLM. Its outputs are kept verbatim in
-results/legacy_v1/raw/. This script reports, per source and for the fused list:
-  * hit@k in the auditor's original order,
-  * hit@k after sorting by the critic's score (0.5 C + 0.25 S + 0.25 P),
-and checks how well critic scores separate label-matching findings from the rest.
+v1 ran auditor -> critic -> ranker on 11 SWC contracts with four sources: gptlens,
+apt (gptlens + mythril hints in the prompt), raw mythril, and slither output that an
+LLM had rewritten. The raw files are in results/legacy_v1/raw/.
 """
 
 from __future__ import annotations
@@ -94,7 +89,7 @@ def main() -> None:
         "n_matching": len(match_scores), "n_other": len(other_scores),
         "mean_score_matching": round(statistics.mean(match_scores), 3) if match_scores else None,
         "mean_score_other": round(statistics.mean(other_scores), 3) if other_scores else None,
-        # probability that a random label-matching finding outranks a random other finding (ties = 0.5)
+        # AUC: chance a matching finding outscores a non-matching one (ties count half)
         "auc": round(sum((m > o) + 0.5 * (m == o) for m in match_scores for o in other_scores)
                      / (len(match_scores) * len(other_scores)), 3) if match_scores and other_scores else None,
     }
@@ -103,7 +98,7 @@ def main() -> None:
                                      "contracts_with_duplicates": sum(d > 0 for d in top5_duplicates),
                                      "total_duplicate_slots": sum(top5_duplicates)}
 
-    # Failure accounting for the wider v1 runs (beyond the 11 fully processed contracts).
+    # how many of the old result files are just empty lists
     failures = {}
     for src in ("gptlens", "apt"):  # raw auditor outputs kept in the repository
         files = sorted((RAW / f"auditor_{src}").glob("*.json"))

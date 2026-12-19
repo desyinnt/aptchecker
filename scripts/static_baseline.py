@@ -1,8 +1,8 @@
-"""Run Slither and/or Mythril on the benchmark and score them with the same matcher as the agents.
+"""Run slither (or mythril) over the benchmark and score it the same way as the agents.
 
-    python scripts/static_baseline.py --tools slither mythril --jobs 6
+    python scripts/static_baseline.py --tools slither --jobs 6
 
-Raw tool results are cached in results/static/<tool>/<sample>.json; delete them to re-run.
+Results are cached in results/static/<tool>/; delete a file to re-run that contract.
 """
 
 from __future__ import annotations

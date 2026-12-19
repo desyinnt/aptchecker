@@ -1,149 +1,121 @@
 # APTChecker
 
-**Tool-augmented multi-agent LLM auditing for Solidity smart contracts.**
+LLM agents that audit Solidity contracts. A couple of "auditor" agents read the contract (and can run
+Slither or Mythril when they want a second opinion), a "critic" agent goes through everything they found
+and scores it, and a plain ranker sorts the result.
 
-APTChecker audits a Solidity file with a small team of LLM agents that can call classic program-analysis tools:
+I first built this in 2024 for my undergrad thesis: basically GPTLens with Mythril's output pasted into the
+prompt. This repo is the rewrite. The static analyzers are now tools the agents call themselves, the critic
+matches its scores to findings by id, and the model is swappable.
 
-```
-                 ┌──────────────── tools ────────────────┐
-                 │ list_functions · get_function ·       │
-                 │ read_lines · search_code ·            │
-                 │ run_slither · run_mythril             │
-                 └───────▲───────────────▲───────────────┘
-contract.sol ──► Auditor agents (lenses) │               │
-                 generalist / economic / │ low-level     │
-                         │ findings      │               │
-                         ▼               │               │
-           candidates ◄── raw Slither / Mythril findings │
-                         │                               │
-                         ▼                               │
-                  Critic agent ──────────────────────────┘
-          (correctness, severity, profitability 0-9, verdict)
-                         │
-                         ▼
-          Ranker: 0.5·C + 0.25·S + 0.25·P, de-duplication
-                         │
-                         ▼
-           report.md · report.json · report.sarif
-```
+## How it works
 
-* **Auditor agents** each read the contract from a different *lens* (general, asset-flow / access control,
-  EVM pitfalls), inspect code through tools, may run Slither or Mythril on demand, and submit structured findings.
-* **Critic agent** re-checks every candidate (from the auditors and, optionally, the raw static-analysis output)
-  against the code and scores it, following the auditor–critic design of GPTLens.
-* **Ranker** fuses the scores deterministically and merges duplicates (same function and category).
-* **Any model**: Claude by default (`claude-opus-5-5`), or OpenAI and any OpenAI-compatible endpoint
-  (DeepSeek, OpenRouter, xAI, Ollama, vLLM, ...).
+1. Auditors. Two by default, each with a different focus: one looks at everything, one at fund flows and
+   access control. A third one for Solidity/EVM gotchas (overflow before 0.8, reentrancy, tx.origin, ...)
+   is there if you ask for `--auditors 3`. They can list functions, read code, grep, and run `slither` /
+   `myth`, then submit up to 5 findings each.
+2. Critic. Goes back to the code for every candidate, including raw Slither findings, and gives
+   correctness / severity / profitability scores from 0 to 9 plus a verdict.
+3. Ranker. `0.5*correctness + 0.25*severity + 0.25*profitability` (the GPTLens weights), then merges
+   duplicates (same function, same category).
 
-This is v2 of the APTChecker prototype (2024), rebuilt around tool-using agents. The paper describing the
-design and its evaluation lives in a separate folder of this project.
+You get Markdown and JSON, and SARIF if you want the results in GitHub code scanning.
 
-## Install
+Claude is the default model (`claude-opus-5-5`). Anything with an OpenAI-style API also works: OpenAI,
+DeepSeek, OpenRouter, xAI, a local Ollama, etc.
+
+## Setup
 
 ```bash
-git clone <this repo> && cd aptchecker-agent
+git clone https://github.com/desyinnt/aptchecker && cd aptchecker
 python -m venv .venv && source .venv/bin/activate
-pip install -e ".[static,openai]"    # static = Slither + solc-select; openai = OpenAI-compatible providers
+pip install -e ".[static,openai]"
 ```
 
-Mythril is optional (`pip install mythril`, preferably in its own virtualenv because of its pinned
-dependencies; APTChecker finds `myth` on your `PATH`). Compilers are selected per contract from its
-`pragma` and installed on demand with `solc-select`.
+`static` pulls in Slither and solc-select; the right solc gets installed per contract based on its pragma.
+`openai` is only needed for non-Claude models. Mythril is optional. It pins a lot of old dependencies, so
+it's easiest in its own venv; just make sure `myth` ends up on your PATH.
 
-**Credentials.** For Claude, sign in once with `ant auth login` or set `ANTHROPIC_API_KEY`. For other providers set
-the matching key (`OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, ...). Keys can go in a `.env` file (see `.env.example`);
-`.env` is git-ignored. Run `aptchecker doctor` to see what is available.
+For Claude, run `ant auth login` or set `ANTHROPIC_API_KEY`. Other providers use their usual variables
+(`OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, ...). They can live in a `.env` file. `aptchecker doctor` shows what
+it found.
 
-## Use
+## Usage
 
 ```bash
-# Audit a contract (Claude, 2 auditors, Slither available as a tool) -> aptchecker-report/
-aptchecker audit path/to/Token.sol --print
-
-# More auditors, Mythril too, SARIF for GitHub code scanning
+aptchecker audit Token.sol --print          # writes aptchecker-report/Token.md and .json
 aptchecker audit Token.sol --auditors 3 --static slither mythril --format md json sarif
-
-# Other providers
-aptchecker audit Token.sol --provider openai --model gpt-4.1
 aptchecker audit Token.sol --provider deepseek
 aptchecker audit Token.sol --provider ollama --model qwen2.5-coder:32b
-
-# Just the static analyzers, normalised
-aptchecker static Token.sol --tools slither mythril
+aptchecker static Token.sol                 # just slither, no LLM
 ```
+
+A few flags:
+
+- `--auditors N`: how many auditors (default 2)
+- `--top-k K`: max findings per auditor (default 5)
+- `--static slither mythril`: which analyzers to offer; `--static` on its own turns them off
+- `--static-mode prompt`: paste the analyzer output into the prompt instead (what v1 did)
+- `--no-critic`, `--no-dedupe`: for ablations
+- `--effort`: Claude's effort level (default `high`)
 
 From Python:
 
 ```python
 from aptchecker import AuditConfig, audit_contract
 
-report = audit_contract("Token.sol", AuditConfig(num_auditors=3, static_tools=("slither",)))
-for item in report.ranked[:5]:
-    print(item.rank, item.score, item.finding.function_name, item.finding.vulnerability)
+report = audit_contract("Token.sol", AuditConfig(num_auditors=3))
+for r in report.ranked[:5]:
+    print(r.rank, r.score, r.finding.function_name, r.finding.vulnerability)
 ```
 
-### Options worth knowing
+## Benchmark
 
-| Option | Default | Meaning |
-|---|---|---|
-| `--auditors N` | 2 | number of auditor agents; lenses are assigned round-robin |
-| `--top-k K` | 5 | max findings per auditor |
-| `--static slither mythril` | `slither` | analyzers to use; `--static` alone disables them |
-| `--static-mode agent\|prompt\|off` | `agent` | `agent`: tools the auditors may call; `prompt`: output pasted into the prompt (v1 behaviour) |
-| `--no-static-candidates` | off | do not pass raw analyzer findings to the critic |
-| `--no-critic`, `--no-dedupe` | off | ablations |
-| `--effort` | `high` | Claude effort level |
-
-## Benchmark and evaluation
-
-`data/` holds 88 labelled contracts (SWC Registry, CVE-referenced tokens and games, SolidiFI); see
-[data/README.md](data/README.md) for sources and the corrections made to the original 2024 dataset.
+`data/` has 88 labelled vulnerable contracts: SWC registry examples, contracts from CVE reports, and
+SolidiFI. Moving them over turned up a few problems in my old dataset (label keys that didn't match file
+names, one contract that was a copy of another); [data/README.md](data/README.md) has the list.
 
 ```bash
-# run the agents on the whole benchmark (cached per contract, resumable)
-aptchecker bench --out results/runs/claude-opus --jobs 4
-# score it: hit@k of the labelled vulnerability, MRR, findings per contract
-aptchecker eval results/runs/claude-opus
-# score the auditors' raw output (before critic and ranker)
-aptchecker eval results/runs/claude-opus --unranked
+aptchecker bench --out results/runs/opus --jobs 4   # one report per contract, safe to re-run
+aptchecker eval results/runs/opus                   # hit@1/3/5, MRR
+aptchecker eval results/runs/opus --unranked        # auditors only, before critic + ranker
 
-# static baselines and the re-scored 2024 (v1) outputs
-python scripts/static_baseline.py --tools slither   # see results/README.md about Mythril
-python scripts/legacy_v1_eval.py
+python scripts/static_baseline.py --tools slither
+python scripts/legacy_v1_eval.py                    # re-score the 2024 outputs
 ```
 
-A finding matches the label when its category (from the agent's `category` field or keywords in its title)
-fits the label, and, when the label names a function, when it is located in that function. The rules are in
-[`src/aptchecker/taxonomy.py`](src/aptchecker/taxonomy.py) and
-[`src/aptchecker/eval/metrics.py`](src/aptchecker/eval/metrics.py).
+How a finding gets matched to a label is in [`eval/metrics.py`](src/aptchecker/eval/metrics.py). Short
+version: right category, and the right function when the label names one.
 
-Results produced so far are under `results/` (static baselines and the re-scored v1 pilot).
+`results/` currently has the Slither baseline and the re-scored v1 runs. I haven't run the full agent
+benchmark yet. There's no Mythril baseline either: the version I tried (0.24.8) didn't even flag the basic
+SWC-101 overflow example on my machine, see [results/README.md](results/README.md).
 
-## What changed since v1 (2024)
+## Changes from v1
 
-* An API key was hard-coded in the source; v2 reads credentials from the environment only.
-* Critic scores were attached to findings by list position (`zip`), so a critic that skipped or reordered an item
-  shifted every later score; v2 reviews findings by id and asks again for missing ids.
-* Failed LLM calls were written out as empty result files without any warning (all 20 GPTLens-style result files
-  of one v1 run are empty); v2 records every agent error in the report.
-* Slither ran with a single hard-coded compiler (0.4.24) through a shell script, and its coloured terminal output
-  was re-formatted by an LLM; v2 uses Slither's JSON output and picks the compiler from each pragma.
-* Mythril output was scraped with regular expressions; v2 uses its JSON output.
-* Code was whitespace-collapsed before prompting, which destroyed line numbers; v2 keeps line-numbered source.
-* The web demo's Node servers interpolated user-supplied file names into shell commands; it is not part of v2.
+Stuff I fixed along the way:
+
+- critic scores used to be matched to findings by list position, so one skipped item shifted every score
+  after it
+- failed API calls were saved as empty results (a whole run of 20 files was empty and nothing complained);
+  errors now go into the report
+- Slither always ran with solc 0.4.24, and an LLM "cleaned up" its colored terminal output; now it's
+  Slither's JSON and the compiler the pragma asks for
+- Mythril output was parsed with regexes
+- code was squashed onto one line before going to the model, so findings had no line numbers
+- the old React/Node demo passed file names straight into shell commands, so I dropped it
 
 ## Tests
 
 ```bash
-pip install -e ".[dev]"
-pytest -q      # offline: uses a scripted model and recorded tool output
+pip install -e ".[dev]" && pytest -q
 ```
 
-## Responsible use
+They run offline against a scripted fake model, no API key needed.
 
-APTChecker is an aid for reviewing code you own or are authorised to assess. LLM findings can be wrong in both
-directions; treat the report as a starting point for a human audit, not a guarantee of security.
+## License
 
-## Licence
+MIT for the code. The contracts in `data/` are other people's code; see data/README.md.
 
-MIT (code). The benchmark contracts are third-party code under their original terms; see `data/README.md`.
+This won't replace a real audit. The models miss things and sometimes make things up, so read the report
+critically.

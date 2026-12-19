@@ -1,4 +1,4 @@
-"""Command-line interface: ``aptchecker audit | bench | eval | static | doctor``."""
+"""aptchecker command line: audit, bench, eval, static, doctor."""
 
 from __future__ import annotations
 

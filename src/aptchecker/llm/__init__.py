@@ -1,4 +1,4 @@
-"""Model providers. ``get_provider("anthropic")`` is the default; others are OpenAI-compatible."""
+"""Model providers. Claude is the default; everything else goes through the OpenAI-style client."""
 
 from __future__ import annotations
 

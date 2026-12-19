@@ -1,4 +1,4 @@
-"""Critic agent: scores every candidate finding by id (correctness, severity, profitability)."""
+"""Critic agent. Scores each candidate by id: correctness, severity, profitability."""
 
 from __future__ import annotations
 
@@ -40,8 +40,7 @@ SUBMIT_REVIEWS_SCHEMA = {
 
 
 class ReviewsSubmission:
-    """Collects reviews keyed by finding id; may be completed over several calls."""
-
+    # Reviews can arrive over several calls: keep the valid ones, ask again for the rest.
     def __init__(self, expected_ids: list[str]):
         self.spec = ToolSpec("submit_reviews", "Submit your scores. Every candidate id must be reviewed exactly once.",
                              SUBMIT_REVIEWS_SCHEMA)

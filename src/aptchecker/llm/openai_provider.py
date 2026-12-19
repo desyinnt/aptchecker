@@ -1,4 +1,4 @@
-"""OpenAI and OpenAI-compatible chat-completions endpoints (DeepSeek, OpenRouter, xAI, Ollama, vLLM, ...)."""
+"""OpenAI, plus anything with the same chat API (DeepSeek, OpenRouter, xAI, Ollama, vLLM...)."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ PRESETS: dict[str, CompatiblePreset] = {
     "ollama": CompatiblePreset("http://localhost:11434/v1", "OLLAMA_API_KEY", None),
     "compatible": CompatiblePreset(None, "OPENAI_COMPATIBLE_API_KEY", None),
 }
-# Reasoning models reject `temperature` and use `max_completion_tokens`.
+# o-series / gpt-5 style models: no temperature, max_completion_tokens instead of max_tokens
 _REASONING_PREFIXES = ("o1", "o3", "o4", "gpt-5")
 
 
@@ -67,7 +67,7 @@ class OpenAISession(ChatSession):
         try:
             return self._client.chat.completions.create(**kwargs)
         except openai.BadRequestError as exc:
-            # Some models reject sampling parameters; retry once without them.
+            # some models refuse temperature - try once more without it
             if self._send_temperature and "temperature" in str(exc):
                 self._send_temperature = False
                 return self._request()

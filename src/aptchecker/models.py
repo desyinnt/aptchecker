@@ -1,4 +1,4 @@
-"""Data models shared by the agents, the pipeline and the evaluation code."""
+"""Pydantic models used across the package."""
 
 from __future__ import annotations
 
@@ -13,8 +13,7 @@ Verdict = Literal["confirmed", "plausible", "rejected"]
 
 
 class Finding(BaseModel):
-    """A candidate vulnerability, produced by an auditor agent or a static analyzer."""
-
+    # a possible bug, from an auditor or from slither/mythril
     id: str = ""
     function_name: str
     vulnerability: str = Field(description="Short title of the vulnerability")
@@ -60,8 +59,7 @@ class Finding(BaseModel):
 
 
 class CriticReview(BaseModel):
-    """The critic agent's judgement of one finding (scores follow GPTLens: 0 = lowest, 9 = highest)."""
-
+    # scores are 0-9, same scale as GPTLens
     finding_id: str
     correctness: int = Field(ge=0, le=9)
     severity: int = Field(ge=0, le=9)
@@ -104,8 +102,6 @@ class TokenUsage(BaseModel):
 
 
 class AgentTrace(BaseModel):
-    """What one agent run did: useful for debugging and for the paper's tool-use statistics."""
-
     agent: str
     turns: int = 0
     tool_calls: list[str] = Field(default_factory=list)

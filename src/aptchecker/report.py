@@ -1,4 +1,4 @@
-"""Render an AuditReport as JSON, Markdown or SARIF 2.1.0 (for GitHub code scanning)."""
+"""Report output: markdown, json and sarif (sarif is what GitHub code scanning reads)."""
 
 from __future__ import annotations
 

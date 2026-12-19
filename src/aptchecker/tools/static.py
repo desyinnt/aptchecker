@@ -1,9 +1,7 @@
-"""Wrappers around the Slither and Mythril command-line tools.
+"""Slither and Mythril wrappers.
 
-Both tools are run with JSON output (no regex scraping of coloured terminal text,
-no LLM post-processing) and their results are normalised into ``Finding`` objects.
-The compiler version is chosen from the contract's pragma and selected through
-``solc-select`` via the ``SOLC_VERSION`` environment variable.
+Both run with JSON output and get turned into Finding objects. The solc version
+comes from the pragma (installed with solc-select, picked via SOLC_VERSION).
 """
 
 from __future__ import annotations
@@ -44,7 +42,7 @@ SLITHER_SEVERITY = {"High": "high", "Medium": "medium", "Low": "low",
                     "Informational": "informational", "Optimization": "informational"}
 _IMPACT_ORDER = {"high": 0, "medium": 1, "low": 2, "informational": 3, "critical": -1}
 
-# Used when a file has no (resolvable) pragma; most legacy contracts in the wild are 0.4.x.
+# fallback when there's no usable pragma - most old contracts are 0.4.x
 DEFAULT_SOLC_VERSION = "0.4.26"
 
 MYTHRIL_SWC_CATEGORY = {
@@ -61,7 +59,7 @@ def tool_available(name: str) -> bool:
 
 
 def _executable(name: str) -> str | None:
-    """Find a CLI on PATH or next to the running interpreter (i.e. inside the active venv)."""
+    """Look on PATH first, then next to the current python (i.e. the venv)."""
     found = shutil.which(name)
     if found:
         return found
@@ -70,7 +68,7 @@ def _executable(name: str) -> str | None:
 
 
 def ensure_solc(version: str | None, auto_install: bool = True) -> str | None:
-    """Make sure ``solc-select`` has ``version``; returns the version or None when unavailable."""
+    """Install `version` with solc-select if needed. Returns None if that fails."""
     if not version:
         return None
     solc_select = _executable("solc-select")
@@ -92,7 +90,6 @@ def _sort_static(findings: list[Finding]) -> list[Finding]:
     return sorted(findings, key=lambda f: (_IMPACT_ORDER.get(f.severity, 9), f.lines[:1] or [0]))
 
 
-# ---------------------------------------------------------------------------- Slither
 def run_slither(path: str | Path, source: SoliditySource | None = None, *, timeout: int = 300,
                 include_informational: bool = False, auto_install_solc: bool = True) -> StaticRun:
     start = time.time()
@@ -117,7 +114,7 @@ def run_slither(path: str | Path, source: SoliditySource | None = None, *, timeo
         data = json.loads(proc.stdout or "{}")
     except json.JSONDecodeError:
         data = {}
-    # Slither exits non-zero whenever it reports findings, so trust the JSON 'success' flag instead.
+    # slither exits non-zero whenever it finds something, so go by 'success' instead
     if not data.get("success"):
         err = data.get("error") or _tail(proc.stderr) or _tail(proc.stdout) or "slither failed"
         return StaticRun(tool="slither", ok=False, error=str(err)[:500], solc_version=version,
@@ -169,7 +166,6 @@ def normalize_slither(data: dict, source: SoliditySource | None = None, *,
     return _sort_static(findings)
 
 
-# ---------------------------------------------------------------------------- Mythril
 def run_mythril(path: str | Path, source: SoliditySource | None = None, *, timeout: int = 600,
                 execution_timeout: int = 120, auto_install_solc: bool = True) -> StaticRun:
     start = time.time()
@@ -183,8 +179,8 @@ def run_mythril(path: str | Path, source: SoliditySource | None = None, *, timeo
     env = dict(os.environ)
     binary = Path.home() / ".solc-select" / "artifacts" / f"solc-{version}" / f"solc-{version}"
     if version and binary.exists():
-        # Mythril compiles with $SOLC when --solv is absent; reusing solc-select's binaries avoids
-        # Mythril's own downloader, whose default mirror (solc-bin.ethereum.org) no longer resolves.
+        # Hand mythril solc-select's binary through $SOLC. Its own downloader still points at
+        # solc-bin.ethereum.org, which doesn't resolve anymore.
         env["SOLC"] = str(binary)
     elif version:
         cmd += ["--solv", version]
@@ -237,7 +233,7 @@ STATIC_TOOLS = {"slither": run_slither, "mythril": run_mythril}
 
 
 def summarize_for_agent(run: StaticRun, max_items: int = 30) -> str:
-    """Render a static-analysis run as compact text for an LLM tool result."""
+    """Short text version of a run, to hand back to the agent."""
     if not run.ok:
         return f"{run.tool} could not analyse this contract: {run.error}"
     if not run.findings:

@@ -1,15 +1,4 @@
-"""Claude via the official Anthropic Python SDK (Messages API, manual tool loop).
-
-Notes on the request shape (current Claude models):
-* No ``temperature``: sampling parameters are not accepted by current models, so
-  auditor diversity comes from different audit "lenses", not sampling.
-* Adaptive thinking is on by default; depth is set with ``output_config.effort``.
-* The assistant's content (including thinking blocks) is appended back verbatim.
-* Streaming is used so large ``max_tokens`` values do not hit HTTP timeouts.
-* For models that support it, server-side refusal fallback (``fallbacks="default"``)
-  is enabled: security analysis can occasionally trip a safety classifier, and the
-  fallback re-runs the request on Anthropic's recommended model instead of failing.
-"""
+"""Claude, through the official anthropic SDK."""
 
 from __future__ import annotations
 
@@ -20,9 +9,10 @@ from .base import (AssistantTurn, ChatSession, GenerationConfig, LLMError, LLMPr
                    ToolSpec)
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
-# Models that accept the server-side `fallbacks` parameter (Haiku has no server-side fallback).
+# Security prompts sometimes trip a safety classifier. With `fallbacks` the API retries on
+# another model instead of just refusing. Haiku doesn't support it.
 _FALLBACK_PREFIXES = ("claude-opus-5", "claude-sonnet-5-5", "claude-fable-5")
-# Models that accept output_config.effort.
+# models that take output_config.effort
 _EFFORT_PREFIXES = ("claude-opus-4-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5",
                     "claude-sonnet-4-6", "claude-sonnet-5", "claude-haiku-5", "claude-fable", "claude-mythos")
 
@@ -55,6 +45,8 @@ class AnthropicSession(ChatSession):
     def send(self) -> AssistantTurn:
         import anthropic
 
+        # No temperature: current Claude models don't accept sampling params (that's why the
+        # auditors differ by lens instead). Streaming keeps big max_tokens under the HTTP timeout.
         kwargs: dict = dict(model=self._model, max_tokens=self._gen.max_tokens, system=self._system,
                             messages=self.messages, cache_control={"type": "ephemeral"})
         if self._tools:
@@ -91,7 +83,7 @@ class AnthropicSession(ChatSession):
             details = getattr(message, "stop_details", None)
             return AssistantTurn(stop_reason="refusal", refusal_category=getattr(details, "category", None))
 
-        # Keep the assistant turn exactly as returned (thinking blocks included).
+        # append the turn as-is, thinking blocks included - the API wants them back unchanged
         self.messages.append({"role": "assistant", "content": message.content})
         text_parts, calls = [], []
         for block in message.content:
@@ -117,7 +109,7 @@ class AnthropicProvider(LLMProvider):
         import anthropic
 
         super().__init__(model or os.environ.get("APTCHECKER_MODEL") or DEFAULT_ANTHROPIC_MODEL)
-        # Credentials resolve from ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile.
+        # picks up ANTHROPIC_API_KEY, ANTHROPIC_AUTH_TOKEN or an `ant auth login` profile
         self._client = anthropic.Anthropic(max_retries=max_retries)
         self._use_fallbacks = (self.model.startswith(_FALLBACK_PREFIXES) if use_fallbacks is None
                                else use_fallbacks)

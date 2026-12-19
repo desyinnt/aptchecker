@@ -1,53 +1,48 @@
-# Benchmark data
+# Data
 
-88 Solidity contracts, each with one labelled vulnerability (`labels.json`).
+88 Solidity contracts, one labelled bug each. Labels are in `labels.json`.
 
-| Subset | Contracts | Origin | Label granularity |
-|---|---|---|---|
-| `swc` | 33 | Test cases of the [SWC Registry](https://swcregistry.io/) (SWC-100 ... SWC-136) | One weakness class per file |
-| `cve` | 37 | Real token / game contracts named in public CVE entries (CVE-2018 ... CVE-2021) | Vulnerability type, usually with the affected function |
-| `solidifi` | 18 | Contracts from the [SolidiFI benchmark](https://github.com/DependableSystemsLab/SolidiFI-benchmark) (3 base contracts x 6 injected bug types) | Bug type; each file contains many injected instances |
+| Subset | Count | Where from |
+|---|---|---|
+| `swc` | 33 | test cases from the [SWC Registry](https://swcregistry.io/) (SWC-100 to SWC-136) |
+| `cve` | 37 | real tokens and games that got a CVE between 2018 and 2021 |
+| `solidifi` | 18 | [SolidiFI](https://github.com/DependableSystemsLab/SolidiFI-benchmark): 3 contracts x 6 injected bug types, many copies of the bug per file |
 
-`labels.json` maps a contract id (file name without `.sol`) to:
+An entry in `labels.json` looks like this:
 
 ```json
-{
-  "label": "Integer Overflow",                 // original label text
+"2018-10299": {
+  "label": "Integer Overflow",
   "description": "An integer overflow in the batchTransfer function ...",
-  "source": "cve",                             // swc | cve | solidifi
+  "source": "cve",
   "reference": "CVE-2018-10299",
-  "functions": ["batchTransfer"]               // functions named in the description (may be empty)
+  "functions": ["batchTransfer"]
 }
 ```
 
-`functions` was extracted automatically from the description (identifiers written as `X function`,
-`function X`, `X()`, or quoted) and kept only when the contract defines a function or modifier with
-that name. When it is non-empty a finding must be located in one of those functions to count as a
-match (see `src/aptchecker/eval/metrics.py`).
+`functions` is pulled out of the description automatically (things like "the X function", `X()`, or a
+quoted name) and only kept if the contract really has a function or modifier by that name. If it's set,
+a finding has to be in one of those functions to count.
 
-## Changes from the 2024 (v1) dataset
+## What I fixed compared to the old (2024) dataset
 
-The dataset was rebuilt from the original `SCdataset/` folder with these corrections:
+- Four SolidiFI labels were keyed `buggy_2__td` etc. (double underscore) while the files are
+  `buggy_2_td.sol`, so those four contracts had no label at all.
+- `2021-3006.sol` (supposed to be Seal Finance's `breed`, CVE-2021-3006) was byte-for-byte the same file as
+  `2020-35962.sol` (Loopring). The real contract was never downloaded, so I dropped it.
+- `2018-12025`, `2018-14086` and `2018-14088` had labels but no contract file. Dropped.
+- Small stuff: trailing spaces in labels (`"Reentrancy "`), empty descriptions.
 
-* **Label keys fixed.** `buggy_2__td`, `buggy_2__to`, `buggy_2__ue`, `buggy_2__us` (double underscore) did not match
-  the file names `buggy_2_td.sol` etc., so four contracts silently had no label.
-* **Duplicate removed.** `2021-3006.sol` (CVE-2021-3006, Seal Finance `breed`) was a byte-identical copy of
-  `2020-35962.sol` (Loopring); the contract the CVE describes was never collected, so the sample is dropped.
-* **Orphan labels dropped.** `2018-12025`, `2018-14086` and `2018-14088` had labels but no contract file.
-* Trailing whitespace in labels (`"Reentrancy "`) removed; empty descriptions replaced by the label.
+## Caveats
 
-## Known limitations
+- `SWC-131.sol` and `SWC-133-1.sol` import files that were never part of the set (`base.sol`, `ECDSA.sol`),
+  so they don't compile and static tools fail on them. The LLM can still read them.
+- SolidiFI files have dozens of copies of one bug type, so matching there is by bug type only.
+- A contract can have other real bugs besides the labelled one. A finding that doesn't match the label isn't
+  automatically a false positive, so treat the numbers as "did it find the known bug, and how high up".
 
-* `SWC-131.sol` and `SWC-133-1.sol` import files (`base.sol`, `ECDSA.sol`) that are not part of the benchmark,
-  so they cannot be compiled and static analyzers fail on them; LLM agents can still read them.
-* SolidiFI files contain dozens of injected bugs of one type; matching is by bug type only.
-* Contracts may contain real vulnerabilities other than the labelled one, so "findings that do not match the
-  label" are not necessarily false positives. The benchmark measures recall of the labelled issue and how
-  highly it is ranked, not precision.
+## License
 
-## Licences
-
-The contracts are third-party code and remain under their original terms: the SWC Registry test cases and the
-SolidiFI benchmark are published on GitHub by their authors, and the CVE contracts are verified source code
-published on Etherscan. They are redistributed here unchanged for research purposes; check the original
-sources before reusing them for anything else.
+These contracts are other people's code and keep their original terms (SWC Registry and SolidiFI are on
+GitHub; the CVE contracts are verified source from Etherscan). They're included unchanged for research. Check
+the original source before reusing them for anything else.

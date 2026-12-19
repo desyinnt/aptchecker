@@ -18,5 +18,5 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install
         run: pip install -e ".[dev]"
-      - name: Unit tests (offline, no API key needed)
+      - name: Tests
         run: pytest -q

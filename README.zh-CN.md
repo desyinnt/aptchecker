@@ -1,72 +1,76 @@
-# APTChecker（中文说明）
+# APTChecker
 
-**基于工具调用的多智能体大模型智能合约审计工具。** English version: [README.md](README.md)
+用大模型 agent 审计 Solidity 合约。几个"审计员" agent 读合约（需要的时候自己去跑 Slither / Mythril），
+一个"审查员" agent 把它们找到的问题逐条复核打分，最后按分数排序。English: [README.md](README.md)
 
-## 它做什么
+最早是我 2024 年的本科毕设，基本上是 GPTLens 加上把 Mythril 的结果塞进 prompt。这个仓库是重写版：
+静态分析工具改成 agent 自己调用，审查员按编号对应评分，模型也可以随便换。
 
-对一个 Solidity 合约，APTChecker 让几个 LLM 智能体协作审计：
+## 流程
 
-1. **Auditor（审计员）智能体**：2–3 个，各自用不同"视角"（通用 / 资金流与权限 / EVM 与 Solidity 陷阱）审计。
-   它们可以调用工具：列出函数、读取函数源码、按行读取、正则搜索，以及按需运行 **Slither** 和 **Mythril**。
-   最后通过 `submit_findings` 提交结构化结果（函数、类别、严重度、行号、原因、利用场景、修复建议）。
-2. **Critic（审查员）智能体**：逐条复核所有候选漏洞（包括静态分析工具的原始结果），按编号给出
-   正确性 / 严重性 / 可获利性（0–9）评分和结论（confirmed / plausible / rejected）。
-3. **Ranker（排序器）**：按 `0.5·正确性 + 0.25·严重性 + 0.25·可获利性` 排序，并合并重复项（同函数同类别）。
-4. 输出 Markdown、JSON、SARIF（可直接用于 GitHub Code Scanning）。
+1. 审计员：默认两个，一个看全局，一个专看资金流和权限；`--auditors 3` 会再加一个专看 Solidity/EVM 坑
+   （0.8 之前的溢出、重入、tx.origin 之类）。它们可以列函数、读代码、搜索、跑 `slither` / `myth`，
+   每个最多交 5 条发现。
+2. 审查员：回到代码里逐条核实（包括 Slither 的原始结果），给正确性 / 严重性 / 可获利性打 0–9 分，
+   再给个结论。
+3. 排序：`0.5*正确性 + 0.25*严重性 + 0.25*可获利性`（沿用 GPTLens 的权重），同函数同类别的合并。
 
-支持的大模型：默认 Claude（`claude-opus-5-5`），也支持 OpenAI 以及所有兼容 OpenAI 接口的服务
-（DeepSeek、OpenRouter、xAI、Ollama、vLLM 等），用 `--provider` / `--model` 切换。
+输出 Markdown 和 JSON，想接 GitHub Code Scanning 就加 SARIF。
+
+默认用 Claude（`claude-opus-5-5`），兼容 OpenAI 接口的都能用：OpenAI、DeepSeek、OpenRouter、xAI、本地 Ollama 等。
 
 ## 安装
 
 ```bash
+git clone https://github.com/desyinnt/aptchecker && cd aptchecker
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[static,openai]"
 ```
 
-Mythril 可选（`pip install mythril`，建议装在单独的虚拟环境里，保证 `myth` 在 PATH 上即可）。
-编译器版本会根据合约的 `pragma` 自动选择，并通过 `solc-select` 自动安装。
+`static` 会装 Slither 和 solc-select，编译器版本按每个合约的 pragma 自动装。`openai` 只有用非 Claude 模型时才需要。
+Mythril 可选，它依赖锁得比较死，建议单独一个虚拟环境，保证 `myth` 在 PATH 里就行。
 
-**密钥**：Claude 可以用 `ant auth login` 登录，或者设置 `ANTHROPIC_API_KEY`；其它服务设置对应的
-`OPENAI_API_KEY`、`DEEPSEEK_API_KEY` 等。可以写在 `.env` 文件里（已被 `.gitignore` 忽略，不会上传）。
-运行 `aptchecker doctor` 检查环境。
+Claude 用 `ant auth login` 登录或者设 `ANTHROPIC_API_KEY`；其它家设对应的变量（`OPENAI_API_KEY`、`DEEPSEEK_API_KEY` 等），
+可以写进 `.env`。`aptchecker doctor` 可以看环境里有什么。
 
-## 使用
+## 用法
 
 ```bash
-aptchecker audit path/to/Token.sol --print                       # 默认：Claude，2 个审计员，Slither 作为工具
+aptchecker audit Token.sol --print          # 输出到 aptchecker-report/
 aptchecker audit Token.sol --auditors 3 --static slither mythril --format md json sarif
-aptchecker audit Token.sol --provider deepseek                    # 切换模型
+aptchecker audit Token.sol --provider deepseek
 aptchecker audit Token.sol --provider ollama --model qwen2.5-coder:32b
-aptchecker static Token.sol --tools slither mythril               # 只跑静态分析
+aptchecker static Token.sol                 # 只跑 slither，不用大模型
 ```
 
-## 评测
+## 数据和评测
 
-`data/` 下是 88 个带标签的漏洞合约（SWC Registry、CVE 合约、SolidiFI），数据修复记录见
-[data/README.md](data/README.md)。
+`data/` 里是 88 个带标签的漏洞合约（SWC、CVE 合约、SolidiFI）。搬过来的时候发现旧数据集有几个问题
+（标签键和文件名对不上、有个合约是另一个的复制品），都记在 [data/README.md](data/README.md) 里。
 
 ```bash
-aptchecker bench --out results/runs/claude --jobs 4     # 在整个数据集上跑（可断点续跑）
-aptchecker eval results/runs/claude                      # 计算 hit@k、MRR 等
-python scripts/static_baseline.py --tools slither   # see results/README.md about Mythril
-python scripts/legacy_v1_eval.py                         # 重新评估 2024 年 v1 原型的输出
-python scripts/make_tables.py --paper ../paper           # 生成论文里的表格和数字
+aptchecker bench --out results/runs/opus --jobs 4
+aptchecker eval results/runs/opus
+python scripts/static_baseline.py --tools slither
+python scripts/legacy_v1_eval.py
 ```
 
-## 和 2024 年 v1 相比修了什么
+`results/` 里目前是 Slither 基线和重新评分的 v1 结果，完整的 agent 评测还没跑。Mythril 0.24.8 在我机器上连最简单的
+SWC-101 溢出例子都没报出来，所以暂时没有 Mythril 基线。
 
-* 源码里写死的 API Key 已删除，只从环境变量读取（**旧 Key 请到 OpenAI 后台作废**）。
-* Critic 评分以前按列表位置 `zip` 对齐，漏一条就会全部错位；现在按编号对齐，缺的会要求补交。
-* API 出错时以前会静默写出空结果（有一次运行 20 个结果文件全是空的）；现在错误会记录在报告里。
-* Slither 以前固定用 solc 0.4.24、靠 shell 脚本和 LLM 重新整理彩色终端输出；现在用 JSON 输出，按 pragma 选编译器。
-* Mythril 以前用正则解析文本输出；现在用 JSON 输出。
-* 以前把代码压成一行再发给模型，丢失了行号；现在保留带行号的源码。
-* 旧 Web 演示里的 Node 服务会把用户传入的文件名直接拼进 shell 命令（命令注入）；v2 不再包含该演示。
-* 数据集：修复了 4 个标签键不匹配、1 个重复合约（2021-3006 与 2020-35962 完全相同）、3 个无合约的标签。
+## 和 v1 比改了什么
+
+- 审查员的分数以前按列表位置对应，漏一条后面全错位；现在按编号
+- API 出错以前会存成空结果（有一次 20 个文件全是空的都没发现）；现在错误会写进报告
+- Slither 以前固定用 solc 0.4.24，还让大模型去整理它的彩色终端输出；现在直接用 JSON，编译器按 pragma 选
+- Mythril 以前用正则解析输出
+- 代码以前被压成一行再发给模型，结果里没有行号
+- 旧的 React/Node 演示会把文件名直接拼进 shell 命令，删掉了
 
 ## 测试
 
 ```bash
-pip install -e ".[dev]" && pytest -q    # 离线测试，用脚本化的假模型，不需要 API Key
+pip install -e ".[dev]" && pytest -q
 ```
+
+离线跑，用的是脚本化的假模型，不需要 API Key。
