@@ -64,6 +64,9 @@ python scripts/legacy_v1_eval.py
 
 论文草稿在 [`paper/`](paper/) 里（LaTeX 源码和编好的 `main.pdf`），表格用 `make tables` 从 `results/` 生成。
 
+加上 `--cache-dir results/agent-cache` 会把每个 agent 的结果存到硬盘上：重跑不花钱，做消融也更干净，比如 `--no-critic`
+会直接复用完整实验里审计员的同一份输出，而不是重新抽一次样。改了 prompt、模型或参数就会重新跑。
+
 `results/` 里目前是 Slither 基线和重新评分的 v1 结果，完整的 agent 评测还没跑。Mythril 0.24.8 在我机器上连最简单的
 SWC-101 溢出例子都没报出来，所以暂时没有 Mythril 基线。
 

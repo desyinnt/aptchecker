@@ -109,6 +109,7 @@ class AgentTrace(BaseModel):
     error: Optional[str] = None
     usage: TokenUsage = Field(default_factory=TokenUsage)
     duration_s: float = 0.0
+    cached: bool = False  # reused from --cache-dir instead of calling the model
 
 
 class StaticRun(BaseModel):

@@ -11,6 +11,7 @@ from pathlib import Path
 from .agents.auditor import run_auditor
 from .agents.critic import run_critic
 from .agents.ranker import RankerConfig, rank
+from .cache import AgentCache, CachedProvider
 from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
@@ -40,6 +41,7 @@ class AuditConfig:
     max_turns: int = 16
     max_tokens: int = 32000
     effort: str | None = "high"
+    cache_dir: str | None = None  # reuse finished agent runs from this folder (see cache.py)
     auditor_temperature: float = 0.7  # only used by providers that accept sampling parameters
     critic_temperature: float = 0.0
     ranker: RankerConfig = field(default_factory=RankerConfig)
@@ -70,6 +72,8 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     cfg = cfg or AuditConfig()
     started = time.time()
     provider = provider or get_provider(cfg.provider, cfg.model, base_url=cfg.base_url)
+    if cfg.cache_dir and not isinstance(provider, CachedProvider):
+        provider = CachedProvider(provider, AgentCache(cfg.cache_dir))
     ws = ContractWorkspace.load(path, cfg.static_options)
     errors: list[str] = []
     static_tools = _available_static(cfg, errors)

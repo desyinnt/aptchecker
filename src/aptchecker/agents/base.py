@@ -49,6 +49,21 @@ def run_agent(provider: LLMProvider, *, name: str, system: str, task: str, tools
     by_name = {t.name: t for t in tools}
     specs = [ToolSpec(t.name, t.description, t.input_schema) for t in tools] + [submission.spec]
     terminal = submission.spec.name
+
+    cache = getattr(provider, "cache", None)
+    key = None
+    if cache is not None:
+        key = cache.key(provider=provider.describe(), system=system, task=task, max_turns=max_turns,
+                        gen=[gen.max_tokens, gen.temperature, gen.effort],
+                        tools=[[s.name, s.description, s.input_schema] for s in specs])
+        hit = cache.get(key)
+        if hit is not None:
+            # replaying the submit calls rebuilds the submission exactly as the original run left it
+            for arguments in hit["submit_calls"]:
+                submission.accept(arguments)
+            return AgentTrace(**{**hit["trace"], "cached": True})
+    submit_calls: list[dict] = []
+
     try:
         session = provider.start(system, specs, gen)
     except LLMError as exc:
@@ -70,6 +85,7 @@ def run_agent(provider: LLMProvider, *, name: str, system: str, task: str, tools
                 if call.parse_error:
                     results.append(ToolResult(call.id, f"Could not parse arguments: {call.parse_error}", True))
                 elif call.name == terminal:
+                    submit_calls.append(call.arguments)
                     ok, message = submission.accept(call.arguments)
                     complete = complete or ok
                     results.append(ToolResult(call.id, message, not ok))
@@ -96,6 +112,7 @@ def run_agent(provider: LLMProvider, *, name: str, system: str, task: str, tools
             # no tool call - maybe the answer is sitting in the text as JSON
             recovered = extract_json_object(turn.text)
             if recovered is not None:
+                submit_calls.append(recovered)
                 ok, _ = submission.accept(recovered)
                 if ok:
                     break
@@ -112,4 +129,9 @@ def run_agent(provider: LLMProvider, *, name: str, system: str, task: str, tools
         log.warning("%s failed: %s", name, exc)
     trace.usage = session.usage
     trace.duration_s = round(time.time() - start, 2)
+    if key is not None and trace.error is None and submission.has_result():
+        # tokens and time aren't stored: a cache hit costs nothing, so it reports nothing
+        stored = trace.model_dump(exclude={"usage", "duration_s", "cached"})
+        cache.put(key, {"trace": stored, "submit_calls": submit_calls,
+                        "original_usage": trace.usage.model_dump()})
     return trace

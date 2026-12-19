@@ -23,7 +23,11 @@ def to_markdown(report: AuditReport, limit: int | None = None) -> str:
            f"- Model: `{report.provider}:{report.model}`",
            f"- Candidates: {len(report.candidates)} (after de-duplication: {len(report.ranked)})",
            f"- Tokens: {report.usage.input_tokens:,} in / {report.usage.output_tokens:,} out "
-           f"({report.usage.requests} requests), {report.duration_s:.0f}s", ""]
+           f"({report.usage.requests} requests), {report.duration_s:.0f}s"]
+    reused = sum(t.cached for t in report.traces)
+    if reused:
+        out.append(f"- Reused from cache: {reused} of {len(report.traces)} agent runs")
+    out.append("")
     for run in report.static_runs:
         status = f"{len(run.findings)} finding(s)" if run.ok else f"failed: {run.error}"
         out.append(f"- {run.tool} (solc {run.solc_version or '?'}): {status}")
