@@ -217,7 +217,7 @@ def build_parser() -> argparse.ArgumentParser:
     a = sub.add_parser("audit", help="audit one or more contracts")
     a.add_argument("contracts", nargs="+", help=".sol files or folders (imports are followed)")
     a.add_argument("--out", default="aptchecker-report")
-    a.add_argument("--format", nargs="+", default=["json", "md"], choices=["json", "md", "sarif"])
+    a.add_argument("--format", nargs="+", default=["json", "md"], choices=["json", "md", "html", "sarif"])
     a.add_argument("--print", action="store_true", help="also print the Markdown report")
     _add_audit_options(a)
     a.set_defaults(func=cmd_audit)

@@ -24,7 +24,8 @@ nothing". So before the agents start, a quick scan flags comments and strings th
 invisible and right-to-left-override characters. Flagged lines go to the critic like any other finding, and the
 auditors are told which lines were flagged.
 
-You get Markdown and JSON, and SARIF if you want the results in GitHub code scanning.
+You get Markdown and JSON by default. Add `--format html` for a single page you can open in a browser or send
+to someone, or `sarif` if you want the results in GitHub code scanning.
 
 Claude is the default model (`claude-opus-5-5`). Anything with an OpenAI-style API also works: OpenAI,
 DeepSeek, OpenRouter, xAI, a local Ollama, etc.

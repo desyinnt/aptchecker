@@ -1,7 +1,8 @@
-"""Report output: markdown, json and sarif (sarif is what GitHub code scanning reads)."""
+"""Report output: markdown, json, html and sarif (sarif is what GitHub code scanning reads)."""
 
 from __future__ import annotations
 
+import html
 import json
 from pathlib import Path
 
@@ -83,6 +84,87 @@ def to_sarif(report: AuditReport) -> dict:
     }
 
 
+_HTML_STYLE = """
+body { font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; max-width: 980px; margin: 2rem auto;
+       padding: 0 1rem; color: #1f2328; background: #fff; }
+h1 { font-size: 1.5rem; } h2 { font-size: 1.15rem; margin-top: 2rem; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; padding: .35rem .5rem; border-bottom: 1px solid #d0d7de; vertical-align: top; }
+td.num { font-variant-numeric: tabular-nums; }
+.sev { font-size: 12px; padding: 1px 7px; border-radius: 10px; color: #fff; white-space: nowrap; }
+.critical { background: #82071e; } .high { background: #cf222e; } .medium { background: #9a6700; }
+.low { background: #57606a; } .informational { background: #8c959f; }
+details { border: 1px solid #d0d7de; border-radius: 6px; padding: .5rem .9rem; margin: .7rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+pre { background: #f6f8fa; padding: .7rem; overflow-x: auto; font-size: 13px; border-radius: 6px; }
+.muted { color: #59636e; } .warn { color: #9a6700; }
+@media (prefers-color-scheme: dark) {
+  body { background: #0d1117; color: #e6edf3; } th, td, details { border-color: #30363d; }
+  pre { background: #161b22; } .muted { color: #9198a1; } .warn { color: #d29922; }
+}
+"""
+
+
+def to_html(report: AuditReport) -> str:
+    """One self-contained page, no scripts. Everything from the model or the contract is escaped:
+    a hostile contract shouldn't be able to put markup into the report."""
+    e = html.escape
+    name = Path(report.contract).name
+    reused = sum(t.cached for t in report.traces)
+    meta = (f"{e(report.provider)}:{e(report.model)} &middot; {len(report.candidates)} candidates, "
+            f"{len(report.ranked)} after de-duplication &middot; {report.usage.input_tokens:,} tokens in / "
+            f"{report.usage.output_tokens:,} out &middot; {report.duration_s:.0f}s"
+            + (f" &middot; {reused} agent run(s) from cache" if reused else ""))
+    out = ["<!DOCTYPE html>", '<html lang="en"><head><meta charset="utf-8">',
+           '<meta name="viewport" content="width=device-width, initial-scale=1">',
+           f"<title>APTChecker: {e(name)}</title><style>{_HTML_STYLE}</style></head><body>",
+           f"<h1>APTChecker audit: <code>{e(name)}</code></h1>", f'<p class="muted">{meta}</p>']
+    if report.static_runs:
+        out.append("<ul>")
+        for run in report.static_runs:
+            status = f"{len(run.findings)} finding(s)" if run.ok else f"failed: {e(run.error or '')}"
+            out.append(f"<li>{e(run.tool)} (solc {e(run.solc_version or '?')}): {status}</li>")
+        out.append("</ul>")
+    if report.errors:
+        out.append('<p class="warn"><strong>Warnings</strong></p><ul class="warn">')
+        out += [f"<li>{e(err)}</li>" for err in report.errors]
+        out.append("</ul>")
+    out += ["<h2>Ranked findings</h2>",
+            '<div class="scroll"><table><thead><tr><th>#</th><th>Score</th><th>Verdict</th>'
+            "<th>Severity</th><th>Where</th><th>Vulnerability</th><th>Sources</th></tr></thead><tbody>"]
+    for r in report.ranked:
+        f = r.finding
+        where = e(f.function_name) + (f' <span class="muted">({e(f.file)})</span>' if getattr(f, "file", "") else "")
+        out.append(f'<tr><td class="num">{r.rank}</td><td class="num">{r.score:.2f}</td>'
+                   f"<td>{e(r.review.verdict if r.review else 'unreviewed')}</td>"
+                   f'<td><span class="sev {e(f.severity)}">{e(f.severity)}</span></td><td><code>{where}</code></td>'
+                   f'<td><a href="#f{r.rank}">{e(f.vulnerability)}</a></td>'
+                   f'<td>{e(", ".join(r.supporting_sources))}</td></tr>')
+    out.append("</tbody></table></div>")
+    if not report.ranked:
+        out.append('<p class="muted">No findings.</p>')
+    for r in report.ranked:
+        f = r.finding
+        lines = f" (lines {f.lines[0]}-{f.lines[-1]})" if f.lines else ""
+        out.append(f'<details id="f{r.rank}"{" open" if r.rank <= 3 else ""}><summary>{r.rank}. {e(f.vulnerability)} '
+                   f'<span class="sev {e(f.severity)}">{e(f.severity)}</span></summary>')
+        out.append(f'<p class="muted"><code>{e(f.function_name)}</code>{e(lines)} &middot; {e(f.category)}')
+        if r.review:
+            out.append(f" &middot; critic: correctness {r.review.correctness}/9, severity {r.review.severity}/9, "
+                       f"profitability {r.review.profitability}/9 ({e(r.review.verdict)})")
+        out.append("</p>")
+        for label, text in (("Reason", f.reason), ("Scenario", f.exploit_scenario), ("Fix", f.recommendation),
+                            ("Critic", r.review.criticism if r.review else "")):
+            if text:
+                out.append(f"<p><strong>{label}.</strong> {e(text)}</p>")
+        if f.code:
+            out.append(f"<pre><code>{e(f.code)}</code></pre>")
+        out.append("</details>")
+    out.append("</body></html>")
+    return "\n".join(out) + "\n"
+
+
 def write_report(report: AuditReport, out_dir: str | Path, formats: tuple[str, ...] = ("json", "md")) -> list[Path]:
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -95,6 +177,10 @@ def write_report(report: AuditReport, out_dir: str | Path, formats: tuple[str, .
     if "md" in formats:
         p = out_dir / f"{stem}.md"
         p.write_text(to_markdown(report), encoding="utf-8")
+        written.append(p)
+    if "html" in formats:
+        p = out_dir / f"{stem}.html"
+        p.write_text(to_html(report), encoding="utf-8")
         written.append(p)
     if "sarif" in formats:
         p = out_dir / f"{stem}.sarif"
