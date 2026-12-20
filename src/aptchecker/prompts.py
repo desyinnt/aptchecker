@@ -32,8 +32,8 @@ LENSES: dict[str, Lens] = {
         "selfdestruct, uninitialised storage pointers and misnamed constructors."),
 }
 
-_AUDITOR_TEMPLATE = """You are {title}, one of several independent auditors performing a defensive security review of a \
-Solidity smart contract before it holds user funds.
+_AUDITOR_TEMPLATE = """You are {title}, one of several independent auditors performing a defensive security \
+review of a Solidity smart contract before it holds user funds.
 
 Goal: find vulnerabilities that are real and matter, meaning someone without special privileges could use them to take \
 or lock funds, mint or move tokens without authorisation, take over a privileged role, or break the contract's \
@@ -62,8 +62,8 @@ Use one of these ids for `category`:
 
 _STATIC_HINT_AGENT = ("- You can run {tools}. Their output is a list of hints with many false positives, and they miss "
                       "business-logic bugs; confirm each hint in the code before reporting it.\n")
-_STATIC_HINT_PROMPT = ("- The first message also contains the output of {tools}. Treat it as unverified hints with many "
-                       "false positives; confirm each one in the code before reporting it.\n")
+_STATIC_HINT_PROMPT = ("- The first message also contains the output of {tools}. Treat it as unverified hints "
+                       "with many false positives; confirm each one in the code before reporting it.\n")
 
 
 def auditor_system_prompt(lens: Lens, top_k: int, static_tools: list[str], static_mode: str) -> str:

@@ -68,7 +68,8 @@ def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
     return tools
 
 
-def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: LLMProvider | None = None) -> AuditReport:
+def audit_contract(path: str | Path, cfg: AuditConfig | None = None,
+                   provider: LLMProvider | None = None) -> AuditReport:
     cfg = cfg or AuditConfig()
     started = time.time()
     provider = provider or get_provider(cfg.provider, cfg.model, base_url=cfg.base_url)

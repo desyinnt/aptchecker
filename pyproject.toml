@@ -25,13 +25,21 @@ dependencies = [
 [project.optional-dependencies]
 openai = ["openai>=1.40"]
 static = ["slither-analyzer>=0.10", "solc-select>=1.0"]
-dev = ["pytest>=8", "openai>=1.40"]
+dev = ["pytest>=8", "openai>=1.40", "ruff>=0.5"]
 
 [project.scripts]
 aptchecker = "aptchecker.cli:main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/aptchecker"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py310"
+extend-exclude = [".venv*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -58,7 +58,7 @@ def main() -> None:
     match_scores, other_scores = [], []
     mention_ok = mention_total = 0
     top5_duplicates = []
-    for sid, path in zip(ids, merged_files):
+    for sid, path in zip(ids, merged_files, strict=True):
         sample = samples[sid]
         items = json.loads(path.read_text())
         ranked = json.loads((RAW / "ranker" / f"{sid}_merged_ranker.json").read_text())
