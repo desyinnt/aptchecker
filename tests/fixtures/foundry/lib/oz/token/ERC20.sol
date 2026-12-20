@@ -1,0 +1,11 @@
+pragma solidity ^0.8.0;
+
+contract ERC20 {
+    mapping(address => uint256) public balanceOf;
+    uint256 public totalSupply;
+
+    function _mint(address to, uint256 amount) internal {
+        balanceOf[to] += amount;
+        totalSupply += amount;
+    }
+}

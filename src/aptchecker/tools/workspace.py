@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..models import StaticRun
+from .imports import ImportResolver
 from .solidity import SoliditySource
 from .static import STATIC_TOOLS, summarize_for_agent
 
@@ -28,18 +29,8 @@ class Tool:
         return self.handler(**(arguments or {}))
 
 
-def _resolve_import(spec: str, importer: Path, root: Path) -> Path | None:
-    # relative imports resolve from the importing file; bare ones ("contracts/X.sol") we try from
-    # the audited file's folder. Remapped packages (@openzeppelin/..., lib/forge-std/...) aren't followed.
-    tries = [importer.parent / spec] if spec.startswith(("./", "../")) else [root / spec, importer.parent / spec]
-    for candidate in tries:
-        candidate = candidate.resolve()
-        if candidate.is_file():
-            return candidate
-    return None
-
-
-def _collect_files(main: Path, main_src: SoliditySource) -> tuple[dict[str, SoliditySource], list[str]]:
+def _collect_files(main: Path, main_src: SoliditySource,
+                   resolver: ImportResolver) -> tuple[dict[str, SoliditySource], list[str]]:
     root = main.parent
     files = {main.name: main_src}
     unresolved: list[str] = []
@@ -48,7 +39,7 @@ def _collect_files(main: Path, main_src: SoliditySource) -> tuple[dict[str, Soli
     while queue:
         current, src = queue.pop(0)
         for spec in src.imports:
-            target = _resolve_import(spec, current, root)
+            target = resolver.resolve(spec, current)
             if target is None:
                 if spec not in unresolved:
                     unresolved.append(spec)
@@ -70,6 +61,8 @@ class ContractWorkspace:
     static_options: dict[str, dict] = field(default_factory=dict)
     files: dict[str, SoliditySource] = field(default_factory=dict)  # display path -> source, audited file first
     unresolved_imports: list[str] = field(default_factory=list)
+    remappings: list[str] = field(default_factory=list)  # "prefix=/abs/path/" for the compiler
+    project_root: Path | None = None
     _static: dict[str, StaticRun] = field(default_factory=dict)
     _locks: dict[str, threading.Lock] = field(default_factory=lambda: {t: threading.Lock() for t in STATIC_TOOLS})
 
@@ -81,9 +74,11 @@ class ContractWorkspace:
     def load(cls, path: str | Path, static_options: dict[str, dict] | None = None) -> "ContractWorkspace":
         path = Path(path).resolve()
         source = SoliditySource.from_file(path)
-        files, unresolved = _collect_files(path, source)
+        resolver = ImportResolver.for_file(path)
+        files, unresolved = _collect_files(path, source, resolver)
         return cls(path=path, source=source, static_options=static_options or {}, files=files,
-                   unresolved_imports=unresolved)
+                   unresolved_imports=unresolved, remappings=resolver.compiler_remappings(),
+                   project_root=resolver.root)
 
     @property
     def name(self) -> str:
@@ -135,7 +130,10 @@ class ContractWorkspace:
         """At most one run per tool and contract; parallel callers wait for the same run."""
         with self._locks[tool]:
             if tool not in self._static:
-                self._static[tool] = STATIC_TOOLS[tool](self.path, self.source, files=self.files,
+                extra = {}
+                if tool == "slither" and self.remappings:
+                    extra = {"remappings": self.remappings, "project_root": self.project_root}
+                self._static[tool] = STATIC_TOOLS[tool](self.path, self.source, files=self.files, **extra,
                                                         **self.static_options.get(tool, {}))
             return self._static[tool]
 

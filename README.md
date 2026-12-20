@@ -55,9 +55,11 @@ aptchecker audit Token.sol --provider ollama --model qwen2.5-coder:32b
 aptchecker static Token.sol                 # just slither, no LLM
 ```
 
-Imports are followed: relative ones (`./lib/Ownable.sol`) and plain paths next to the file get loaded and
-shown to the agents, and findings can point into those files. Remapped packages like `@openzeppelin/...` aren't
-resolved yet; the agents are told they're missing. You can also pass a folder, which audits every `.sol` file in
+Imports are followed and shown to the agents, and findings can point into those files. Besides relative paths
+(`./lib/Ownable.sol`) this understands Foundry remappings (`remappings.txt` or `remappings` in `foundry.toml`)
+and packages in `node_modules/`, so `@openzeppelin/...` works in both Foundry and Hardhat projects. Slither gets
+the same remappings, and you don't need forge or Hardhat installed. Anything still missing is listed for the
+agents. You can also pass a folder, which audits every `.sol` file in
 it and skips `lib/`, `node_modules/`, tests and build output.
 
 A few flags:
