@@ -71,6 +71,8 @@ A few flags:
 - `--static-mode prompt`: paste the analyzer output into the prompt instead (what v1 did)
 - `--no-critic`, `--no-dedupe`: for ablations
 - `--effort`: Claude's effort level (default `high`)
+- `--fail-on high`: exit with status 1 if a finding at that severity or above isn't rejected by the critic, so
+  the audit can fail a CI job (findings without a critic review count, to be on the safe side)
 
 From Python:
 
