@@ -44,6 +44,7 @@ aptchecker audit Token.sol --auditors 3 --static slither mythril --format md jso
 aptchecker audit Token.sol --provider deepseek
 aptchecker audit Token.sol --provider ollama --model qwen2.5-coder:32b
 aptchecker static Token.sol                 # 只跑 slither，不用大模型
+aptchecker audit contracts/ --fail-on high  # 有 high 及以上、且没被审查员否掉的问题时返回 1，可以直接当 CI 检查
 ```
 
 会跟着 import 走，把引入的文件也给 agent 看，发现的问题也可以落在这些文件里。除了相对路径（`./lib/Ownable.sol`），

@@ -13,6 +13,7 @@ from pathlib import Path
 from . import __version__
 from .agents.ranker import RankerConfig
 from .llm import PROVIDERS, LLMError, get_provider
+from .gate import blocking_findings
 from .pipeline import AuditConfig, audit_contract
 from .prompts import LENSES
 from .report import to_markdown, write_report
@@ -89,6 +90,7 @@ def cmd_audit(args: argparse.Namespace) -> int:
     if not contracts:
         print("error: no .sol files found", file=sys.stderr)
         return 2
+    blocking = []
     for contract in contracts:
         print(f"Auditing {contract} with {provider.describe()} ...", file=sys.stderr)
         report = audit_contract(contract, cfg, provider)
@@ -98,6 +100,14 @@ def cmd_audit(args: argparse.Namespace) -> int:
         print("Wrote " + ", ".join(str(p) for p in paths), file=sys.stderr)
         for err in report.errors:
             print(f"warning: {err}", file=sys.stderr)
+        if args.fail_on:
+            blocking += [(Path(contract).name, r) for r in blocking_findings(report, args.fail_on)]
+    if blocking:
+        print(f"\n--fail-on {args.fail_on}: {len(blocking)} finding(s) at that severity or above:", file=sys.stderr)
+        for name, r in blocking:
+            print(f"  {name}: [{r.finding.severity}] {r.finding.vulnerability} in {r.finding.function_name}",
+                  file=sys.stderr)
+        return 1
     return 0
 
 
@@ -219,6 +229,8 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--out", default="aptchecker-report")
     a.add_argument("--format", nargs="+", default=["json", "md"], choices=["json", "md", "sarif"])
     a.add_argument("--print", action="store_true", help="also print the Markdown report")
+    a.add_argument("--fail-on", default=None, choices=["critical", "high", "medium", "low"],
+                   help="exit with status 1 if a finding at this severity or above isn't rejected by the critic")
     _add_audit_options(a)
     a.set_defaults(func=cmd_audit)
 
