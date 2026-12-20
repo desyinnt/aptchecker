@@ -59,6 +59,7 @@ Foundry 和 Hardhat 项目里的 `@openzeppelin/...` 都能找到。Slither 也�
 ```bash
 aptchecker bench --out results/runs/opus --jobs 4
 aptchecker eval results/runs/opus
+aptchecker compare results/runs/opus results/runs/opus-no-critic --names Full "No critic"   # 多次实验对比
 python scripts/static_baseline.py --tools slither
 python scripts/legacy_v1_eval.py
 ```
