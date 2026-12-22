@@ -44,5 +44,6 @@ a finding has to be in one of those functions to count.
 ## License
 
 These contracts are other people's code and keep their original terms (SWC Registry and SolidiFI are on
-GitHub; the CVE contracts are verified source from Etherscan). They're included unchanged for research. Check
+GitHub; the CVE contracts are verified source from Etherscan). They're included for research. The code is
+unchanged; in 13 files (`2018-17877`, `buggy_2*`, `buggy_3*`) comments that weren't in English were translated. Check
 the original source before reusing them for anything else.

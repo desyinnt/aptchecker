@@ -31,7 +31,7 @@ from .jobs import FINISHED, JobStore
 log = logging.getLogger("aptchecker.web")
 
 MAX_BODY = 10_000_000
-ASSETS = {"app.js": "text/javascript", "i18n.js": "text/javascript", "examples.js": "text/javascript",
+ASSETS = {"app.js": "text/javascript", "texts.js": "text/javascript", "examples.js": "text/javascript",
           "style.css": "text/css"}
 DOWNLOADS: dict[str, tuple[str, Callable]] = {
     "json": ("application/json", lambda r: r.model_dump_json(indent=2)),

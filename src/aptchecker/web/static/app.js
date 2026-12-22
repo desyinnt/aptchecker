@@ -72,14 +72,14 @@ function toast(message) {
   toastTimer = setTimeout(() => el.classList.remove("on"), 6000);
 }
 
-const number = (n) => n.toLocaleString(lang === "zh" ? "zh-CN" : "en");
+const number = (n) => n.toLocaleString("en");
 const seconds = (s) => (s < 60 ? `${s.toFixed(s < 10 ? 1 : 0)}s` : `${Math.floor(s / 60)}m ${Math.round(s % 60)}s`);
 const billable = (u) => u.input_tokens + u.cache_creation_input_tokens + u.output_tokens;
 
 function when(timestamp) {
   const date = new Date(timestamp * 1000);
   const today = date.toDateString() === new Date().toDateString();
-  return date.toLocaleString(lang === "zh" ? "zh-CN" : "en",
+  return date.toLocaleString("en",
     today ? { hour: "2-digit", minute: "2-digit" } : { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
@@ -112,15 +112,7 @@ function renderSide() {
       })),
     h("footer", {},
       h("button", { class: "link", onclick: () => picker.click() }, t("openReport")), picker,
-      h("button", { class: "link", onclick: switchLanguage }, t("language")),
       h("p", { class: "muted" }, t("local"))));
-}
-
-function switchLanguage() {
-  lang = lang === "zh" ? "en" : "zh";
-  localStorage.setItem("aptchecker.lang", lang);
-  document.documentElement.lang = lang;
-  route();
 }
 
 async function refreshJobs() {
@@ -635,7 +627,6 @@ document.addEventListener("drop", (event) => {
 window.addEventListener("hashchange", route);
 
 (async () => {
-  document.documentElement.lang = lang;
   try {
     [state.env, state.jobs] = await Promise.all([api("api/environment"), api("api/audits")]);
   } catch (error) {

@@ -257,8 +257,8 @@ def test_other_unusable_uploads():
                 files(*(f"{i}.sol" for i in range(500))), [{"name": "A.sol", "content": "x" * 3_000_000}]):
         with pytest.raises(ValueError):
             check_files(bad)
-    good = ["@oz/token/ERC20.sol", "remappings.txt", "src\\B.sol", "\u5408\u7ea6.sol"]
-    assert list(check_files(files(*good))) == ["@oz/token/ERC20.sol", "remappings.txt", "src/B.sol", "\u5408\u7ea6.sol"]
+    good = ["@oz/token/ERC20.sol", "remappings.txt", "src\\B.sol", "caf\u00e9.sol"]
+    assert list(check_files(files(*good))) == ["@oz/token/ERC20.sol", "remappings.txt", "src/B.sol", "caf\u00e9.sol"]
 
 
 def test_options_are_limited_to_known_settings():
@@ -274,11 +274,9 @@ def test_options_are_limited_to_known_settings():
 
 # ---- the page's texts
 
-def test_both_languages_have_every_text():
+def test_every_text_the_page_uses_exists():
     static = resources.files("aptchecker.web").joinpath("static")
-    i18n, app = (static.joinpath(name).read_text(encoding="utf-8") for name in ("i18n.js", "app.js"))
-    english, chinese = i18n.split("\n  zh: {")
-    keys = [set(re.findall(r'(?:^|[,{])\s*(\w+): "', part, re.M)) for part in (english, chinese)]
-    assert keys[0] == keys[1] and len(keys[0]) > 80
+    texts, app = (static.joinpath(name).read_text(encoding="utf-8") for name in ("texts.js", "app.js"))
+    keys = set(re.findall(r'(?:^|,)\s*(\w+): "', texts, re.M))
     used = set(re.findall(r'\bt\("(\w+)"', app))
-    assert used <= keys[0], used - keys[0]
+    assert len(used) > 50 and used <= keys, used - keys
