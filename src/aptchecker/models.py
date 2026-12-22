@@ -85,6 +85,7 @@ class RankedFinding(BaseModel):
     review: Optional[CriticReview] = None
     supporting_sources: list[str] = Field(default_factory=list)
     merged_ids: list[str] = Field(default_factory=list)
+    known: bool = False  # already in the --baseline report
 
 
 class TokenUsage(BaseModel):

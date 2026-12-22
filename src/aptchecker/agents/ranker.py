@@ -30,7 +30,8 @@ def score(review: CriticReview | None, finding: Finding, cfg: RankerConfig) -> f
                  + cfg.w_profitability * review.profitability, 4)
 
 
-def _dedupe_key(f: Finding) -> tuple[str, str, str]:
+def finding_key(f: Finding) -> tuple[str, str, str]:
+    """Two findings with the same key are the same issue."""
     func = normalize_function_name(f.function_name)
     if f.category != "other":
         return f.file, func, f.category
@@ -57,7 +58,7 @@ def rank(findings: list[Finding], reviews: list[CriticReview], cfg: RankerConfig
     groups: dict[tuple[str, ...], RankedFinding] = {}
     ranked: list[RankedFinding] = []
     for s, f, review in scored:
-        key = _dedupe_key(f) if cfg.dedupe else (f.id, "")
+        key = finding_key(f) if cfg.dedupe else (f.id, "")
         if key in groups:
             head = groups[key]
             head.merged_ids.append(f.id)

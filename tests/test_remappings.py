@@ -1,5 +1,8 @@
 from pathlib import Path
 
+from aptchecker import cli
+from aptchecker.models import StaticRun
+from aptchecker.tools import workspace
 from aptchecker.tools.imports import ImportResolver, find_project_root, load_remappings
 from aptchecker.tools.solidity import SoliditySource
 from aptchecker.tools.static import normalize_slither, slither_command
@@ -78,3 +81,16 @@ def test_single_contract_sources_are_untouched():
     ws = ContractWorkspace.load(FIXTURES / "Wallet.sol")
     assert ws.remappings == [] and ws.files == {"Wallet.sol": ws.source}
     assert ws.render_sources() == src.numbered()
+
+
+def test_static_command_passes_imports_and_remappings_on(monkeypatch, capsys):
+    seen = {}
+
+    def slither(path, source, **kwargs):
+        seen.update(kwargs)
+        return StaticRun(tool="slither", ok=True)
+
+    monkeypatch.setitem(workspace.STATIC_TOOLS, "slither", slither)
+    assert cli.main(["static", str(FOUNDRY / "src/Token.sol"), "--tools", "slither", "--json"]) == 0
+    assert '"ok": true' in capsys.readouterr().out
+    assert len(seen["files"]) == 3 and len(seen["remappings"]) == 2 and seen["project_root"] == FOUNDRY.resolve()

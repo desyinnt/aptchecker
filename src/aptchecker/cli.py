@@ -1,4 +1,4 @@
-"""aptchecker command line: audit, bench, eval, static, doctor."""
+"""aptchecker command line: audit, serve, bench, eval, compare, static, doctor."""
 
 from __future__ import annotations
 
@@ -12,8 +12,10 @@ from pathlib import Path
 
 from . import __version__
 from .agents.ranker import RankerConfig
+from .baseline import load_baseline, mark_known
+from .control import RunControl
+from .gate import audit_failed, blocking_findings
 from .llm import PROVIDERS, LLMError, get_provider
-from .gate import blocking_findings
 from .pipeline import AuditConfig, audit_contract
 from .prompts import LENSES
 from .report import to_markdown, write_report
@@ -42,6 +44,8 @@ def _add_audit_options(p: argparse.ArgumentParser) -> None:
     a.add_argument("--max-turns", type=int, default=16)
     a.add_argument("--cache-dir", default=None,
                    help="keep finished agent runs here and reuse them (free re-runs, controlled ablations)")
+    a.add_argument("--token-budget", type=int, default=None,
+                   help="soft limit on tokens per contract; agents over it get one last turn to submit")
     a.add_argument("--no-critic", action="store_true", help="skip the critic agent (ablation)")
     a.add_argument("--no-dedupe", action="store_true", help="do not merge duplicate findings in the ranker")
     a.add_argument("--auditor-temperature", type=float, default=0.7)
@@ -62,6 +66,7 @@ def _config_from_args(args: argparse.Namespace) -> AuditConfig:
         static_candidates=bool(args.static_tools) and not args.no_static_candidates,
         use_critic=not args.no_critic, max_turns=args.max_turns, max_tokens=args.max_tokens, effort=args.effort,
         auditor_temperature=args.auditor_temperature, cache_dir=args.cache_dir,
+        token_budget=args.token_budget, static_only=getattr(args, "static_only", False),
         ranker=RankerConfig(dedupe=not args.no_dedupe))
 
 
@@ -83,23 +88,54 @@ def expand_contract_paths(paths: list[str]) -> list[Path]:
     return out
 
 
+def print_progress(kind: str, data: dict) -> None:
+    """One short stderr line per event, so a long audit doesn't look stuck."""
+    who = data.get("agent") or data.get("tool", "")
+    if kind == "tool_call":
+        line = data["call"]
+    elif kind == "agent_done":
+        line = data["error"] or ("reused from cache" if data["cached"] else
+                                 f"done, {data['turns']} turns, {data['tokens']:,} tokens")
+    elif kind == "static_done":
+        line = f"{data['findings']} finding(s)" if data["ok"] else f"failed: {data['error']}"
+    elif kind in ("agent_start", "static_start"):
+        line = "started"
+    else:
+        return
+    print(f"  {who:<20} {line}", file=sys.stderr, flush=True)
+
+
 def cmd_audit(args: argparse.Namespace) -> int:
     cfg = _config_from_args(args)
-    provider = get_provider(cfg.provider, cfg.model, base_url=cfg.base_url)
+    provider = None if cfg.static_only else get_provider(cfg.provider, cfg.model, base_url=cfg.base_url)
     contracts = expand_contract_paths(args.contracts)
     if not contracts:
         print("error: no .sol files found", file=sys.stderr)
         return 2
-    blocking = []
+    baseline = None
+    if args.baseline:  # read it first: --out may well be the same folder
+        try:
+            baseline = load_baseline(args.baseline)
+        except (OSError, ValueError) as exc:
+            print(f"error: --baseline: {exc}", file=sys.stderr)
+            return 2
+    progress = sys.stderr.isatty() if args.progress is None else args.progress
+    blocking, failed = [], []
     for contract in contracts:
-        print(f"Auditing {contract} with {provider.describe()} ...", file=sys.stderr)
-        report = audit_contract(contract, cfg, provider)
+        how = provider.describe() if provider else "static analysis only"
+        print(f"Auditing {contract} with {how} ...", file=sys.stderr)
+        report = audit_contract(contract, cfg, provider, control=RunControl(print_progress if progress else None))
+        if baseline is not None:
+            known = mark_known(report, baseline)
+            print(f"{known} of {len(report.ranked)} finding(s) were already in the baseline", file=sys.stderr)
         paths = write_report(report, args.out, tuple(args.format))
         if args.print:
             print(to_markdown(report, limit=10))
         print("Wrote " + ", ".join(str(p) for p in paths), file=sys.stderr)
         for err in report.errors:
             print(f"warning: {err}", file=sys.stderr)
+        if audit_failed(report):
+            failed.append(Path(contract).name)
         if args.fail_on:
             blocking += [(Path(contract).name, r) for r in blocking_findings(report, args.fail_on)]
     if blocking:
@@ -108,6 +144,10 @@ def cmd_audit(args: argparse.Namespace) -> int:
             print(f"  {name}: [{r.finding.severity}] {r.finding.vulnerability} in {r.finding.function_name}",
                   file=sys.stderr)
         return 1
+    if args.fail_on and failed:
+        print(f"\n--fail-on {args.fail_on}: no result for {', '.join(failed)}, the audit itself failed (see the "
+              "warnings above)", file=sys.stderr)
+        return 2
     return 0
 
 
@@ -190,12 +230,12 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
 
 def cmd_static(args: argparse.Namespace) -> int:
-    from .tools.solidity import SoliditySource
-    from .tools.static import STATIC_TOOLS, summarize_for_agent
+    from .tools.static import summarize_for_agent
+    from .tools.workspace import ContractWorkspace
 
-    source = SoliditySource.from_file(args.contract)
+    ws = ContractWorkspace.load(args.contract)  # so imports and remappings work here too
     for tool in args.tools:
-        run = STATIC_TOOLS[tool](args.contract, source)
+        run = ws.static(tool)
         print(run.model_dump_json(indent=2) if args.json else summarize_for_agent(run, max_items=100))
     return 0
 
@@ -218,6 +258,16 @@ def cmd_doctor(_: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_serve(args: argparse.Namespace) -> int:
+    from .web import serve
+
+    try:
+        return serve(args.port, args.root, cache_dir=args.cache_dir, open_browser=args.open)
+    except OSError as exc:
+        print(f"error: can't listen on port {args.port}: {exc.strerror}", file=sys.stderr)
+        return 2
+
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="aptchecker", description="Multi-agent LLM auditor for Solidity contracts")
     p.add_argument("--version", action="version", version=f"aptchecker {__version__}")
@@ -231,8 +281,22 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--print", action="store_true", help="also print the Markdown report")
     a.add_argument("--fail-on", default=None, choices=["critical", "high", "medium", "low"],
                    help="exit with status 1 if a finding at this severity or above isn't rejected by the critic")
+    a.add_argument("--baseline", default=None, metavar="REPORT",
+                   help="earlier JSON report (or a folder of them): findings already in it are marked as known and "
+                        "don't count for --fail-on")
+    a.add_argument("--static-only", action="store_true",
+                   help="no model, no API key: just slither/mythril and the injection scan")
+    a.add_argument("--progress", action=argparse.BooleanOptionalAction, default=None,
+                   help="print what the agents are doing (default: only in a terminal)")
     _add_audit_options(a)
     a.set_defaults(func=cmd_audit)
+
+    w = sub.add_parser("serve", help="open the web UI (only reachable from this machine)")
+    w.add_argument("--port", type=int, default=8765)
+    w.add_argument("--root", default="aptchecker-report/web", help="folder where audits and their sources are kept")
+    w.add_argument("--cache-dir", default=None, help="reuse finished agent runs from this folder")
+    w.add_argument("--open", action="store_true", help="open the page in your browser")
+    w.set_defaults(func=cmd_serve)
 
     b = sub.add_parser("bench", help="audit every contract of a labelled dataset")
     b.add_argument("--dataset", default="data")

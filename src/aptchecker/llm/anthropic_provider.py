@@ -63,6 +63,10 @@ class AnthropicSession(ChatSession):
                     message = stream.get_final_message()
         except anthropic.AuthenticationError as exc:
             raise LLMError("Anthropic authentication failed: run `ant auth login` or set ANTHROPIC_API_KEY") from exc
+        except TypeError as exc:  # what the SDK raises when it finds no credentials at all
+            if "authentication" not in str(exc):
+                raise
+            raise LLMError("No Anthropic credentials found: run `ant auth login` or set ANTHROPIC_API_KEY") from exc
         except anthropic.NotFoundError as exc:
             raise LLMError(f"Unknown Anthropic model {self._model!r}") from exc
         except anthropic.RateLimitError as exc:

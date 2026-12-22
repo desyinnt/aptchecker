@@ -37,7 +37,7 @@ def to_markdown(report: AuditReport, limit: int | None = None) -> str:
     out += ["", "## Ranked findings", "",
             "| # | Score | Verdict | Function | Vulnerability | Sources |", "|---|---|---|---|---|---|"]
     for r in ranked:
-        verdict = r.review.verdict if r.review else "unreviewed"
+        verdict = (r.review.verdict if r.review else "unreviewed") + (", known" if r.known else "")
         out.append(f"| {r.rank} | {r.score:.2f} | {verdict} | `{_md_escape(r.finding.function_name)}` | "
                    f"{_md_escape(r.finding.vulnerability)} | {', '.join(r.supporting_sources)} |")
     for r in ranked:
@@ -75,6 +75,8 @@ def to_sarif(report: AuditReport) -> dict:
             "properties": {"rank": r.rank, "score": r.score, "sources": r.supporting_sources,
                            "verdict": r.review.verdict if r.review else None},
         }
+        if r.known:
+            result["baselineState"] = "unchanged"
         results.append(result)
     return {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
@@ -137,7 +139,7 @@ def to_html(report: AuditReport) -> str:
         f = r.finding
         where = e(f.function_name) + (f' <span class="muted">({e(f.file)})</span>' if getattr(f, "file", "") else "")
         out.append(f'<tr><td class="num">{r.rank}</td><td class="num">{r.score:.2f}</td>'
-                   f"<td>{e(r.review.verdict if r.review else 'unreviewed')}</td>"
+                   f"<td>{e(r.review.verdict if r.review else 'unreviewed')}{', known' if r.known else ''}</td>"
                    f'<td><span class="sev {e(f.severity)}">{e(f.severity)}</span></td><td><code>{where}</code></td>'
                    f'<td><a href="#f{r.rank}">{e(f.vulnerability)}</a></td>'
                    f'<td>{e(", ".join(r.supporting_sources))}</td></tr>')

@@ -30,6 +30,8 @@ jobs:
           python-version: "3.12"
       - name: Ruff
         run: pip install ruff && ruff check .
+      - name: JavaScript syntax
+        run: for f in src/aptchecker/web/static/*.js; do node --check "$f"; done
 
   package:
     runs-on: ubuntu-latest
@@ -46,4 +48,8 @@ jobs:
           /tmp/pkg/bin/pip install dist/*.whl
           /tmp/pkg/bin/aptchecker --version
           /tmp/pkg/bin/aptchecker static --help > /dev/null
+          /tmp/pkg/bin/aptchecker serve --port 8765 --root /tmp/web &
+          for path in "" static/app.js static/i18n.js static/examples.js static/style.css api/environment; do
+            curl -sSf --retry 10 --retry-delay 1 --retry-connrefused -o /dev/null "http://127.0.0.1:8765/$path"
+          done
           /tmp/pkg/bin/python -c "import importlib, pkgutil, aptchecker; [importlib.import_module(m.name) for m in pkgutil.walk_packages(aptchecker.__path__, 'aptchecker.')]"

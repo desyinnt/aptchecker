@@ -46,22 +46,41 @@ For Claude, run `ant auth login` or set `ANTHROPIC_API_KEY`. Other providers use
 (`OPENAI_API_KEY`, `DEEPSEEK_API_KEY`, ...). They can live in a `.env` file. `aptchecker doctor` shows what
 it found.
 
-## Usage
+## Web UI
+
+```bash
+aptchecker serve --open        # http://127.0.0.1:8765
+```
+
+![Findings on the left, the contract with the affected lines marked on the right](docs/ui.jpg)
+
+Paste a contract, drop files or add a whole folder, then pick "Static analysis" (free, only runs the analyzers) or
+"LLM agents". While it runs you see what each agent is doing and can stop it. Afterwards the findings sit next to the
+code, and the report can be downloaded in all four formats. Reports from the command line open there too
+("Open a report").
+
+The server only listens on your own machine and there's no login, so don't put it behind a public proxy; for a remote
+box, use an SSH tunnel. API keys come from the environment and never show up in the page. Uploaded sources and reports
+are kept in `aptchecker-report/web` until you delete them.
+
+## Command line
 
 ```bash
 aptchecker audit Token.sol --print          # writes aptchecker-report/Token.md and .json
 aptchecker audit Token.sol --auditors 3 --static slither mythril --format md json sarif
 aptchecker audit Token.sol --provider deepseek
 aptchecker audit Token.sol --provider ollama --model qwen2.5-coder:32b
-aptchecker static Token.sol                 # just slither, no LLM
+aptchecker audit Token.sol --static-only    # slither + injection scan, no LLM, no key
+aptchecker static Token.sol                 # raw slither output
 ```
 
 Imports are followed and shown to the agents, and findings can point into those files. Besides relative paths
 (`./lib/Ownable.sol`) this understands Foundry remappings (`remappings.txt` or `remappings` in `foundry.toml`)
 and packages in `node_modules/`, so `@openzeppelin/...` works in both Foundry and Hardhat projects. Slither gets
 the same remappings, and you don't need forge or Hardhat installed. Anything still missing is listed for the
-agents. You can also pass a folder, which audits every `.sol` file in
-it and skips `lib/`, `node_modules/`, tests and build output.
+agents. Imports that point outside the project (the git checkout, or the folder with `foundry.toml` and the like) are
+not followed, because whatever gets read ends up in a prompt. You can also pass a folder, which audits every `.sol`
+file in it and skips `lib/`, `node_modules/`, tests and build output.
 
 A few flags:
 
@@ -72,7 +91,13 @@ A few flags:
 - `--no-critic`, `--no-dedupe`: for ablations
 - `--effort`: Claude's effort level (default `high`)
 - `--fail-on high`: exit with status 1 if a finding at that severity or above isn't rejected by the critic, so
-  the audit can fail a CI job (findings without a critic review count, to be on the safe side)
+  the audit can fail a CI job (findings without a critic review count, to be on the safe side). If the audit itself
+  didn't work, say because the key is missing, the status is 2
+- `--baseline old-report.json`: findings that were already in an earlier report (or a folder of them) are marked
+  "known" and don't count for `--fail-on`. They're matched by file, function and category, so moving code around is
+  fine, but a second bug of the same kind in the same function counts as known too
+- `--token-budget 300000`: soft limit per contract. Agents over it get one last turn to submit what they have, so
+  expect to end up a bit above it. Cache reads don't count
 
 From Python:
 
@@ -131,7 +156,7 @@ Stuff I fixed along the way:
   Slither's JSON and the compiler the pragma asks for
 - Mythril output was parsed with regexes
 - code was squashed onto one line before going to the model, so findings had no line numbers
-- the old React/Node demo passed file names straight into shell commands, so I dropped it
+- the old React/Node demo passed file names straight into shell commands, so I dropped it (`aptchecker serve` is a new one)
 
 ## Tests
 

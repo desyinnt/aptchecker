@@ -5,6 +5,10 @@ Order for a non-relative import like `@openzeppelin/contracts/access/Ownable.sol
   2. the path from the project root, then from the audited file's folder
   3. node_modules/, looked up from the importing file's folder towards the project root
 Relative imports (`./`, `../`) always resolve from the importing file.
+
+The code being audited is untrusted, and whatever we resolve ends up in a prompt. So an import is only
+followed if it really is a `.sol` file and sits inside the project (see `find_boundary`). Otherwise
+`import "../../.ssh/id_rsa"` would send that file to a model provider.
 """
 
 from __future__ import annotations
@@ -17,16 +21,28 @@ _ROOT_MARKERS = ("foundry.toml", "remappings.txt", "hardhat.config.js", "hardhat
                  ".git")
 
 
-def find_project_root(start: Path, max_up: int = 8) -> Path:
-    """Closest folder at or above `start` that looks like a project root; `start` if none is found."""
+def find_project_root(start: Path, max_up: int = 8, stop: Path | None = None) -> Path:
+    """Closest folder at or above `start` that looks like a project root; `start` if none is found.
+
+    With `stop` the search never leaves that folder, and `stop` itself is the fallback."""
     current = start
     for _ in range(max_up):
         if any((current / marker).exists() for marker in _ROOT_MARKERS):
             return current
-        if current.parent == current:
+        if current in (current.parent, stop):
             break
         current = current.parent
-    return start
+    return stop or start
+
+
+def find_boundary(root: Path) -> Path | None:
+    """Imports may not leave this folder: the git checkout around the project, or the project itself.
+
+    A loose file that belongs to neither has no boundary; there only the `.sol` rule applies."""
+    for folder in (root, *root.parents):
+        if (folder / ".git").exists():
+            return folder
+    return root if any((root / marker).exists() for marker in _ROOT_MARKERS) else None
 
 
 def load_remappings(root: Path) -> list[tuple[str, Path]]:
@@ -65,29 +81,37 @@ class ImportResolver:
     main_dir: Path
     root: Path
     remappings: list[tuple[str, Path]] = field(default_factory=list)
+    boundary: Path | None = None
     # remappings we had to invent for node_modules packages, so the compiler can find them too
     node_modules: dict[str, Path] = field(default_factory=dict)
 
     @classmethod
-    def for_file(cls, main: Path) -> "ImportResolver":
-        root = find_project_root(main.parent)
-        return cls(main_dir=main.parent, root=root, remappings=load_remappings(root))
+    def for_file(cls, main: Path, confine_to: Path | None = None) -> "ImportResolver":
+        """`confine_to` is a hard limit for the project root and for imports (used for uploads)."""
+        root = find_project_root(main.parent, stop=confine_to)
+        boundary = confine_to or find_boundary(root)
+        remappings = [(prefix, target) for prefix, target in load_remappings(root) if _inside(target, boundary)]
+        return cls(main_dir=main.parent, root=root, remappings=remappings, boundary=boundary)
+
+    def _existing(self, path: Path) -> Path | None:
+        path = path.resolve()  # follows symlinks, so a link can't smuggle something in either
+        return path if path.suffix == ".sol" and path.is_file() and _inside(path, self.boundary) else None
 
     def resolve(self, spec: str, importer: Path) -> Path | None:
         if spec.startswith(("./", "../")):
-            return _existing(importer.parent / spec)
+            return self._existing(importer.parent / spec)
         for prefix, target in self.remappings:
             if spec.startswith(prefix):
-                hit = _existing(target / spec[len(prefix):])
+                hit = self._existing(target / spec[len(prefix):])
                 if hit:
                     return hit
         for base in (self.root, self.main_dir, importer.parent):
-            hit = _existing(base / spec)
+            hit = self._existing(base / spec)
             if hit:
                 return hit
         folder = importer.parent
         while True:
-            hit = _existing(folder / "node_modules" / spec)
+            hit = self._existing(folder / "node_modules" / spec)
             if hit:
                 prefix = _package_prefix(spec)
                 self.node_modules.setdefault(prefix, (folder / "node_modules" / prefix).resolve())
@@ -102,6 +126,5 @@ class ImportResolver:
         return [f"{prefix}={target.as_posix().rstrip('/')}/" for prefix, target in pairs]
 
 
-def _existing(path: Path) -> Path | None:
-    path = path.resolve()
-    return path if path.is_file() else None
+def _inside(path: Path, boundary: Path | None) -> bool:
+    return boundary is None or path == boundary or boundary in path.parents

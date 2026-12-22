@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ..control import RunControl
 from ..llm.base import GenerationConfig, LLMProvider, ToolSpec
 from ..models import AgentTrace, Finding
 from ..prompts import Lens, auditor_system_prompt, auditor_task
@@ -83,7 +84,8 @@ class FindingsSubmission:
 
 def run_auditor(provider: LLMProvider, ws: ContractWorkspace, lens: Lens, *, top_k: int, static_tools: list[str],
                 static_mode: str, gen: GenerationConfig, max_turns: int,
-                notes: list[str] | None = None) -> tuple[list[Finding], AgentTrace]:
+                notes: list[str] | None = None,
+                control: RunControl | None = None) -> tuple[list[Finding], AgentTrace]:
     agent_tools = list(static_tools) if static_mode == "agent" else []
     summaries = None
     if static_mode == "prompt" and static_tools:
@@ -97,7 +99,8 @@ def run_auditor(provider: LLMProvider, ws: ContractWorkspace, lens: Lens, *, top
     if notes:
         task += "\n\n" + "\n\n".join(notes)
     trace = run_agent(provider, name=f"auditor:{lens.id}", system=system, task=task,
-                      tools=ws.tools(agent_tools), submission=submission, gen=gen, max_turns=max_turns)
+                      tools=ws.tools(agent_tools), submission=submission, gen=gen, max_turns=max_turns,
+                      control=control)
     findings = submission.result()
     for f in findings:
         f.file = ws.canonical_file(f.file)
