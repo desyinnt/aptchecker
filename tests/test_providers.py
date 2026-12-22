@@ -2,8 +2,10 @@
 
 from types import SimpleNamespace as NS
 
+import pytest
+
 from aptchecker.llm.anthropic_provider import FALLBACK_BETA, AnthropicSession
-from aptchecker.llm.base import GenerationConfig, ToolResult, ToolSpec
+from aptchecker.llm.base import GenerationConfig, LLMError, ToolResult, ToolSpec
 from aptchecker.llm.openai_provider import OpenAISession
 
 TOOLS = [ToolSpec("get_function", "d", {"type": "object", "properties": {}})]
@@ -110,3 +112,15 @@ def test_openai_reasoning_models_skip_temperature():
     session.add_user("hi")
     session.send()
     assert "temperature" not in client.calls[0] and "max_completion_tokens" in client.calls[0]
+
+
+def test_missing_credentials_are_an_ordinary_error():
+    class NoCredentials(FakeAnthropic):
+        def _stream(self, **kwargs):
+            raise TypeError('"Could not resolve authentication method. Expected one of api_key, auth_token..."')
+
+    session = AnthropicSession(NoCredentials([]), "claude-opus-5-5", "sys", TOOLS, GenerationConfig(),
+                               use_fallbacks=False)
+    session.add_user("hi")
+    with pytest.raises(LLMError, match="No Anthropic credentials"):
+        session.send()

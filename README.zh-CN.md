@@ -36,20 +36,38 @@ Mythril 可选，它依赖锁得比较死，建议单独一个虚拟环境，保
 Claude 用 `ant auth login` 登录或者设 `ANTHROPIC_API_KEY`；其它家设对应的变量（`OPENAI_API_KEY`、`DEEPSEEK_API_KEY` 等），
 可以写进 `.env`。`aptchecker doctor` 可以看环境里有什么。
 
-## 用法
+## 网页界面
+
+```bash
+aptchecker serve --open        # http://127.0.0.1:8765
+```
+
+![左边是发现，右边是标出问题行的合约代码](docs/ui.jpg)
+
+粘贴合约、拖文件进来或者直接加一个文件夹，然后选"静态分析"（免费，只跑分析工具）或"大模型 agent"。运行时能看到每个 agent
+在做什么，也可以随时停掉。跑完后发现和代码并排显示，四种格式的报告都能下载。命令行生成的 JSON 报告也能在这里打开。
+界面有中文和英文，左下角切换。
+
+服务只监听本机，没有登录，所以不要挂到公网代理后面；要在远程机器上用就走 SSH 隧道。API Key 从环境变量读，页面上不会出现。
+上传的源码和报告存在 `aptchecker-report/web`，删除之前一直保留。
+
+## 命令行
 
 ```bash
 aptchecker audit Token.sol --print          # 输出到 aptchecker-report/
 aptchecker audit Token.sol --auditors 3 --static slither mythril --format md json sarif
 aptchecker audit Token.sol --provider deepseek
 aptchecker audit Token.sol --provider ollama --model qwen2.5-coder:32b
-aptchecker static Token.sol                 # 只跑 slither，不用大模型
-aptchecker audit contracts/ --fail-on high  # 有 high 及以上、且没被审查员否掉的问题时返回 1，可以直接当 CI 检查
+aptchecker audit Token.sol --static-only    # 只跑 slither 和注入扫描，不用大模型，也不用 key
+aptchecker static Token.sol                 # slither 的原始结果
+aptchecker audit contracts/ --fail-on high  # 有 high 及以上、且没被审查员否掉的问题时返回 1，可以直接当 CI 检查；审计本身没跑成则返回 2
+aptchecker audit contracts/ --fail-on high --baseline old/   # 旧报告里已经有的问题标为"已知"，不再算进 --fail-on
+aptchecker audit Token.sol --token-budget 300000             # 每个合约的 token 软上限，超了之后 agent 还有一轮来提交
 ```
 
 会跟着 import 走，把引入的文件也给 agent 看，发现的问题也可以落在这些文件里。除了相对路径（`./lib/Ownable.sol`），
 还支持 Foundry 的 remappings（`remappings.txt` 或 `foundry.toml` 里的 `remappings`）和 `node_modules/` 里的包，所以
-Foundry 和 Hardhat 项目里的 `@openzeppelin/...` 都能找到。Slither 也会用同样的映射，不需要装 forge 或 Hardhat。实在找不到的会告诉 agent。也可以直接传一个目录，会审计里面所有 `.sol`
+Foundry 和 Hardhat 项目里的 `@openzeppelin/...` 都能找到。Slither 也会用同样的映射，不需要装 forge 或 Hardhat。实在找不到的会告诉 agent。指向项目外面的 import 不会去读，因为读到的内容都会进 prompt。也可以直接传一个目录，会审计里面所有 `.sol`
 文件，跳过 `lib/`、`node_modules/`、测试和编译产物。
 
 ## 数据和评测
@@ -80,7 +98,7 @@ SWC-101 溢出例子都没报出来，所以暂时没有 Mythril 基线。
 - Slither 以前固定用 solc 0.4.24，还让大模型去整理它的彩色终端输出；现在直接用 JSON，编译器按 pragma 选
 - Mythril 以前用正则解析输出
 - 代码以前被压成一行再发给模型，结果里没有行号
-- 旧的 React/Node 演示会把文件名直接拼进 shell 命令，删掉了
+- 旧的 React/Node 演示会把文件名直接拼进 shell 命令，删掉了（`aptchecker serve` 是重新写的）
 
 ## 测试
 

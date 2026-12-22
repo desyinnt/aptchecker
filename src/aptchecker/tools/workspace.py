@@ -63,6 +63,7 @@ class ContractWorkspace:
     unresolved_imports: list[str] = field(default_factory=list)
     remappings: list[str] = field(default_factory=list)  # "prefix=/abs/path/" for the compiler
     project_root: Path | None = None
+    on_event: Callable[..., None] | None = None  # RunControl.emit, to report static runs
     _static: dict[str, StaticRun] = field(default_factory=dict)
     _locks: dict[str, threading.Lock] = field(default_factory=lambda: {t: threading.Lock() for t in STATIC_TOOLS})
 
@@ -71,10 +72,11 @@ class ContractWorkspace:
             self.files = {self.path.name: self.source}
 
     @classmethod
-    def load(cls, path: str | Path, static_options: dict[str, dict] | None = None) -> "ContractWorkspace":
+    def load(cls, path: str | Path, static_options: dict[str, dict] | None = None,
+             confine_to: str | Path | None = None) -> "ContractWorkspace":
         path = Path(path).resolve()
         source = SoliditySource.from_file(path)
-        resolver = ImportResolver.for_file(path)
+        resolver = ImportResolver.for_file(path, Path(confine_to).resolve() if confine_to else None)
         files, unresolved = _collect_files(path, source, resolver)
         return cls(path=path, source=source, static_options=static_options or {}, files=files,
                    unresolved_imports=unresolved, remappings=resolver.compiler_remappings(),
@@ -133,8 +135,13 @@ class ContractWorkspace:
                 extra = {}
                 if tool == "slither" and self.remappings:
                     extra = {"remappings": self.remappings, "project_root": self.project_root}
-                self._static[tool] = STATIC_TOOLS[tool](self.path, self.source, files=self.files, **extra,
-                                                        **self.static_options.get(tool, {}))
+                emit = self.on_event or (lambda kind, **data: None)
+                emit("static_start", tool=tool)
+                run = STATIC_TOOLS[tool](self.path, self.source, files=self.files, **extra,
+                                         **self.static_options.get(tool, {}))
+                self._static[tool] = run
+                emit("static_done", tool=tool, ok=run.ok, findings=len(run.findings), error=run.error,
+                     duration_s=round(run.duration_s, 2))
             return self._static[tool]
 
     def static_runs(self) -> list[StaticRun]:

@@ -12,10 +12,11 @@ from .agents.auditor import run_auditor
 from .agents.critic import run_critic
 from .agents.ranker import RankerConfig, rank
 from .cache import AgentCache, CachedProvider
+from .control import RunControl
 from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
-from .tools.injection import injection_note, scan_for_injection
+from .tools.injection import injection_note, scan_files
 from .tools.static import tool_available
 from .tools.workspace import ContractWorkspace
 
@@ -42,6 +43,8 @@ class AuditConfig:
     max_tokens: int = 32000
     effort: str | None = "high"
     cache_dir: str | None = None  # reuse finished agent runs from this folder (see cache.py)
+    token_budget: int | None = None  # soft limit per contract; agents over it get one last turn to submit
+    static_only: bool = False  # no model at all: slither/mythril and the injection scan
     auditor_temperature: float = 0.7  # only used by providers that accept sampling parameters
     critic_temperature: float = 0.0
     ranker: RankerConfig = field(default_factory=RankerConfig)
@@ -68,32 +71,44 @@ def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
     return tools
 
 
-def audit_contract(path: str | Path, cfg: AuditConfig | None = None,
-                   provider: LLMProvider | None = None) -> AuditReport:
+def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: LLMProvider | None = None, *,
+                   control: RunControl | None = None, confine_to: str | Path | None = None) -> AuditReport:
+    """Audit one contract. `control` reports progress and can cancel; `confine_to` keeps imports in a folder."""
     cfg = cfg or AuditConfig()
     started = time.time()
-    provider = provider or get_provider(cfg.provider, cfg.model, base_url=cfg.base_url)
-    if cfg.cache_dir and not isinstance(provider, CachedProvider):
-        provider = CachedProvider(provider, AgentCache(cfg.cache_dir))
-    ws = ContractWorkspace.load(path, cfg.static_options)
+    if not cfg.static_only:
+        provider = provider or get_provider(cfg.provider, cfg.model, base_url=cfg.base_url)
+        if cfg.cache_dir and not isinstance(provider, CachedProvider):
+            provider = CachedProvider(provider, AgentCache(cfg.cache_dir))
+    control = control or RunControl()
+    if control.token_budget is None:
+        control.token_budget = cfg.token_budget
+    ws = ContractWorkspace.load(path, cfg.static_options, confine_to=confine_to)
+    ws.on_event = control.emit
     errors: list[str] = []
     static_tools = _available_static(cfg, errors)
     agent_static = static_tools if cfg.static_mode in ("agent", "prompt") else []
-    flagged = scan_for_injection(ws.source) if cfg.injection_scan else []
+    flagged = scan_files(ws.files) if cfg.injection_scan else []
     notes = [injection_note(flagged)] if flagged else None
 
     lenses = [LENSES[cfg.lenses[i % len(cfg.lenses)]] for i in range(max(1, cfg.num_auditors))]
+    if cfg.static_only:
+        lenses = []
     auditor_gen = GenerationConfig(max_tokens=cfg.max_tokens, temperature=cfg.auditor_temperature, effort=cfg.effort)
     critic_gen = GenerationConfig(max_tokens=cfg.max_tokens, temperature=cfg.critic_temperature, effort=cfg.effort)
+    control.emit("start", contract=ws.path.name, files=list(ws.files), unresolved=ws.unresolved_imports,
+                 auditors=[f"auditor:{lens.id}" for lens in lenses], static=static_tools,
+                 critic=cfg.use_critic and not cfg.static_only, flagged=len(flagged))
 
-    # If we need slither/mythril output anyway (critic or prompt mode), start it now. Runs are
-    # cached, so an auditor asking for the same tool meanwhile just waits for it.
-    prestart = static_tools if (cfg.static_candidates or cfg.static_mode == "prompt") else []
-    with ThreadPoolExecutor(max_workers=len(lenses) + len(prestart)) as pool:
+    # If we need slither/mythril output anyway (critic, prompt or static-only mode), start it now. Runs
+    # are cached, so an auditor asking for the same tool meanwhile just waits for it.
+    prestart = static_tools if (cfg.static_candidates or cfg.static_only or cfg.static_mode == "prompt") else []
+    with ThreadPoolExecutor(max_workers=max(1, len(lenses) + len(prestart))) as pool:
         static_futures = [pool.submit(ws.static, t) for t in prestart]
         auditor_futures = [pool.submit(run_auditor, provider, ws, lens, top_k=cfg.top_k,
                                        static_tools=agent_static, static_mode=cfg.static_mode,
-                                       gen=auditor_gen, max_turns=cfg.max_turns, notes=notes) for lens in lenses]
+                                       gen=auditor_gen, max_turns=cfg.max_turns, notes=notes,
+                                       control=control) for lens in lenses]
         audits = [f.result() for f in auditor_futures]
         for f in static_futures:
             f.result()
@@ -109,18 +124,19 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None,
     for run in static_runs:
         if not run.ok:
             errors.append(f"{run.tool}: {run.error}")
-        elif cfg.static_candidates:
+        elif cfg.static_candidates or cfg.static_only:
             candidates.extend(run.findings)
     candidates.extend(flagged)
     for i, f in enumerate(candidates, 1):
         f.id = f"F{i}"
 
+    use_critic = cfg.use_critic and not cfg.static_only
     reviews = []
-    if cfg.use_critic and candidates:
+    if use_critic and candidates:
         batches = [candidates[i:i + cfg.critic_batch_size] for i in range(0, len(candidates), cfg.critic_batch_size)]
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:
             futures = [pool.submit(run_critic, provider, ws, batch, gen=critic_gen, max_turns=cfg.max_turns,
-                                   name=f"critic:{n}" if len(batches) > 1 else "critic")
+                                   name=f"critic:{n}" if len(batches) > 1 else "critic", control=control)
                        for n, batch in enumerate(batches, 1)]
             for fut in futures:
                 batch_reviews, trace = fut.result()
@@ -129,7 +145,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None,
                 if trace.error:
                     errors.append(f"{trace.agent}: {trace.error}")
 
-    if cfg.use_critic and candidates:
+    if use_critic and candidates:
         reviewed = {r.finding_id for r in reviews}
         missing = [f.id for f in candidates if f.id not in reviewed]
         if missing:
@@ -140,6 +156,8 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None,
     usage = TokenUsage()
     for t in traces:
         usage.add(t.usage)
-    return AuditReport(contract=str(ws.path), provider=provider.name, model=provider.model, config=cfg.to_dict(),
+    control.emit("done", candidates=len(candidates), ranked=len(ranked), errors=len(errors))
+    return AuditReport(contract=str(ws.path), provider=provider.name if provider else "none",
+                       model=provider.model if provider else "static-only", config=cfg.to_dict(),
                        static_runs=static_runs, candidates=candidates, reviews=reviews, ranked=ranked,
                        traces=traces, usage=usage, duration_s=round(time.time() - started, 2), errors=errors)

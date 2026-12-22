@@ -6,6 +6,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
+from ..control import RunControl
 from ..llm.base import GenerationConfig, LLMProvider, ToolSpec
 from ..models import AgentTrace, CriticReview, Finding
 from ..prompts import CRITIC_SYSTEM_PROMPT, critic_task
@@ -100,9 +101,10 @@ def format_candidates(findings: list[Finding], max_code_lines: int = 40) -> str:
 
 
 def run_critic(provider: LLMProvider, ws: ContractWorkspace, findings: list[Finding], *, gen: GenerationConfig,
-               max_turns: int, name: str = "critic") -> tuple[list[CriticReview], AgentTrace]:
+               max_turns: int, name: str = "critic",
+               control: RunControl | None = None) -> tuple[list[CriticReview], AgentTrace]:
     submission = ReviewsSubmission([f.id for f in findings])
     task = critic_task(ws.name, ws.render_sources(), format_candidates(findings))
     trace = run_agent(provider, name=name, system=CRITIC_SYSTEM_PROMPT, task=task, tools=ws.tools(),
-                      submission=submission, gen=gen, max_turns=max_turns)
+                      submission=submission, gen=gen, max_turns=max_turns, control=control)
     return submission.result(), trace
