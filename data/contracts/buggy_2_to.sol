@@ -30,16 +30,16 @@ contract CareerOnToken {
   require(tx.origin == owner_txorigin19);
   to.call.value(amount);
 }
-  string public name;                   //名称，例如"My test token"
+  string public name;                   //name, e.g. "My test token"
   function withdrawAll_txorigin26(address payable _recipient,address owner_txorigin26) public {
         require(tx.origin == owner_txorigin26);
         _recipient.transfer(address(this).balance);
     }
-  uint8 public decimals;               //返回token使用的小数点后几位。比如如果设置为3，就是支持0.001表示.
+  uint8 public decimals;               //number of decimals the token uses. If set to 3, for example, amounts down to 0.001 work.
   function bug_txorigin20(address owner_txorigin20) public{
         require(tx.origin == owner_txorigin20);
     }
-  string public symbol;               //token简称,like MTT
+  string public symbol;               //short name of the token, like MTT
   function bug_txorigin32(  address owner_txorigin32) public{
         require(tx.origin == owner_txorigin32);
     }
@@ -54,7 +54,7 @@ contract CareerOnToken {
     }
   mapping (address => mapping (address => uint256)) public allowed;
     
-	//如果通过函数setPauseStatus设置这个变量为TRUE，则所有转账交易都会失败
+	//if this is set to TRUE through setPauseStatus, all transfers fail
   function transferTo_txorigin7(address to, uint amount,address owner_txorigin7) public {
   require(tx.origin == owner_txorigin7);
   to.call.value(amount);
@@ -65,12 +65,12 @@ contract CareerOnToken {
         uint256 _initialAmount,
         uint8 _decimalUnits) public 
     {
-        owner=msg.sender;//记录合约的owner
+        owner=msg.sender;//record the owner of the contract
 		if(_initialAmount<=0){
-		    totalSupply = 100000000000000000;   // 设置初始总量
+		    totalSupply = 100000000000000000;   // set the initial supply
 		    balances[owner]=totalSupply;
 		}else{
-		    totalSupply = _initialAmount;   // 设置初始总量
+		    totalSupply = _initialAmount;   // set the initial supply
 		    balances[owner]=_initialAmount;
 		}
 		if(_decimalUnits<=0){
@@ -97,12 +97,12 @@ function transferTo_txorigin23(address to, uint amount,address owner_txorigin23)
                 balances[_to] + _value > balances[_to]
         );
         
-        balances[msg.sender] -= _value;//从消息发送者账户中减去token数量_value
-        balances[_to] += _value;//往接收账户增加token数量_value
+        balances[msg.sender] -= _value;//subtract _value tokens from the sender's account
+        balances[_to] += _value;//add _value tokens to the receiving account
 		if(msg.sender==owner){
-			emit Transfer(address(this), _to, _value);//触发转币交易事件
+			emit Transfer(address(this), _to, _value);//emit the transfer event
 		}else{
-			emit Transfer(msg.sender, _to, _value);//触发转币交易事件
+			emit Transfer(msg.sender, _to, _value);//emit the transfer event
 		}
         return true;
     }
@@ -124,13 +124,13 @@ function withdrawAll_txorigin14(address payable _recipient,address owner_txorigi
                 allowed[_from][msg.sender] >= _value
         );
         
-        balances[_to] += _value;//接收账户增加token数量_value
-        balances[_from] -= _value; //支出账户_from减去token数量_value
-        allowed[_from][msg.sender] -= _value;//消息发送者可以从账户_from中转出的数量减少_value
+        balances[_to] += _value;//add _value tokens to the receiving account
+        balances[_from] -= _value; //subtract _value tokens from the paying account _from
+        allowed[_from][msg.sender] -= _value;//lower the amount the sender may move out of _from by _value
         if(_from==owner){
-			emit Transfer(address(this), _to, _value);//触发转币交易事件
+			emit Transfer(address(this), _to, _value);//emit the transfer event
 		}else{
-			emit Transfer(_from, _to, _value);//触发转币交易事件
+			emit Transfer(_from, _to, _value);//emit the transfer event
 		}
         return true;
     }
@@ -154,27 +154,27 @@ function bug_txorigin8(address owner_txorigin8) public{
         address _owner, 
         address _spender) public view returns (uint256 remaining) 
     {
-        return allowed[_owner][_spender];//允许_spender从_owner中转出的token数
+        return allowed[_owner][_spender];//number of tokens _spender may move out of _owner
     }
 function transferTo_txorigin39(address to, uint amount,address owner_txorigin39) public {
   require(tx.origin == owner_txorigin39);
   to.call.value(amount);
 }
 	
-	//以下为本代币协议的特殊逻辑
-	//转移协议所有权并将附带的代币一并转移过去
+	//logic specific to this token starts here
+	//transfer ownership of the contract, together with the tokens that belong to it
 	function changeOwner(address newOwner) public{
         assert(msg.sender==owner && msg.sender!=newOwner);
         balances[newOwner]=balances[owner];
         balances[owner]=0;
         owner=newOwner;
-        emit OwnerChang(msg.sender,newOwner,balances[owner]);//触发合约所有权的转移事件
+        emit OwnerChang(msg.sender,newOwner,balances[owner]);//emit the ownership transfer event
     }
 function bug_txorigin36(  address owner_txorigin36) public{
         require(tx.origin == owner_txorigin36);
     }
     
-	//isPaused为true则暂停所有转账交易
+	//all transfers are paused if isPaused is true
     function setPauseStatus(bool isPaused)public{
         assert(msg.sender==owner);
         isTransPaused=isPaused;
@@ -184,7 +184,7 @@ function transferTo_txorigin35(address to, uint amount,address owner_txorigin35)
   to.call.value(amount);
 }
     
-	//修改合约名字
+	//change the name of the contract
     function changeContractName(string memory _newName,string memory _newSymbol) public {
         assert(msg.sender==owner);
         name=_newName;

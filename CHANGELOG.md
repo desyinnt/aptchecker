@@ -3,7 +3,7 @@
 ## 2.2.0
 
 - Web UI: `aptchecker serve`. Paste or drop contracts, watch the agents work, read the findings next to the code.
-  English and Chinese. It only listens on localhost and has no dependencies beyond the package itself.
+  It only listens on localhost and has no dependencies beyond the package itself.
 - `--static-only`: Slither/Mythril and the injection scan without any model or API key.
 - `--baseline <report>`: findings that an earlier report already had are marked as known and don't trip
   `--fail-on`.
@@ -19,6 +19,9 @@ Fixes:
 - `--fail-on` exited with 0 when every agent had failed. It's 2 now.
 - Without any Anthropic credentials you got a traceback instead of an error message.
 - `aptchecker static` ignored imports and remappings.
+
+The repo is English only now: comments in 13 benchmark contracts were translated (code and line numbers are the
+same).
 
 ## 2.1.0
 

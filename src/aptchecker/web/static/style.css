@@ -16,7 +16,7 @@
 * { box-sizing: border-box; }
 html, body { height: 100%; }
 body { margin: 0; display: grid; grid-template-columns: 232px minmax(0, 1fr); background: var(--bg); color: var(--ink);
-  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
 h1 { font-size: 20px; line-height: 1.25; margin: 0; overflow-wrap: anywhere; }
 h2 { font-size: 14px; margin: 0; }
 p { margin: 0; }

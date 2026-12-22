@@ -32,7 +32,7 @@ contract Owned {
 }
 
 contract Greedy is Owned {
-    //A scam Game, 资金盘, 老鼠會, Ponzi scheme.
+    //A scam Game, money scheme, pyramid scheme, Ponzi scheme.
     //The Game like Fomo3D, But more simple and more short time.
     //Audit & be responsible for yourself.
     //The code is really simple, so don't ask idiot question.
