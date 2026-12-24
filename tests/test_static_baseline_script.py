@@ -48,4 +48,6 @@ def test_compares_tools_orders_and_the_merged_list(dataset, monkeypatch, capsys)
     assert set(result["rows"]["slither"]) == {"all", "cve", "swc"}
     assert result["checks"]["slither"] == {"slither:a": {"findings": 1, "contracts": 1, "label": 0},
                                            "slither:b": {"findings": 1, "contracts": 1, "label": 1}}
-    assert "builtin + slither" in capsys.readouterr().out
+    assert result["partly_failed"] == {"all": {"slither": 1}, "swc": {"slither": 1}}
+    merged = [line for line in capsys.readouterr().out.splitlines() if line.startswith("  builtin + slither")]
+    assert [line.endswith("0 (1 without slither)") for line in merged] == [True, True, False]  # all, swc, cve

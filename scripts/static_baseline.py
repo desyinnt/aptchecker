@@ -65,14 +65,29 @@ def merged(sample, runs: list[StaticRun]) -> list[Finding]:
     return [r.finding for r in rank(candidates, [])]
 
 
-def print_tables(rows: dict[str, list[SampleResult]]) -> None:
+def count_partial(samples: list, runs: dict[str, list[StaticRun]]) -> dict[str, dict[str, int]]:
+    """{subset: {tool: contracts it failed on while another tool didn't}}"""
+    out: dict[str, dict[str, int]] = {"all": {}}
+    for i, sample in enumerate(samples):
+        failed = [tool for tool, results in runs.items() if not results[i].ok]
+        for subset in ("all", sample.source) if len(failed) < len(runs) else ():
+            for tool in failed:
+                counts = out.setdefault(subset, {})
+                counts[tool] = counts.get(tool, 0) + 1
+    return out
+
+
+def print_tables(rows: dict[str, list[SampleResult]], partial: dict[str, dict[str, int]]) -> None:
     summaries = {name: summarize_by_source(results) for name, results in rows.items()}
     for subset in next(iter(summaries.values())):
         print(f"\n{subset:<26} n   hit@1  hit@3  hit@5  any    MRR    findings  failed")
         for name, summary in summaries.items():
             s = summary[subset]
+            # the merged list of such a contract is only as good as the tools that did work
+            missing = ", ".join(f"{n} without {tool}" for tool, n in partial.get(subset, {}).items())
+            note = f" ({missing})" if missing and " + " in name else ""
             print(f"  {name:<24} {s.n:<3} " + "  ".join(f"{s.hit_at[k]:.3f}" for k in (1, 3, 5))
-                  + f"  {s.any_hit:.3f}  {s.mrr:.3f}  {s.mean_findings:<8.1f}  {s.failed}")
+                  + f"  {s.any_hit:.3f}  {s.mrr:.3f}  {s.mean_findings:<8.1f}  {s.failed}{note}")
 
 
 def check_table(samples: list, runs: list[StaticRun]) -> dict[str, dict[str, int]]:
@@ -123,7 +138,8 @@ def main() -> None:
         per_sample = list(zip(*runs.values(), strict=True))
         rows[" + ".join(tools)] = score(samples, [merged(s, r) for s, r in zip(samples, per_sample, strict=True)],
                                              [not any(run.ok for run in r) for r in per_sample])
-    print_tables(rows)
+    partial = count_partial(samples, runs) if len(tools) > 1 else {}
+    print_tables(rows, partial)
     checks = {tool: check_table(samples, tool_runs) for tool, tool_runs in runs.items()}
     for tool, table in checks.items():
         print(f"\n{tool + ' checks':<44} findings  contracts  labelled bug")
@@ -131,7 +147,7 @@ def main() -> None:
             print(f"  {check:<42} {row['findings']:<9} {row['contracts']:<10} {row['label']}")
     Path(args.out, "comparison.json").write_text(json.dumps(
         {"rows": {name: {subset: vars(s) for subset, s in summarize_by_source(results).items()}
-                  for name, results in rows.items()}, "checks": checks}, indent=2))
+                  for name, results in rows.items()}, "partly_failed": partial, "checks": checks}, indent=2))
 
 
 if __name__ == "__main__":
