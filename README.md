@@ -148,8 +148,8 @@ version: right category, and the right function when the label names one.
 The paper draft is in [`paper/`](paper/) (LaTeX, plus a built `main.pdf`). Its tables are generated from
 `results/` with `make tables`.
 
-The built-in detectors were tuned on 45 of the 88 contracts. On the other 43 the labelled bug comes first for 51% of
-the contracts and in the top five for 63%; for Slither it's 9% and 19%, and for both
+The built-in detectors were tuned on 45 of the 88 contracts. On the other 43 the labelled bug comes first for 49% of
+the contracts and in the top five for 56%; for Slither it's 9% and 19%, and for both
 merged (the default) 42% and 56%. Those are mostly old contracts, though, and the overflow check does nothing for 0.8
 code. [results/README.md](results/README.md) has the full table and the caveats.
 

@@ -28,15 +28,17 @@ written and tuned on one half and scored on the other:
 |---|---|---|---|---|---|---|
 | Slither, old order | 0.070 | 0.163 | 0.186 | 0.326 | 0.135 | 9.5 |
 | Slither | 0.093 | 0.163 | 0.186 | 0.326 | 0.146 | 9.5 |
-| Built-in | 0.512 | 0.628 | 0.628 | 0.651 | 0.573 | 5.3 |
+| Built-in | 0.488 | 0.558 | 0.558 | 0.651 | 0.534 | 5.8 |
 | Both, merged | 0.419 | 0.558 | 0.558 | 0.698 | 0.497 | 10.7 |
 
 On the 45 contracts used for tuning, the built-in detectors get 0.711 / 0.822 / 0.844. Before you quote any of this:
 
 - I decided which kinds of bug to go after from Slither's misses on all 88 contracts, so the held-out half isn't
-  completely unseen. It was scored twice, before and after a code review, with the same result.
+  completely unseen.
+- It was scored three times: when the detectors were finished, and after each of two rounds of code review. The table is
+  the last one. The first two gave 0.512 / 0.628 / 0.628 for the built-in detectors and the same for the merged list.
 - 5 of the 43 have a labelled function that is also in the tuning half, word for word. Without them it's
-  0.500 / 0.605 / 0.605.
+  0.474 / 0.526 / 0.526.
 - Most contracts are from the 0.4 and 0.5 days. The overflow check, which finds the most, does nothing for 0.8.
 - There's one label per contract, so this says nothing about false positives.
 
