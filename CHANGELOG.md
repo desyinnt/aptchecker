@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.5.0
+
+- New `function_facts` tool for the agents: where a function, or a helper or modifier it uses, looks at `msg.sender`,
+  writes state, calls other contracts or moves value, and which calls come before which writes.
+- Most findings get a note on what the code says about them, for example the condition on the caller that was found, with
+  its line. The critic sees it too. It comes from reading the text, can be wrong, and never changes a score.
+- `--second-look` (off by default): one more auditor for risky functions that no finding mentions and no auditor opened.
+- The same kind of bug in two contracts of a file is no longer merged into one finding if the functions share a name.
+- Broken or very long source files can't stall the parser any more.
+- A tool call whose arguments aren't a JSON object is sent back to the model. It used to end the audit.
+- Imports left out because of the file limit are listed as unavailable.
+
 ## 2.4.0
 
 - Built-in detectors that need no compiler: integer overflow before 0.8, misnamed constructors, functions that let

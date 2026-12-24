@@ -36,7 +36,7 @@ code, textarea, .gutter, input.filename { font-family: var(--mono); font-size: 1
 .big { min-height: 40px; width: 100%; }
 .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; text-align: left; }
 .link:hover { text-decoration: underline; }
-.check { display: flex; align-items: center; gap: 7px; }
+.check { display: flex; align-items: baseline; gap: 7px; }
 .check input { margin: 0; accent-color: var(--accent); }
 .note { border-left: 3px solid var(--medium); background: var(--panel); padding: 9px 13px; overflow-wrap: anywhere; }
 .note ul { margin: 6px 0 0; padding-left: 18px; }

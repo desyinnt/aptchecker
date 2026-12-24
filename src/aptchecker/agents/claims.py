@@ -220,8 +220,8 @@ def _missing(c: _Claim) -> str:
         return ""
     if category == "integer_overflow" and not facts.can_be_below(0, 8) and not facts.contains(
             r"\b(unchecked|assembly)\b"):
-        return ("the pragma only allows solc 0.8 or later, which checks arithmetic outside of unchecked blocks and "
-                "assembly (but not conversions and shifts), and the loaded files have neither")
+        return ("the pragma only allows solc 0.8 or later, where an overflow reverts instead of wrapping, except in "
+                "unchecked blocks, assembly, conversions and shifts; the loaded files have no unchecked or assembly")
     name, mentioned, code = _WORDS.get(category, ("", "", ""))
     if name and re.search(mentioned, c.text, re.IGNORECASE) and not facts.contains(code):
         return f"{name} doesn't appear in the loaded files"

@@ -52,7 +52,7 @@ def check(body, claim, head=OLD, outside="", missing=()):
     ("unprotected_selfdestruct", OLD, "selfdestruct doesn't appear in the loaded files"),
     ("signature", OLD, "ecrecover doesn't appear in the loaded files"),
     ("rtlo", OLD, "a bidirectional control character doesn't appear in the loaded files"),
-    ("integer_overflow", NEW, "the pragma only allows solc 0.8 or later, which checks arithmetic outside of"),
+    ("integer_overflow", NEW, "the pragma only allows solc 0.8 or later, where an overflow reverts instead of"),
 ])
 def test_a_note_on_what_is_missing(category, head, note):
     result = check(PLAIN, category, head)

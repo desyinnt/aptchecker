@@ -19,6 +19,10 @@ matches its scores to findings by id, and the model is swappable.
 3. Ranker. `0.5*correctness + 0.25*severity + 0.25*profitability` (the GPTLens weights), then merges
    duplicates (same function, same category).
 
+Most findings also get a note on what the code says, like "line 12 requires `msg.sender == owner`" or
+"`msg.sender.call` on line 20 comes before the write to `balances` on line 22". No model is involved, it only reads the
+text, so take it as a pointer to where to look. It doesn't change the score.
+
 Slither knows nothing about integer overflow or missing access control, and it needs code that compiles. So there
 are built-in detectors too, which work on the source text alone. They run by default together with Slither. They're
 heuristics: take what they say as a hint.
@@ -94,6 +98,8 @@ A few flags:
 - `--static builtin slither mythril`: which analyzers to use (default `builtin slither`); `--static` on its own
   turns them off
 - `--static-mode prompt`: paste the analyzer output into the prompt instead (what v1 did)
+- `--second-look`: afterwards, send one more auditor to the risky functions nobody mentioned. Costs an extra agent run,
+  and whether it finds more hasn't been measured yet
 - `--no-critic`, `--no-dedupe`: for ablations
 - `--effort`: Claude's effort level (default `high`)
 - `--fail-on high`: exit with status 1 if a finding at that severity or above isn't rejected by the critic, so
@@ -101,7 +107,8 @@ A few flags:
   didn't work, say because the key is missing, the status is 2
 - `--baseline old-report.json`: findings that were already in an earlier report (or a folder of them) are marked
   "known" and don't count for `--fail-on`. They're matched by file, function and category, so moving code around is
-  fine, but a second bug of the same kind in the same function counts as known too
+  fine, but a second bug of the same kind in the same function, or in one of the same name in that file, counts as
+  known too
 - `--token-budget 300000`: soft limit per contract. Agents over it get one last turn to submit what they have, so
   expect to end up a bit above it. Cache reads don't count
 - `--no-static-cache`: run Slither and Mythril again. Normally their results for unchanged files are reused from
