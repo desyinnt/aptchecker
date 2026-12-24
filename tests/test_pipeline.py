@@ -4,8 +4,11 @@ import re
 
 from aptchecker.agents.auditor import FindingsSubmission
 from aptchecker.agents.base import run_agent
+from aptchecker.gate import audit_failed
 from aptchecker.llm import AssistantTurn, GenerationConfig, ScriptedProvider, ToolCall
+from aptchecker.models import StaticRun
 from aptchecker.pipeline import AuditConfig, audit_contract
+from aptchecker.tools.static import STATIC_TOOLS
 from aptchecker.tools.workspace import ContractWorkspace
 
 GOOD_FINDING = {
@@ -138,3 +141,22 @@ def test_missing_static_tool_is_reported_not_fatal(wallet_path, monkeypatch):
     assert any("slither is not installed" in e for e in report.errors)
     assert any("mythril is not installed" in e for e in report.errors)
     assert report.static_runs == [] and len(report.ranked) == 2
+
+
+def test_builtin_detectors_need_nothing_installed(wallet_path, monkeypatch):
+    monkeypatch.setattr("aptchecker.pipeline.tool_available", lambda name: False)
+    report = audit_contract(wallet_path, AuditConfig(static_only=True))
+    assert [run.tool for run in report.static_runs] == ["builtin"]
+    assert "slither is not installed; continuing without it" in report.errors
+    top = report.ranked[0].finding
+    assert (top.source, top.function_name, top.category) == ("builtin", "initWallet", "access_control")
+    assert audit_failed(report)  # Slither was asked for: for a CI gate this isn't a clean result
+    assert not audit_failed(audit_contract(wallet_path, AuditConfig(static_only=True, static_tools=("builtin",))))
+
+
+def test_static_runs_keep_a_fixed_order(wallet_path, monkeypatch):
+    monkeypatch.setitem(STATIC_TOOLS, "slither", lambda *_, **__: StaticRun(tool="slither", ok=True))
+    ws = ContractWorkspace.load(wallet_path)
+    ws.static("slither")
+    ws.static("builtin")
+    assert [run.tool for run in ws.static_runs()] == ["builtin", "slither"]

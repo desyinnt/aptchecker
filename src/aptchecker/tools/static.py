@@ -1,7 +1,8 @@
-"""Slither and Mythril wrappers.
+"""Slither and Mythril wrappers, and the list of all static tools.
 
-Both run with JSON output and get turned into Finding objects. The solc version
-comes from the pragma (installed with solc-select, picked via SOLC_VERSION).
+Slither and Mythril run with JSON output and get turned into Finding objects. The solc version
+comes from the pragma (installed with solc-select, picked via SOLC_VERSION). The built-in
+detectors live in detectors.py and need neither.
 """
 
 from __future__ import annotations
@@ -16,6 +17,7 @@ import time
 from pathlib import Path
 
 from ..models import Finding, StaticRun, sort_static
+from .detectors import run_builtin
 from .solidity import SoliditySource, resolve_solc_version
 
 SLITHER_CATEGORY = {
@@ -297,16 +299,18 @@ def normalize_mythril(data: dict, source: SoliditySource | None = None, *,
     return sort_static(findings)
 
 
-STATIC_TOOLS = {"slither": run_slither, "mythril": run_mythril}
+STATIC_TOOLS = {"builtin": run_builtin, "slither": run_slither, "mythril": run_mythril}
+DEFAULT_STATIC_TOOLS = ("builtin", "slither")
 
 
 def summarize_for_agent(run: StaticRun, max_items: int = 30) -> str:
     """Short text version of a run, to hand back to the agent."""
     if not run.ok:
         return f"{run.tool} could not analyse this contract: {run.error}"
+    name = run.tool if run.tool == "builtin" else f"{run.tool} (solc {run.solc_version or '?'})"
     if not run.findings:
-        return f"{run.tool} (solc {run.solc_version or '?'}) reported no issues at low severity or above."
-    rows = [f"{run.tool} (solc {run.solc_version or '?'}) reported {len(run.findings)} issue(s). "
+        return f"{name} reported no issues at low severity or above."
+    rows = [f"{name} reported {len(run.findings)} issue(s). "
             "These are unverified hints: static analyzers have many false positives and miss logic bugs."]
     for i, f in enumerate(run.findings[:max_items], 1):
         where = f"lines {f.lines[0]}-{f.lines[-1]}" if f.lines else "no line info"

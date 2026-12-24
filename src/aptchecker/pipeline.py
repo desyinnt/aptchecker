@@ -17,13 +17,13 @@ from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
 from .tools.injection import injection_note, scan_files
-from .tools.static import tool_available
+from .tools.static import DEFAULT_STATIC_TOOLS, tool_available
 from .tools.static_cache import open_static_cache
 from .tools.workspace import ContractWorkspace
 
 log = logging.getLogger("aptchecker")
 
-_STATIC_EXECUTABLE = {"slither": "slither", "mythril": "myth"}
+_STATIC_EXECUTABLE = {"builtin": None, "slither": "slither", "mythril": "myth"}  # None: nothing to install
 
 
 @dataclass
@@ -34,7 +34,7 @@ class AuditConfig:
     lenses: tuple[str, ...] = ("generalist", "economic", "low_level")
     num_auditors: int = 2
     top_k: int = 5
-    static_tools: tuple[str, ...] = ("slither",)
+    static_tools: tuple[str, ...] = DEFAULT_STATIC_TOOLS
     static_mode: str = "agent"  # agent: tools the auditors may call | prompt: results pasted in | off
     static_candidates: bool = True  # also pass raw static findings to the critic (as APTChecker v1 did)
     injection_scan: bool = True  # flag comments/strings aimed at LLM reviewers, and warn the auditors
@@ -46,7 +46,7 @@ class AuditConfig:
     cache_dir: str | None = None  # reuse finished agent runs from this folder (see cache.py)
     static_cache: bool | None = None  # reuse slither/mythril results too; None: only if there is a cache_dir
     token_budget: int | None = None  # soft limit per contract; agents over it get one last turn to submit
-    static_only: bool = False  # no model at all: slither/mythril and the injection scan
+    static_only: bool = False  # no model at all: static tools and the injection scan
     auditor_temperature: float = 0.7  # only used by providers that accept sampling parameters
     critic_temperature: float = 0.0
     ranker: RankerConfig = field(default_factory=RankerConfig)
@@ -66,7 +66,7 @@ def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
     for tool in cfg.static_tools:
         if tool not in _STATIC_EXECUTABLE:
             errors.append(f"unknown static tool {tool!r}")
-        elif tool_available(_STATIC_EXECUTABLE[tool]):
+        elif _STATIC_EXECUTABLE[tool] is None or tool_available(_STATIC_EXECUTABLE[tool]):
             tools.append(tool)
         else:
             errors.append(f"{tool} is not installed; continuing without it")
@@ -107,7 +107,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
                  auditors=[f"auditor:{lens.id}" for lens in lenses], static=static_tools,
                  critic=cfg.use_critic and not cfg.static_only, flagged=len(flagged))
 
-    # If we need slither/mythril output anyway (critic, prompt or static-only mode), start it now. Runs
+    # If we need static output anyway (critic, prompt or static-only mode), start it now. Runs
     # are cached, so an auditor asking for the same tool meanwhile just waits for it.
     prestart = static_tools if (cfg.static_candidates or cfg.static_only or cfg.static_mode == "prompt") else []
     warm_up = _warm_up(provider, len(lenses))

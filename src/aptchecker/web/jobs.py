@@ -28,6 +28,7 @@ from ..llm import PROVIDERS, LLMProvider, get_provider
 from ..models import AuditReport
 from ..pipeline import AuditConfig, audit_contract
 from ..prompts import LENSES
+from ..tools.static import DEFAULT_STATIC_TOOLS, STATIC_TOOLS
 
 log = logging.getLogger("aptchecker.web")
 
@@ -87,9 +88,9 @@ def config_from_options(options: Any, cache_dir: str | None = None, static_cache
     """Settings the page may choose. Anything else, like the API base URL, stays with whoever starts the server."""
     if not isinstance(options, dict):
         raise ValueError("options has to be an object.")
-    tools = options.get("static_tools", ["slither"])
-    if not isinstance(tools, list) or not set(map(str, tools)) <= {"slither", "mythril"}:
-        raise ValueError("static_tools can only contain slither and mythril.")
+    tools = options.get("static_tools", list(DEFAULT_STATIC_TOOLS))
+    if not isinstance(tools, list) or not set(map(str, tools)) <= set(STATIC_TOOLS):
+        raise ValueError(f"static_tools can only contain {', '.join(STATIC_TOOLS)}.")
     mode = _pick(options, "mode", ("static", "agents"), "static")
     if mode == "static" and not tools:
         raise ValueError("Pick at least one analyzer.")

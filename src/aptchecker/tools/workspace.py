@@ -60,7 +60,7 @@ def _collect_files(main: Path, main_src: SoliditySource,
 
 @dataclass
 class ContractWorkspace:
-    # one contract (plus whatever it imports) and its cached slither/mythril runs
+    # one contract (plus whatever it imports) and its cached static runs
     path: Path
     source: SoliditySource
     static_options: dict[str, dict] = field(default_factory=dict)
@@ -170,7 +170,7 @@ class ContractWorkspace:
             return self._static[tool]
 
     def static_runs(self) -> list[StaticRun]:
-        return list(self._static.values())
+        return [self._static[t] for t in STATIC_TOOLS if t in self._static]  # not in order of completion
 
     def _list_functions(self) -> str:
         blocks = []
@@ -237,6 +237,9 @@ class ContractWorkspace:
                  lambda pattern: self._search_code(pattern)),
         ]
         descriptions = {
+            "builtin": "Run the built-in source-level detectors (instant, no compiler needed): integer overflow before "
+                       "0.8, misnamed constructors, missing access control, unprotected withdrawals, weak randomness, "
+                       "unchecked calls, signature mistakes, ... Results are hints and can be wrong.",
             "slither": "Run the Slither static analyzer (data-flow detectors: reentrancy, tx.origin, unchecked "
                        "calls, weak randomness, dangerous equality, ...). Results are hints with false positives; "
                        "Slither has no integer-overflow detector.",

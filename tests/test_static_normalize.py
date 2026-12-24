@@ -60,3 +60,4 @@ def test_unknown_confidence_counts_in_full():
 def test_summary_text():
     run = StaticRun(tool="slither", ok=False, error="compilation failed")
     assert "could not analyse" in summarize_for_agent(run)
+    assert summarize_for_agent(StaticRun(tool="builtin", ok=True)).startswith("builtin reported no issues")
