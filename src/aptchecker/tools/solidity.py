@@ -54,7 +54,8 @@ class FunctionInfo:
     visibility: str
     modifiers: list[str]
     payable: bool
-    source: str
+    text: str = field(repr=False)  # of the whole file
+    span: tuple[int, int]  # offsets in it, from the start of the line the function begins on
     params: list[Variable] = field(default_factory=list)
     returns: list[Variable] = field(default_factory=list)
     masked_header: str = ""  # header without comments, for looking at modifier arguments
@@ -63,6 +64,11 @@ class FunctionInfo:
     @property
     def qualified_name(self) -> str:
         return f"{self.contract}.{self.name}"
+
+    @property
+    def source(self) -> str:
+        # cut out when needed: with everything on one line, a copy for every function takes gigabytes
+        return self.text[slice(*self.span)]
 
 
 @dataclass
@@ -75,6 +81,7 @@ class ContractInfo:
     abstract: bool = False
     state_vars: list[Variable] = field(default_factory=list)
     structs: list[str] = field(default_factory=list)
+    body_span: tuple[int, int] = (0, 0)  # offsets just inside the braces
 
 
 def mask_comments_and_strings(text: str) -> str:
@@ -119,10 +126,15 @@ def mask_comments_and_strings(text: str) -> str:
     return "".join(out)
 
 
-_CONTRACT_RE = re.compile(r"\b(abstract\s+contract|contract|library|interface)\s+([A-Za-z_]\w*)([^{;]*)\{")
-_IMPORT_RE = re.compile(r"""\bimport\s+(?:[^;"']*?\bfrom\s+)?["']([^"']+)["']""")
+# (?!\b...\b) stops at the next one of the same kind. Without it, a file full of "import " or "contract a " without the
+# rest takes minutes, because everything behind each of them is searched.
+_CONTRACT_RE = re.compile(r"\b(abstract\s+contract|contract|library|interface)\s+([A-Za-z_]\w*)\b"
+                          r"((?:(?!\b(?:contract|library|interface)\b)[^{;])*)\{")
+_IMPORT_RE = re.compile(r"""\bimport\s+(?:(?![\s;"'])(?:(?!\bimport\b)[^;"'])*?\bfrom\s+)?["']([^"']+)["']""")
+_PRAGMA_RE = re.compile(r"\bpragma\s+solidity\s+(?!\s)((?:(?!\bpragma\b)[^;])+);")
+_HEADER_END_RE = re.compile(r"[{;]|\bfunction\s+[A-Za-z_]")  # a named function: a brace is missing before it
 _FUNC_RE = re.compile(
-    r"\b(?:(function)\s*([A-Za-z_]\w*)?\s*\(|(constructor)\s*\(|(modifier)\s+([A-Za-z_]\w*)|"
+    r"\b(?:(function)\s*(?:([A-Za-z_]\w*)\s*)?\(|(constructor)\s*\(|(modifier)\s+([A-Za-z_]\w*)|"
     r"(fallback)\s*\(|(receive)\s*\(\s*\))"
 )
 
@@ -190,16 +202,17 @@ class SoliditySource:
         return bisect.bisect_right(self._line_starts, offset)
 
     def _match_brace(self, open_idx: int) -> int:
-        depth = 0
-        for i in range(open_idx, len(self.masked)):
-            c = self.masked[i]
-            if c == "{":
-                depth += 1
-            elif c == "}":
-                depth -= 1
-                if depth == 0:
-                    return i
-        return len(self.masked) - 1
+        return self._braces.get(open_idx, len(self.masked) - 1)
+
+    @functools.cached_property
+    def _braces(self) -> dict[int, int]:
+        pairs, waiting = {}, []
+        for m in re.finditer("[{}]", self.masked):
+            if m.group() == "{":
+                waiting.append(m.start())
+            elif waiting:
+                pairs[waiting.pop()] = m.start()
+        return pairs
 
     def _parse(self) -> None:
         for m in _CONTRACT_RE.finditer(self.masked):
@@ -211,7 +224,7 @@ class SoliditySource:
                 bases = [b.strip().split("(")[0].strip() for b in bases_text.split("is", 1)[1].split(",")]
             info = ContractInfo(m.group(2), m.group(1).split()[-1], self.line_of(m.start()),
                                 self.line_of(close_idx), [b for b in bases if b],
-                                abstract=m.group(1).startswith("abstract"))
+                                abstract=m.group(1).startswith("abstract"), body_span=(open_idx + 1, close_idx))
             self.contracts.append(info)
             self._parse_state(info, open_idx + 1, close_idx)
             self._parse_members(info, open_idx, close_idx)
@@ -254,11 +267,21 @@ class SoliditySource:
             pos += 1
         return end
 
+    @functools.cached_property
+    def _members(self) -> dict[int, list[re.Match]]:
+        """Where a function or the like may start, by the number of open braces."""
+        found: dict[int, list[re.Match]] = {}
+        for m in _FUNC_RE.finditer(self.masked):
+            found.setdefault(self._depth[m.start()], []).append(m)
+        return found
+
     def _parse_members(self, contract: ContractInfo, open_idx: int, close_idx: int) -> None:
-        body_depth = self._depth[open_idx] + 1
-        for m in _FUNC_RE.finditer(self.masked, open_idx + 1, close_idx):
-            if self._depth[m.start()] != body_depth:
-                continue
+        members, end_header = self._members.get(self._depth[open_idx] + 1, []), 0
+        for m in itertools.islice(members, bisect.bisect(members, open_idx, key=re.Match.start), None):
+            if m.start() >= close_idx:
+                break
+            if m.start() < end_header:
+                continue  # the type of a parameter
             if m.group(1):
                 name = m.group(2) or "fallback"
                 kind = "fallback" if not m.group(2) else "function"
@@ -272,27 +295,22 @@ class SoliditySource:
                 name, kind = "fallback", "fallback"
             else:
                 name, kind = "receive", "receive"
-            # header ends at the first '{' or ';' at member depth
-            end_header = m.end()
-            while end_header < close_idx and self.masked[end_header] not in "{;":
-                end_header += 1
-            if end_header < close_idx and self.masked[end_header] == "{":
-                end_idx = self._match_brace(end_header)
-            else:
-                end_idx = end_header
+            end = _HEADER_END_RE.search(self.masked, m.end(), close_idx)
+            end_header = end.start() if end else close_idx
+            end_idx = self._match_brace(end_header) if end and end.group() == "{" else end_header
             header = " ".join(self.text[m.start():end_header].split())
             masked_header = " ".join(self.masked[m.start():end_header].split())
             visibility = next((v for v in _VISIBILITY if re.search(rf"\b{v}\b", header)), "default")
-            has_body = self.masked[end_header:end_header + 1] == "{"
             self.functions.append(FunctionInfo(
                 contract=contract.name, name=name, kind=kind,
                 start_line=self.line_of(m.start()), end_line=self.line_of(end_idx),
                 header=header, visibility=visibility, modifiers=_header_modifiers(header),
                 payable=bool(re.search(r"\bpayable\b", header)),
-                source=self.text[self._line_starts[self.line_of(m.start()) - 1]:end_idx + 1],
+                text=self.text, span=(self._line_starts[self.line_of(m.start()) - 1], end_idx + 1),
                 params=self._parse_params(m.start(), end_header),
                 returns=self._parse_params(self._returns_at(m.start(), end_header), end_header),
-                masked_header=masked_header, body_span=(end_header + 1, end_idx) if has_body else None,
+                masked_header=masked_header,
+                body_span=(end_header + 1, end_idx) if end and end.group() == "{" else None,
             ))
 
     def _returns_at(self, start: int, end: int) -> int:
@@ -407,7 +425,7 @@ class SoliditySource:
 
     @property
     def pragma(self) -> str | None:
-        m = re.search(r"pragma\s+solidity\s+([^;]+);", self.masked)
+        m = _PRAGMA_RE.search(self.masked)
         return " ".join(self.text[m.start(1):m.end(1)].split()) if m else None
 
     @property
@@ -470,9 +488,13 @@ def _header_modifiers(header: str) -> list[str]:
             if depth == 0:
                 i = j + 1
                 break
-    tail = header[i:].split("returns", 1)[0]
-    tail = re.sub(r"\([^)]*\)", "", tail)
-    return [t for t in re.findall(r"[A-Za-z_]\w*", tail) if t not in _HEADER_KEYWORDS]
+    out, depth = [], 0
+    for word in re.findall(r"[A-Za-z_]\w*|[()]", header[i:].split("returns", 1)[0]):
+        if word in "()":
+            depth += 1 if word == "(" else -1
+        elif depth == 0 and word not in _HEADER_KEYWORDS:
+            out.append(word)
+    return out
 
 
 def normalize_function_name(name: str) -> str:
