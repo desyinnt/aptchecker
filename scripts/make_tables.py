@@ -154,7 +154,8 @@ def main() -> None:
                         + " & ".join(f"{s['hits_at'][k]} ({pct(s['hit_at'][k])})" for k in "135")
                         + f" & {any_hits} ({pct(any_hits / n)}) & {s['mrr']:.2f} & {s['mean_findings']:.1f} \\\\")
             prefix = short + ("Held" if half == "held out" else "Tuned")
-            macros += [macro(f"{prefix}HitOne", pct(s["hit_at"]["1"])), macro(f"{prefix}HitFive", pct(s["hit_at"]["5"])),
+            macros += [macro(f"{prefix}HitOne", pct(s["hit_at"]["1"])),
+                       macro(f"{prefix}HitFive", pct(s["hit_at"]["5"])),
                        macro(f"{prefix}Any", pct(any_hits / n))]
         macros.append(macro("Num" + title.replace(" ", "").replace("out", "Out").replace("on", "On"), n))
         rows.append("\\midrule")
@@ -211,7 +212,8 @@ def main() -> None:
         return ("\\begin{footnotesize}\n\\begin{verbatim}\n" + "\n".join(lines)
                 + "\n\\end{verbatim}\n\\end{footnotesize}\n")
 
-    auditor = auditor_system_prompt(5, ["builtin", "slither", "mythril"], "agent") + "\n" + auditor_role(LENSES["generalist"])
+    auditor = (auditor_system_prompt(5, ["builtin", "slither", "mythril"], "agent") + "\n"
+               + auditor_role(LENSES["generalist"]))
     (out / "prompt_auditor.tex").write_text(verbatim(auditor))
     (out / "prompt_critic.tex").write_text(verbatim(CRITIC_SYSTEM_PROMPT))
     lens_items = []
