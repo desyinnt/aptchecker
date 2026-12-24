@@ -27,8 +27,9 @@ auditors are told which lines were flagged.
 You get Markdown and JSON by default. Add `--format html` for a single page you can open in a browser or send
 to someone, or `sarif` if you want the results in GitHub code scanning.
 
-Claude is the default model (`claude-opus-5-5`). Anything with an OpenAI-style API also works: OpenAI,
-DeepSeek, OpenRouter, xAI, a local Ollama, etc.
+Claude is the default model (`claude-opus-5-6`; it needs 30-day data retention, so with zero data retention use
+`--model claude-opus-5-5`). Anything with an OpenAI-style API also works: OpenAI, DeepSeek, OpenRouter, xAI, a local
+Ollama, etc.
 
 ## Setup
 
@@ -98,6 +99,8 @@ A few flags:
   fine, but a second bug of the same kind in the same function counts as known too
 - `--token-budget 300000`: soft limit per contract. Agents over it get one last turn to submit what they have, so
   expect to end up a bit above it. Cache reads don't count
+- `--no-static-cache`: run Slither and Mythril again. Normally their results for unchanged files are reused from
+  `~/.cache/aptchecker` (or from `--cache-dir`)
 
 From Python:
 
