@@ -431,10 +431,12 @@ tuned the detectors on one half (\NumTunedOn{} contracts) and scored them on the
 \BuiltinHeldHitOne\% of the contracts, against \SlitherHeldHitOne\% for Slither, and among the top five for
 \BuiltinHeldHitFive\%. The drop from the tuned half (\BuiltinTunedHitOne\% and \BuiltinTunedHitFive\%) shows how much
 tuning flatters such numbers. Merging both tools finds more (\MergedHeldAny\% at any rank) but puts the labelled issue
-first less often, because Slither's findings compete for the top. Three caveats apply. We chose which kinds of
-vulnerability to target from Slither's misses on the whole benchmark, so the held-out half is not entirely unseen. Token
-contracts copy code from each other, and a few labelled functions occur in both halves. And most contracts target
-Solidity 0.4 or 0.5; the overflow detector, the most productive one here, has nothing to report for 0.8.
+first less often, because Slither's findings compete for the top. Some caveats apply. We chose which kinds of
+vulnerability to target from Slither's misses on the whole benchmark, so the held-out half is not entirely unseen, and
+we scored it three times: when the detectors were finished and after two rounds of fixes from code review, none of which
+used held-out contracts. The table shows the last version, which scores slightly below the first. Token contracts copy
+code from each other, and a few labelled functions occur in both halves. And most contracts target Solidity 0.4 or 0.5;
+for 0.8 the overflow detector, the most productive one here, only looks at \code{unchecked} blocks.
 
 \begin{table}[t]
 \centering
