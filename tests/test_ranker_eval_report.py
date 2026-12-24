@@ -1,10 +1,16 @@
 from pathlib import Path
 
-from aptchecker.agents.ranker import RankerConfig, rank
+import pytest
+
+from aptchecker.agents.ranker import RankerConfig, finding_key, rank
 from aptchecker.eval import FindingView, Sample, evaluate_ranking, matches, summarize
+from aptchecker.llm import AssistantTurn, ScriptedProvider, ToolCall
 from aptchecker.models import AuditReport, CriticReview, Finding
+from aptchecker.pipeline import AuditConfig, audit_contract
 from aptchecker.report import to_html, to_markdown, to_sarif
 from aptchecker.taxonomy import classify_text, label_categories
+from aptchecker.tools.locate import home
+from aptchecker.tools.workspace import ContractWorkspace
 
 
 def F(fid, func, cat, source="auditor:generalist", sev="high", title="t"):
@@ -63,6 +69,96 @@ def test_a_review_outranks_minor_findings_that_were_not_reviewed():
     # a finding that should have had a review (the critic failed) still counts at face value
     assert rank([F("F1", "f", "unchecked_call", source="slither"), same], [rejected])[0].finding.id == "F1"
     assert rank([minor, same], [])[0].finding.id == "F3"
+
+
+TWO_BANKS = """contract Common {
+    function close() public { }
+    function sweep() public { }
+}
+contract Safe is Common {
+    function withdraw() public { }
+    function sweep() public { }
+}
+contract Bank is Common {
+    function withdraw() public { }
+}
+contract Branch is Bank { }
+contract Token { function transfer() public { } }
+interface Any { function withdraw() external; function close() external; }
+"""
+
+
+@pytest.mark.parametrize("first, second, merged", [
+    # name and lines of each finding
+    (("Safe.withdraw", []), ("Bank.withdraw", []), False),
+    (("withdraw", [6]), ("withdraw", [10]), False),
+    (("withdraw", [6]), ("Bank.withdraw", []), False),
+    (("Safe.withdraw", [6]), ("Safe.withdraw", [10]), False),  # one of them is about something else
+    (("Safe.sweep", [7]), ("Common.sweep", [3]), False),  # overridden, so there are two of them
+    (("(contract)", [5, 6, 7, 8]), ("(contract)", [9, 10, 11]), False),
+    (("Safe.withdraw", []), ("withdraw", [6]), True),
+    (("Safe.withdraw()", [6]), ("Safe.withdraw", []), True),
+    (("withdraw", []), ("Bank.withdraw", [10]), True),
+    (("(contract)", []), ("(contract)", [1]), True),
+    # inherited: the code is in the base
+    (("Bank.withdraw", [10]), ("Branch.withdraw", []), True),
+    (("Safe.close", [2]), ("Bank.close", [2]), True),
+    (("Common.close", []), ("Branch.close(uint256)", [2]), True),
+    # lines of what it calls, in a contract without such a function
+    (("Safe.sweep", [7]), ("Safe.sweep", [13]), True),
+    (("sweep", [7]), ("Safe.sweep", [7, 13]), True),
+    (("Bank.withdraw", [10]), ("Bank.withdraw", [14]), True),  # as declared in the interface
+])
+def test_two_contracts_with_the_same_function(tmp_path, first, second, merged):
+    (tmp_path / "Banks.sol").write_text(TWO_BANKS)
+    ws = ContractWorkspace.load(tmp_path / "Banks.sol")
+    findings = [F(f"F{i}", name, "locked_ether") for i, (name, _) in enumerate((first, second), 1)]
+    for f, (_, lines) in zip(findings, (first, second), strict=True):
+        f.lines = lines
+    for some in (findings, findings[::-1]):
+        ranked = rank(some, [], home=lambda f: home(f, ws))
+        assert [len(r.merged_ids) for r in ranked] == ([2] if merged else [1, 1])
+    assert len({finding_key(f) for f in findings}) == 1  # so reports from before still match as a baseline
+
+
+def test_a_finding_without_a_contract_joins_the_best_match(tmp_path):
+    (tmp_path / "Banks.sol").write_text(TWO_BANKS)
+    ws = ContractWorkspace.load(tmp_path / "Banks.sol")
+    findings = [F("F1", "withdraw", "reentrancy", sev="low"), F("F2", "Safe.withdraw", "reentrancy", sev="high"),
+                F("F3", "Bank.withdraw", "reentrancy", sev="critical"), F("F4", "Branch.withdraw", "reentrancy")]
+    ranked = rank(findings, [], home=lambda f: home(f, ws))
+    assert [r.merged_ids for r in ranked] == [["F3", "F4", "F1"], ["F2"]]
+
+
+def test_a_rejected_finding_hides_minor_ones_of_the_same_contract_only(tmp_path):
+    (tmp_path / "Banks.sol").write_text(TWO_BANKS)
+    ws = ContractWorkspace.load(tmp_path / "Banks.sol")
+    minor = [F(f"F{i}", name, "unchecked_call", source="builtin", sev="low")
+             for i, name in enumerate(("Safe.withdraw", "Bank.withdraw", "withdraw"), 1)]
+    rejected = F("F4", "Safe.withdraw", "unchecked_call")
+    cfg = RankerConfig(drop_rejected=True)
+
+    def left(findings, **how):
+        return [r.merged_ids for r in rank([*findings, rejected], [R("F4", 0, 0, 0, "rejected")], cfg, **how)]
+
+    assert left(minor[:2], home=lambda f: home(f, ws)) == [["F2"]]
+    assert left(minor[2:], home=lambda f: home(f, ws)) == []  # may be the rejected one
+    assert left(minor) == []
+    # and a review only covers its own contract
+    ranked = rank([*minor[:2], rejected], [R("F4", 6, 6, 6)], home=lambda f: home(f, ws))
+    assert [r.merged_ids for r in ranked] == [["F4", "F1"], ["F2"]]
+
+
+def test_the_audit_keeps_both(tmp_path):
+    (tmp_path / "Banks.sol").write_text(TWO_BANKS)
+    found = [{"function_name": name, "file": "", "vulnerability": "Reentrancy", "category": "reentrancy",
+              "severity": "high", "lines": [line], "reason": "r", "exploit_scenario": "", "recommendation": ""}
+             for name, line in (("Safe.withdraw", 6), ("Bank.withdraw", 10), ("Branch.withdraw", 10))]
+    provider = ScriptedProvider(lambda *_: AssistantTurn(tool_calls=[
+        ToolCall("", "submit_findings", {"findings": found})]))
+    cfg = AuditConfig(num_auditors=1, static_tools=(), static_mode="off", use_critic=False)
+    report = audit_contract(tmp_path / "Banks.sol", cfg, provider)
+    assert [r.merged_ids for r in report.ranked] == [["F1"], ["F2", "F3"]]
 
 
 def test_unknown_category_and_severity_are_normalized():

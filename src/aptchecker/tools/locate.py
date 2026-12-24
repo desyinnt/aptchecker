@@ -101,6 +101,34 @@ def _choices(places: list[_Place], ws: ContractWorkspace) -> str:
     return " or ".join(shown) + (" or others" if len(places) > MAX_CHOICES else "")
 
 
+def home(finding: Finding, ws: ContractWorkspace) -> tuple[str, str] | None:
+    """The contract whose function a finding names, and the one whose function its lines are in. If only one of them
+    is known it counts for both; None if neither is.
+
+    An inherited function belongs to the base that has the code, whichever contract it was reported for."""
+    contract, name = _split(finding.function_name)
+    functions = [f for src in ws.files.values() for f in src.find_functions(name)] if name else []
+    functions = [f for f in functions if f.body_span] or functions  # not what an interface declares
+    with_it = {f.contract for f in functions}
+    if contract:
+        bases = _bases(contract, ws)
+        functions = [f for f in functions if f.contract == contract] or [f for f in functions if f.contract in bases]
+    named = {f.contract for f in functions}
+    src, lines = ws.files.get(finding.file or ws.path.name), set(finding.lines)
+    there = [f for f in src.functions if not lines.isdisjoint(range(f.start_line, f.end_line + 1))] if src else []
+    # lines in a contract without such a function are about something it calls, not about another issue
+    there = [f for f in there if f.contract in with_it or not with_it]
+    at = {f.contract for f in there if f.name == name} or {f.contract for f in there}
+
+    by_name = _only(named & at) or _only(named) or contract
+    by_lines = by_name if by_name in at else _only(at)
+    return (by_name or by_lines, by_lines or by_name) if by_name or by_lines else None
+
+
+def _only(names: set[str]) -> str:
+    return next(iter(names)) if len(names) == 1 else ""
+
+
 # --- where the name is
 
 
@@ -157,14 +185,22 @@ def _in_contract(places: list[_Place], contract: str, ws: ContractWorkspace) -> 
     exact = [p for p in places if p.contract == contract]
     if exact:
         return exact
+    bases = _bases(contract, ws)
+    return [p for p in places if p.contract in bases]
+
+
+def _bases(contract: str, ws: ContractWorkspace) -> set[str]:
+    direct: dict[str, set[str]] = {}
+    for src in ws.files.values():
+        for c in src.contracts:
+            direct.setdefault(c.name, set()).update(c.bases)
     bases: set[str] = set()
     queue = [contract]
     while queue:
-        name = queue.pop()
-        new = {b for src in ws.files.values() for c in src.contracts if c.name == name for b in c.bases} - bases
+        new = direct.get(queue.pop(), set()) - bases
         bases |= new
         queue += new
-    return [p for p in places if p.contract in bases]
+    return bases
 
 
 def _nearest(places: list[_Place], file: str, lines: list[int]) -> list[_Place]:

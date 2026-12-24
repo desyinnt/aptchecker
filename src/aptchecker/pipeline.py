@@ -17,6 +17,7 @@ from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
 from .tools.injection import injection_note, scan_files
+from .tools.locate import home
 from .tools.static import DEFAULT_STATIC_TOOLS, tool_available
 from .tools.static_cache import open_static_cache
 from .tools.workspace import ContractWorkspace
@@ -163,7 +164,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
             errors.append(f"critic did not review {len(missing)} candidate(s): {', '.join(missing[:20])}; "
                           "they are ranked by claimed severity")
 
-    ranked = rank(candidates, reviews, cfg.ranker)
+    ranked = rank(candidates, reviews, cfg.ranker, home=lambda f: home(f, ws))
     usage = TokenUsage()
     for t in traces:
         usage.add(t.usage)
