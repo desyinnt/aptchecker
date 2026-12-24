@@ -60,6 +60,19 @@ def test_second_run_is_a_hit(slither, project, tmp_path):
     assert second.duration_s == 0  # nothing was run
 
 
+def test_confidence_is_stored(slither, project, tmp_path):
+    slither.run["findings"][0].confidence = "medium"
+    run(project / "A.sol", tmp_path / "c")
+    assert run(project / "A.sol", tmp_path / "c").findings[0].confidence == "medium" and slither.calls == 1
+
+
+def test_builtin_detectors_are_never_stored(project, tmp_path):
+    assert static_cache.tool_version("builtin") is None
+    for _ in range(2):
+        assert not run(project / "A.sol", tmp_path / "c", tool="builtin").cached
+    assert not list((tmp_path / "c").rglob("*.json"))
+
+
 def test_the_same_files_elsewhere_are_a_hit_too(slither, project, tmp_path):
     run(project / "A.sol", tmp_path / "c")
     moved = project.rename(tmp_path / "elsewhere")

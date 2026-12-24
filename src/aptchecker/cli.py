@@ -19,6 +19,7 @@ from .llm import PROVIDERS, LLMError, get_provider
 from .pipeline import AuditConfig, audit_contract
 from .prompts import LENSES
 from .report import to_markdown, write_report
+from .tools.static import DEFAULT_STATIC_TOOLS, STATIC_TOOLS
 
 
 def _load_env() -> None:
@@ -59,7 +60,8 @@ def _add_audit_options(p: argparse.ArgumentParser) -> None:
     a.add_argument("--no-dedupe", action="store_true", help="do not merge duplicate findings in the ranker")
     a.add_argument("--auditor-temperature", type=float, default=0.7)
     s = p.add_argument_group("static analysis")
-    s.add_argument("--static", dest="static_tools", nargs="*", default=["slither"], choices=["slither", "mythril"],
+    s.add_argument("--static", dest="static_tools", nargs="*", default=list(DEFAULT_STATIC_TOOLS),
+                   choices=list(STATIC_TOOLS),
                    help="static analyzers to use (pass --static with no value to disable)")
     s.add_argument("--static-mode", default="agent", choices=["agent", "prompt", "off"],
                    help="agent: auditors call tools on demand; prompt: results pasted into the prompt; off")
@@ -300,7 +302,7 @@ def build_parser() -> argparse.ArgumentParser:
                    help="earlier JSON report (or a folder of them): findings already in it are marked as known and "
                         "don't count for --fail-on")
     a.add_argument("--static-only", action="store_true",
-                   help="no model, no API key: just slither/mythril and the injection scan")
+                   help="no model, no API key: just the static analyzers and the injection scan")
     a.add_argument("--progress", action=argparse.BooleanOptionalAction, default=None,
                    help="print what the agents are doing (default: only in a terminal)")
     _add_audit_options(a)
@@ -344,7 +346,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("static", help="run the static analyzers only")
     s.add_argument("contract")
-    s.add_argument("--tools", nargs="+", default=["slither"], choices=["slither", "mythril"])
+    s.add_argument("--tools", nargs="+", default=list(DEFAULT_STATIC_TOOLS), choices=list(STATIC_TOOLS))
     s.add_argument("--json", action="store_true")
     _add_static_cache_option(s)
     s.set_defaults(func=cmd_static)

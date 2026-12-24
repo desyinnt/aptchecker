@@ -24,4 +24,9 @@ def audit_failed(report: AuditReport) -> bool:
     auditors = [t for t in report.traces if t.agent.startswith("auditor:")]
     if auditors:
         return all(t.error for t in auditors)
+    # The built-in detectors run on anything, so they don't make up for a tool that was asked for and failed or
+    # isn't installed.
+    external = [run.ok for run in report.static_runs if run.tool != "builtin"]
+    if external or set(report.config.get("static_tools", ())) - {"builtin"}:
+        return not any(external)
     return not any(run.ok for run in report.static_runs)

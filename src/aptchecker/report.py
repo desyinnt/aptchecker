@@ -7,7 +7,7 @@ import json
 from pathlib import Path
 
 from . import __version__
-from .models import AuditReport
+from .models import AuditReport, Finding
 from .taxonomy import CATEGORIES
 
 _SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low": "note", "informational": "note"}
@@ -15,6 +15,10 @@ _SARIF_LEVEL = {"critical": "error", "high": "error", "medium": "warning", "low"
 
 def _md_escape(text: str) -> str:
     return (text or "").replace("|", "\\|").replace("\n", " ")
+
+
+def _lines(f: Finding) -> str:
+    return f"line{'s' if len(f.lines) > 1 else ''} {f.line_text}"
 
 
 def to_markdown(report: AuditReport, limit: int | None = None) -> str:
@@ -31,7 +35,7 @@ def to_markdown(report: AuditReport, limit: int | None = None) -> str:
     out.append("")
     for run in report.static_runs:
         status = f"{len(run.findings)} finding(s)" if run.ok else f"failed: {run.error}"
-        out.append(f"- {run.tool} (solc {run.solc_version or '?'}): {status}")
+        out.append(f"- {run.label}: {status}")
     if report.errors:
         out += ["", "**Warnings**", *[f"- {e}" for e in report.errors]]
     out += ["", "## Ranked findings", "",
@@ -44,7 +48,7 @@ def to_markdown(report: AuditReport, limit: int | None = None) -> str:
         f = r.finding
         out += ["", f"### {r.rank}. {f.vulnerability}", "",
                 f"- Function: `{f.function_name}`" + (f" in `{f.file}`" if f.file else "")
-                + (f" (lines {f.lines[0]}-{f.lines[-1]})" if f.lines else ""),
+                + (f" ({_lines(f)})" if f.lines else ""),
                 f"- Category: {f.category}; claimed severity: {f.severity}"]
         if r.review:
             out.append(f"- Critic: correctness {r.review.correctness}/9, severity {r.review.severity}/9, "
@@ -65,13 +69,13 @@ def to_sarif(report: AuditReport) -> dict:
     results = []
     for r in report.ranked:
         f = r.finding
+        first, last = f.line_blocks[0] if f.lines else (1, 1)  # a region can't have gaps
         result = {
             "ruleId": f.category,
             "level": _SARIF_LEVEL.get(f.severity, "warning"),
             "message": {"text": f"{f.vulnerability}: {f.reason}"},
             "locations": [{"physicalLocation": {"artifactLocation": {"uri": f.file or uri},
-                                                "region": {"startLine": f.lines[0] if f.lines else 1,
-                                                           "endLine": f.lines[-1] if f.lines else 1}}}],
+                                                "region": {"startLine": first, "endLine": last}}}],
             "properties": {"rank": r.rank, "score": r.score, "sources": r.supporting_sources,
                            "verdict": r.review.verdict if r.review else None},
         }
@@ -126,7 +130,7 @@ def to_html(report: AuditReport) -> str:
         out.append("<ul>")
         for run in report.static_runs:
             status = f"{len(run.findings)} finding(s)" if run.ok else f"failed: {e(run.error or '')}"
-            out.append(f"<li>{e(run.tool)} (solc {e(run.solc_version or '?')}): {status}</li>")
+            out.append(f"<li>{e(run.label)}: {status}</li>")
         out.append("</ul>")
     if report.errors:
         out.append('<p class="warn"><strong>Warnings</strong></p><ul class="warn">')
@@ -148,7 +152,7 @@ def to_html(report: AuditReport) -> str:
         out.append('<p class="muted">No findings.</p>')
     for r in report.ranked:
         f = r.finding
-        lines = f" (lines {f.lines[0]}-{f.lines[-1]})" if f.lines else ""
+        lines = f" ({_lines(f)})" if f.lines else ""
         out.append(f'<details id="f{r.rank}"{" open" if r.rank <= 3 else ""}><summary>{r.rank}. {e(f.vulnerability)} '
                    f'<span class="sev {e(f.severity)}">{e(f.severity)}</span></summary>')
         out.append(f'<p class="muted"><code>{e(f.function_name)}</code>{e(lines)} &middot; {e(f.category)}')

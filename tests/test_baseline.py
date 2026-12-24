@@ -98,7 +98,8 @@ def slither(monkeypatch):
 
 def test_static_only_with_gate_and_baseline(slither, tmp_path, wallet_path, capsys):
     slither()
-    argv = ["audit", str(wallet_path), "--out", str(tmp_path), "--static-only", "--fail-on", "high"]
+    argv = ["audit", str(wallet_path), "--out", str(tmp_path), "--static-only", "--static", "slither",
+            "--fail-on", "high"]
     assert cli.main([*argv, "--progress"]) == 1
     err = capsys.readouterr().err
     assert "static analysis only" in err and "1 finding(s)" in err
@@ -109,12 +110,18 @@ def test_static_only_with_gate_and_baseline(slither, tmp_path, wallet_path, caps
     assert "1 of 1 finding(s) were already in the baseline" in capsys.readouterr().err
 
 
-def test_a_failed_audit_does_not_pass_the_gate(slither, tmp_path, wallet_path, capsys):
+def test_a_failed_audit_does_not_pass_the_gate(slither, tmp_path, capsys):
     slither(ok=False)
-    argv = ["audit", str(wallet_path), "--out", str(tmp_path), "--static-only"]
-    assert cli.main(argv) == 0
-    assert cli.main([*argv, "--fail-on", "high"]) == 2
-    assert "the audit itself failed" in capsys.readouterr().err
+    clean = tmp_path / "Clean.sol"
+    clean.write_text("pragma solidity ^0.8.0;\ncontract Clean {}\n")
+    # the built-in detectors finding nothing doesn't make up for the Slither run that failed
+    for tools in (["slither"], ["builtin", "slither"]):
+        argv = ["audit", str(clean), "--out", str(tmp_path), "--static-only", "--static", *tools]
+        assert cli.main(argv) == 0
+        assert cli.main([*argv, "--fail-on", "high"]) == 2
+        assert "the audit itself failed" in capsys.readouterr().err
+    assert cli.main(["audit", str(clean), "--out", str(tmp_path), "--static-only", "--static", "builtin",
+                     "--fail-on", "low"]) == 0
 
 
 def test_gate_when_every_auditor_fails(monkeypatch, tmp_path, wallet_path):

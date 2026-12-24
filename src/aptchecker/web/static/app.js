@@ -20,7 +20,7 @@ const state = {
 
 const settings = Object.assign(
   { mode: "static", provider: "", model: "", auditors: 2, critic: true, effort: "high", budget: "500000",
-    slither: true, mythril: false },
+    builtin: true, slither: true, mythril: false },
   JSON.parse(localStorage.getItem("aptchecker.settings") || "{}"));
 
 function saveSettings() {
@@ -263,7 +263,8 @@ function renderSettings() {
   const tool = (name) => h("label", { class: "check" },
     h("input", { type: "checkbox", checked: settings[name] && env.tools[name], disabled: !env.tools[name],
       onchange: (e) => set(name, e.target.checked) }),
-    name[0].toUpperCase() + name.slice(1), env.tools[name] ? null : h("small", {}, t("notInstalled")));
+    name === "builtin" ? t("builtin") : name[0].toUpperCase() + name.slice(1),
+    env.tools[name] ? null : h("small", {}, t("notInstalled")));
 
   let warning = null;
   if (!agents && !env.tools.slither && !env.tools.mythril) warning = t("noTools");
@@ -288,7 +289,7 @@ function renderSettings() {
       h("label", { class: "check" }, h("input", { type: "checkbox", checked: settings.critic,
         onchange: (e) => set("critic", e.target.checked) }), t("critic")),
     ] : null,
-    h("fieldset", {}, h("legend", {}, t("analyzers")), tool("slither"), tool("mythril")),
+    h("fieldset", {}, h("legend", {}, t("analyzers")), tool("builtin"), tool("slither"), tool("mythril")),
     warning ? h("p", { class: "note" }, warning) : null,
     start);
 }
@@ -299,7 +300,7 @@ async function submit(button) {
   if (!files.some((f) => f.name === draft.main)) return toast(t("needFile"));
   const options = {
     mode: settings.mode,
-    static_tools: ["slither", "mythril"].filter((name) => settings[name] && state.env.tools[name]),
+    static_tools: ["builtin", "slither", "mythril"].filter((name) => settings[name] && state.env.tools[name]),
   };
   if (settings.mode === "agents") {
     Object.assign(options, { provider: settings.provider, model: settings.model || null, critic: settings.critic,
@@ -509,7 +510,7 @@ function findingItem(r, open, onclick) {
 function howItRan(report) {
   const rows = [
     ...report.static_runs.map((s) => [s.tool, "–", "–", "–", s.duration_s,
-      s.ok ? `solc ${s.solc_version || "?"}, ${t("foundN", { n: s.findings.length })}` : s.error]),
+      !s.ok ? s.error : (s.tool === "builtin" ? "" : `solc ${s.solc_version || "?"}, `) + t("foundN", { n: s.findings.length })]),
     ...report.traces.map((a) => [a.agent, a.turns, a.tool_calls.length, number(billable(a.usage)), a.duration_s,
       a.error || (a.cached ? t("fromCache") : "")]),
   ];

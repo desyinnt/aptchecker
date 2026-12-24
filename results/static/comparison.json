@@ -1,0 +1,762 @@
+{
+  "rows": {
+    "builtin": {
+      "all": {
+        "n": 88,
+        "hit_at": {
+          "1": 0.6022727272727273,
+          "3": 0.6931818181818182,
+          "5": 0.7045454545454546
+        },
+        "hits_at": {
+          "1": 53,
+          "3": 61,
+          "5": 62
+        },
+        "any_hit": 0.7727272727272727,
+        "mrr": 0.6546221139971141,
+        "mean_findings": 5.204545454545454,
+        "failed": 0
+      },
+      "cve": {
+        "n": 37,
+        "hit_at": {
+          "1": 0.6756756756756757,
+          "3": 0.7837837837837838,
+          "5": 0.7837837837837838
+        },
+        "hits_at": {
+          "1": 25,
+          "3": 29,
+          "5": 29
+        },
+        "any_hit": 0.7837837837837838,
+        "mrr": 0.7252252252252251,
+        "mean_findings": 1.972972972972973,
+        "failed": 0
+      },
+      "swc": {
+        "n": 33,
+        "hit_at": {
+          "1": 0.6363636363636364,
+          "3": 0.696969696969697,
+          "5": 0.7272727272727273
+        },
+        "hits_at": {
+          "1": 21,
+          "3": 23,
+          "5": 24
+        },
+        "any_hit": 0.7272727272727273,
+        "mrr": 0.6691919191919191,
+        "mean_findings": 1.3636363636363635,
+        "failed": 0
+      },
+      "solidifi": {
+        "n": 18,
+        "hit_at": {
+          "1": 0.3888888888888889,
+          "3": 0.5,
+          "5": 0.5
+        },
+        "hits_at": {
+          "1": 7,
+          "3": 9,
+          "5": 9
+        },
+        "any_hit": 0.8333333333333334,
+        "mrr": 0.4827821869488535,
+        "mean_findings": 18.88888888888889,
+        "failed": 0
+      },
+      "tuned on": {
+        "n": 45,
+        "hit_at": {
+          "1": 0.7111111111111111,
+          "3": 0.8222222222222222,
+          "5": 0.8444444444444444
+        },
+        "hits_at": {
+          "1": 32,
+          "3": 37,
+          "5": 38
+        },
+        "any_hit": 0.8888888888888888,
+        "mrr": 0.7695061728395064,
+        "mean_findings": 4.6,
+        "failed": 0
+      },
+      "held out": {
+        "n": 43,
+        "hit_at": {
+          "1": 0.4883720930232558,
+          "3": 0.5581395348837209,
+          "5": 0.5581395348837209
+        },
+        "hits_at": {
+          "1": 21,
+          "3": 24,
+          "5": 24
+        },
+        "any_hit": 0.6511627906976745,
+        "mrr": 0.5343946105574012,
+        "mean_findings": 5.837209302325581,
+        "failed": 0
+      }
+    },
+    "slither, old order": {
+      "all": {
+        "n": 88,
+        "hit_at": {
+          "1": 0.11363636363636363,
+          "3": 0.2159090909090909,
+          "5": 0.23863636363636365
+        },
+        "hits_at": {
+          "1": 10,
+          "3": 19,
+          "5": 21
+        },
+        "any_hit": 0.3409090909090909,
+        "mrr": 0.17204434819566397,
+        "mean_findings": 8.318181818181818,
+        "failed": 2
+      },
+      "cve": {
+        "n": 37,
+        "hit_at": {
+          "1": 0.02702702702702703,
+          "3": 0.10810810810810811,
+          "5": 0.13513513513513514
+        },
+        "hits_at": {
+          "1": 1,
+          "3": 4,
+          "5": 5
+        },
+        "any_hit": 0.13513513513513514,
+        "mrr": 0.06981981981981981,
+        "mean_findings": 5.648648648648648,
+        "failed": 0
+      },
+      "swc": {
+        "n": 33,
+        "hit_at": {
+          "1": 0.2727272727272727,
+          "3": 0.3939393939393939,
+          "5": 0.3939393939393939
+        },
+        "hits_at": {
+          "1": 9,
+          "3": 13,
+          "5": 13
+        },
+        "any_hit": 0.3939393939393939,
+        "mrr": 0.3333333333333333,
+        "mean_findings": 1.3636363636363635,
+        "failed": 2
+      },
+      "solidifi": {
+        "n": 18,
+        "hit_at": {
+          "1": 0.0,
+          "3": 0.1111111111111111,
+          "5": 0.16666666666666666
+        },
+        "hits_at": {
+          "1": 0,
+          "3": 2,
+          "5": 3
+        },
+        "any_hit": 0.6666666666666666,
+        "mrr": 0.08647607266028318,
+        "mean_findings": 26.555555555555557,
+        "failed": 0
+      },
+      "tuned on": {
+        "n": 45,
+        "hit_at": {
+          "1": 0.15555555555555556,
+          "3": 0.26666666666666666,
+          "5": 0.28888888888888886
+        },
+        "hits_at": {
+          "1": 7,
+          "3": 12,
+          "5": 13
+        },
+        "any_hit": 0.35555555555555557,
+        "mrr": 0.2079068040471549,
+        "mean_findings": 7.222222222222222,
+        "failed": 2
+      },
+      "held out": {
+        "n": 43,
+        "hit_at": {
+          "1": 0.06976744186046512,
+          "3": 0.16279069767441862,
+          "5": 0.18604651162790697
+        },
+        "hits_at": {
+          "1": 3,
+          "3": 7,
+          "5": 8
+        },
+        "any_hit": 0.32558139534883723,
+        "mrr": 0.1345138711417781,
+        "mean_findings": 9.465116279069768,
+        "failed": 0
+      }
+    },
+    "slither": {
+      "all": {
+        "n": 88,
+        "hit_at": {
+          "1": 0.125,
+          "3": 0.2159090909090909,
+          "5": 0.23863636363636365
+        },
+        "hits_at": {
+          "1": 11,
+          "3": 19,
+          "5": 21
+        },
+        "any_hit": 0.3409090909090909,
+        "mrr": 0.17750315706356373,
+        "mean_findings": 8.318181818181818,
+        "failed": 2
+      },
+      "cve": {
+        "n": 37,
+        "hit_at": {
+          "1": 0.02702702702702703,
+          "3": 0.10810810810810811,
+          "5": 0.13513513513513514
+        },
+        "hits_at": {
+          "1": 1,
+          "3": 4,
+          "5": 5
+        },
+        "any_hit": 0.13513513513513514,
+        "mrr": 0.06981981981981981,
+        "mean_findings": 5.648648648648648,
+        "failed": 0
+      },
+      "swc": {
+        "n": 33,
+        "hit_at": {
+          "1": 0.30303030303030304,
+          "3": 0.3939393939393939,
+          "5": 0.3939393939393939
+        },
+        "hits_at": {
+          "1": 10,
+          "3": 13,
+          "5": 13
+        },
+        "any_hit": 0.3939393939393939,
+        "mrr": 0.3484848484848485,
+        "mean_findings": 1.3636363636363635,
+        "failed": 2
+      },
+      "solidifi": {
+        "n": 18,
+        "hit_at": {
+          "1": 0.0,
+          "3": 0.1111111111111111,
+          "5": 0.16666666666666666
+        },
+        "hits_at": {
+          "1": 0,
+          "3": 2,
+          "5": 3
+        },
+        "any_hit": 0.6666666666666666,
+        "mrr": 0.08538580490334877,
+        "mean_findings": 26.555555555555557,
+        "failed": 0
+      },
+      "tuned on": {
+        "n": 45,
+        "hit_at": {
+          "1": 0.15555555555555556,
+          "3": 0.26666666666666666,
+          "5": 0.28888888888888886
+        },
+        "hits_at": {
+          "1": 7,
+          "3": 12,
+          "5": 13
+        },
+        "any_hit": 0.35555555555555557,
+        "mrr": 0.2077352472089314,
+        "mean_findings": 7.222222222222222,
+        "failed": 2
+      },
+      "held out": {
+        "n": 43,
+        "hit_at": {
+          "1": 0.09302325581395349,
+          "3": 0.16279069767441862,
+          "5": 0.18604651162790697
+        },
+        "hits_at": {
+          "1": 4,
+          "3": 7,
+          "5": 8
+        },
+        "any_hit": 0.32558139534883723,
+        "mrr": 0.14586492319050456,
+        "mean_findings": 9.465116279069768,
+        "failed": 0
+      }
+    },
+    "builtin + slither": {
+      "all": {
+        "n": 88,
+        "hit_at": {
+          "1": 0.5454545454545454,
+          "3": 0.6818181818181818,
+          "5": 0.7159090909090909
+        },
+        "hits_at": {
+          "1": 48,
+          "3": 60,
+          "5": 63
+        },
+        "any_hit": 0.8181818181818182,
+        "mrr": 0.623489426696905,
+        "mean_findings": 9.545454545454545,
+        "failed": 0
+      },
+      "cve": {
+        "n": 37,
+        "hit_at": {
+          "1": 0.5945945945945946,
+          "3": 0.7567567567567568,
+          "5": 0.8108108108108109
+        },
+        "hits_at": {
+          "1": 22,
+          "3": 28,
+          "5": 30
+        },
+        "any_hit": 0.8108108108108109,
+        "mrr": 0.6878378378378378,
+        "mean_findings": 6.378378378378378,
+        "failed": 0
+      },
+      "swc": {
+        "n": 33,
+        "hit_at": {
+          "1": 0.6060606060606061,
+          "3": 0.7878787878787878,
+          "5": 0.8181818181818182
+        },
+        "hits_at": {
+          "1": 20,
+          "3": 26,
+          "5": 27
+        },
+        "any_hit": 0.8181818181818182,
+        "mrr": 0.6878787878787878,
+        "mean_findings": 2.212121212121212,
+        "failed": 0
+      },
+      "solidifi": {
+        "n": 18,
+        "hit_at": {
+          "1": 0.3333333333333333,
+          "3": 0.3333333333333333,
+          "5": 0.3333333333333333
+        },
+        "hits_at": {
+          "1": 6,
+          "3": 6,
+          "5": 6
+        },
+        "any_hit": 0.8333333333333334,
+        "mrr": 0.3731705305182007,
+        "mean_findings": 29.5,
+        "failed": 0
+      },
+      "tuned on": {
+        "n": 45,
+        "hit_at": {
+          "1": 0.6666666666666666,
+          "3": 0.8,
+          "5": 0.8666666666666667
+        },
+        "hits_at": {
+          "1": 30,
+          "3": 36,
+          "5": 39
+        },
+        "any_hit": 0.9333333333333333,
+        "mrr": 0.7446771746771746,
+        "mean_findings": 8.444444444444445,
+        "failed": 0
+      },
+      "held out": {
+        "n": 43,
+        "hit_at": {
+          "1": 0.4186046511627907,
+          "3": 0.5581395348837209,
+          "5": 0.5581395348837209
+        },
+        "hits_at": {
+          "1": 18,
+          "3": 24,
+          "5": 24
+        },
+        "any_hit": 0.6976744186046512,
+        "mrr": 0.49666503927569194,
+        "mean_findings": 10.69767441860465,
+        "failed": 0
+      }
+    }
+  },
+  "partly_failed": {
+    "all": {
+      "slither": 2
+    },
+    "swc": {
+      "slither": 2
+    },
+    "tuned on": {
+      "slither": 2
+    }
+  },
+  "checks": {
+    "builtin": {
+      "builtin:unchecked-arithmetic": {
+        "findings": 59,
+        "contracts": 33,
+        "label": 14
+      },
+      "builtin:unprotected-withdrawal": {
+        "findings": 122,
+        "contracts": 13,
+        "label": 1
+      },
+      "builtin:deprecated": {
+        "findings": 12,
+        "contracts": 12,
+        "label": 1
+      },
+      "builtin:unused-variable": {
+        "findings": 10,
+        "contracts": 10,
+        "label": 1
+      },
+      "builtin:default-visibility": {
+        "findings": 9,
+        "contracts": 9,
+        "label": 1
+      },
+      "builtin:misnamed-constructor": {
+        "findings": 10,
+        "contracts": 9,
+        "label": 9
+      },
+      "builtin:no-effect": {
+        "findings": 25,
+        "contracts": 8,
+        "label": 2
+      },
+      "builtin:weak-randomness": {
+        "findings": 8,
+        "contracts": 7,
+        "label": 4
+      },
+      "builtin:unchecked-call": {
+        "findings": 47,
+        "contracts": 7,
+        "label": 4
+      },
+      "builtin:unprotected-ownership": {
+        "findings": 5,
+        "contracts": 5,
+        "label": 5
+      },
+      "builtin:shadowed-state": {
+        "findings": 5,
+        "contracts": 5,
+        "label": 1
+      },
+      "builtin:tx-origin": {
+        "findings": 61,
+        "contracts": 5,
+        "label": 5
+      },
+      "builtin:reentrancy": {
+        "findings": 17,
+        "contracts": 4,
+        "label": 4
+      },
+      "builtin:payment-dos": {
+        "findings": 8,
+        "contracts": 4,
+        "label": 1
+      },
+      "builtin:unauthorized-debit": {
+        "findings": 3,
+        "contracts": 3,
+        "label": 3
+      },
+      "builtin:exact-timestamp": {
+        "findings": 38,
+        "contracts": 3,
+        "label": 3
+      },
+      "builtin:unprotected-selfdestruct": {
+        "findings": 2,
+        "contracts": 2,
+        "label": 1
+      },
+      "builtin:secret-on-chain": {
+        "findings": 2,
+        "contracts": 2,
+        "label": 0
+      },
+      "builtin:locked-ether": {
+        "findings": 2,
+        "contracts": 2,
+        "label": 0
+      },
+      "builtin:ecrecover-zero": {
+        "findings": 2,
+        "contracts": 1,
+        "label": 0
+      },
+      "builtin:broken-owner-modifier": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "builtin:balance-not-reduced": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "builtin:uninitialized-storage": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "builtin:delegatecall-to-input": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "builtin:signature-malleability": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "builtin:swallowed-inner-call": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "builtin:bidi-character": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "builtin:strict-balance": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 0
+      },
+      "builtin:packed-hash-collision": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "builtin:hardcoded-gas": {
+        "findings": 2,
+        "contracts": 1,
+        "label": 1
+      }
+    },
+    "slither": {
+      "slither:missing-zero-check": {
+        "findings": 78,
+        "contracts": 30,
+        "label": 4
+      },
+      "slither:arbitrary-send-eth": {
+        "findings": 147,
+        "contracts": 22,
+        "label": 0
+      },
+      "slither:timestamp": {
+        "findings": 82,
+        "contracts": 18,
+        "label": 3
+      },
+      "slither:events-access": {
+        "findings": 16,
+        "contracts": 15,
+        "label": 2
+      },
+      "slither:shadowing-local": {
+        "findings": 20,
+        "contracts": 14,
+        "label": 0
+      },
+      "slither:incorrect-equality": {
+        "findings": 48,
+        "contracts": 10,
+        "label": 1
+      },
+      "slither:uninitialized-local": {
+        "findings": 34,
+        "contracts": 10,
+        "label": 0
+      },
+      "slither:events-maths": {
+        "findings": 14,
+        "contracts": 7,
+        "label": 0
+      },
+      "slither:divide-before-multiply": {
+        "findings": 13,
+        "contracts": 7,
+        "label": 1
+      },
+      "slither:weak-prng": {
+        "findings": 15,
+        "contracts": 6,
+        "label": 2
+      },
+      "slither:reentrancy-eth": {
+        "findings": 20,
+        "contracts": 6,
+        "label": 4
+      },
+      "slither:unchecked-lowlevel": {
+        "findings": 6,
+        "contracts": 6,
+        "label": 4
+      },
+      "slither:reentrancy-events": {
+        "findings": 10,
+        "contracts": 5,
+        "label": 0
+      },
+      "slither:erc20-interface": {
+        "findings": 11,
+        "contracts": 5,
+        "label": 0
+      },
+      "slither:unchecked-send": {
+        "findings": 41,
+        "contracts": 5,
+        "label": 3
+      },
+      "slither:controlled-array-length": {
+        "findings": 10,
+        "contracts": 5,
+        "label": 1
+      },
+      "slither:reentrancy-no-eth": {
+        "findings": 9,
+        "contracts": 5,
+        "label": 1
+      },
+      "slither:reentrancy-benign": {
+        "findings": 16,
+        "contracts": 5,
+        "label": 0
+      },
+      "slither:locked-ether": {
+        "findings": 5,
+        "contracts": 5,
+        "label": 0
+      },
+      "slither:tx-origin": {
+        "findings": 61,
+        "contracts": 5,
+        "label": 4
+      },
+      "slither:tautology": {
+        "findings": 14,
+        "contracts": 5,
+        "label": 0
+      },
+      "slither:uninitialized-state": {
+        "findings": 22,
+        "contracts": 5,
+        "label": 0
+      },
+      "slither:unused-return": {
+        "findings": 7,
+        "contracts": 4,
+        "label": 0
+      },
+      "slither:calls-loop": {
+        "findings": 9,
+        "contracts": 4,
+        "label": 1
+      },
+      "slither:shadowing-abstract": {
+        "findings": 4,
+        "contracts": 4,
+        "label": 0
+      },
+      "slither:unchecked-transfer": {
+        "findings": 3,
+        "contracts": 3,
+        "label": 0
+      },
+      "slither:shadowing-builtin": {
+        "findings": 3,
+        "contracts": 3,
+        "label": 0
+      },
+      "slither:tautological-compare": {
+        "findings": 6,
+        "contracts": 3,
+        "label": 0
+      },
+      "slither:suicidal": {
+        "findings": 2,
+        "contracts": 2,
+        "label": 1
+      },
+      "slither:erc721-interface": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 0
+      },
+      "slither:uninitialized-storage": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "slither:controlled-delegatecall": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "slither:constant-function-asm": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "slither:shadowing-state": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      },
+      "slither:rtlo": {
+        "findings": 1,
+        "contracts": 1,
+        "label": 1
+      }
+    }
+  }
+}

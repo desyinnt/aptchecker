@@ -5,10 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ..models import CriticReview, Finding, RankedFinding
+from ..models import CriticReview, Finding, RankedFinding, claimed_score
 from ..tools.solidity import normalize_function_name
-
-_SEVERITY_POINTS = {"critical": 9, "high": 7, "medium": 5, "low": 3, "informational": 1}
 
 
 @dataclass
@@ -24,10 +22,16 @@ class RankerConfig:
 
 def score(review: CriticReview | None, finding: Finding, cfg: RankerConfig) -> float:
     if review is None:
-        # no critic review: use the severity the auditor claimed, on the same 0-9 scale
-        return float(_SEVERITY_POINTS.get(finding.severity, 3))
+        # no critic review: go by the claimed severity, and by how sure a static tool was
+        return claimed_score(finding)
     return round(cfg.w_correctness * review.correctness + cfg.w_severity * review.severity
                  + cfg.w_profitability * review.profitability, 4)
+
+
+def needs_review(f: Finding) -> bool:
+    """Every review costs tokens, which is too much for the minor findings of the built-in detectors: they are listed
+    unreviewed."""
+    return f.source != "builtin" or f.severity not in ("low", "informational")
 
 
 def finding_key(f: Finding) -> tuple[str, str, str]:
@@ -43,17 +47,21 @@ def rank(findings: list[Finding], reviews: list[CriticReview], cfg: RankerConfig
     cfg = cfg or RankerConfig()
     by_id = {r.finding_id: r for r in reviews}
     order = {f.id: i for i, f in enumerate(findings)}
+    # Once there are reviews, what wasn't meant to get one must not take the place of the same issue with a review,
+    # even if that was rejected. So these are merged last.
+    minor = {f.id for f in findings if by_id and f.id not in by_id and not needs_review(f)}
+    dropped: set[tuple[str, ...]] = set()
     scored = []
     for f in findings:
         review = by_id.get(f.id)
-        if cfg.drop_rejected and review is not None and review.verdict == "rejected":
-            continue
         s = score(review, f, cfg)
-        if s < cfg.min_score:
+        if s < cfg.min_score or cfg.drop_rejected and review is not None and review.verdict == "rejected":
+            if review is not None:
+                dropped.add(finding_key(f))
             continue
         scored.append((s, f, review))
     # best first; on ties prefer reviewed > auditor > earlier
-    scored.sort(key=lambda t: (-t[0], t[2] is None, t[1].source.startswith(("slither", "mythril")), order[t[1].id]))
+    scored.sort(key=lambda t: (t[1].id in minor, -t[0], t[2] is None, t[1].is_static, order[t[1].id]))
 
     groups: dict[tuple[str, ...], RankedFinding] = {}
     ranked: list[RankedFinding] = []
@@ -65,8 +73,13 @@ def rank(findings: list[Finding], reviews: list[CriticReview], cfg: RankerConfig
             if f.source not in head.supporting_sources:
                 head.supporting_sources.append(f.source)
             continue
-        item = RankedFinding(rank=len(ranked) + 1, score=s, finding=f, review=review,
+        if cfg.dedupe and f.id in minor and key in dropped:
+            continue
+        item = RankedFinding(rank=0, score=s, finding=f, review=review,
                              supporting_sources=[f.source], merged_ids=[f.id])
         groups[key] = item
         ranked.append(item)
+    ranked.sort(key=lambda r: -r.score)
+    for i, item in enumerate(ranked, 1):
+        item.rank = i
     return ranked

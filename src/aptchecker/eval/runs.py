@@ -34,7 +34,7 @@ def score_run(run_dir: str | Path, samples: Sequence[Sample], *, unranked: bool 
         report = AuditReport.model_validate_json(path.read_text())
         tokens += report.usage.input_tokens + report.usage.output_tokens
         if unranked:  # auditor findings in submission order, before critic and ranker
-            findings = [f for f in report.candidates if not f.source.startswith(("slither", "mythril"))]
+            findings = [f for f in report.candidates if not f.is_static]
         else:
             findings = [r.finding for r in report.ranked]
         views = [FindingView(f.function_name, f.vulnerability, f.category, f.reason, f.code, f.source)

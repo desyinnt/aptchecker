@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.4.0
+
+- Built-in detectors that need no compiler: integer overflow before 0.8, misnamed constructors, functions that let
+  anyone take ownership or withdraw, weak randomness, unchecked calls and more. They run by default next to Slither;
+  `--static slither` turns them off. If you use `--fail-on` in CI, expect new findings, or accept the current ones with
+  `--baseline`.
+- Static findings keep the tool's confidence. Without a critic, a doubtful High now ranks below a certain Medium.
+- Low and informational findings of the built-in detectors aren't sent to the critic, to save tokens. They're listed
+  unreviewed.
+- Reports list the lines of a finding one by one if there are gaps (`5, 12` instead of `5-12`).
+- `scripts/static_baseline.py` compares the tools and the merged list, per subset and per check.
+
 ## 2.3.0
 
 - Cheaper parallel auditors: they now send the same tools, system prompt and contract, and only their role differs,

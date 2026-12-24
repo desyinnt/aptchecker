@@ -62,7 +62,7 @@ def environment() -> dict:
                  for name in PROVIDERS]
     return {"version": __version__, "providers": providers,
             "default_provider": os.environ.get("APTCHECKER_PROVIDER", "anthropic"),
-            "tools": {"slither": tool_available("slither"), "mythril": tool_available("myth")}}
+            "tools": {"builtin": True, "slither": tool_available("slither"), "mythril": tool_available("myth")}}
 
 
 class Handler(BaseHTTPRequestHandler):
