@@ -74,6 +74,53 @@ def test_anthropic_session_shapes_requests():
     assert session.usage.requests == 2 and session.usage.cache_read_input_tokens == 6
 
 
+def _fallback(declined, takes_over):
+    return NS(type="fallback", from_=NS(model=declined), to=NS(model=takes_over))
+
+
+def _tool_use(call_id):
+    return NS(type="tool_use", id=call_id, name="get_function", input={"name": call_id})
+
+
+def _send_once(content, stop_reason):
+    client = FakeAnthropic([NS(content=content, stop_reason=stop_reason, usage=_usage())] * 2)
+    session = AnthropicSession(client, "claude-opus-5-6", "sys", TOOLS, GenerationConfig(), use_fallbacks=True)
+    session.add_user("audit this")
+    return client, session, session.send()
+
+
+def test_blocks_of_a_declined_model_are_left_out():
+    first, second = _fallback("claude-opus-5-6", "claude-opus-5-5"), _fallback("claude-opus-5-5", "claude-opus-4-8")
+    text = [NS(type="text", text=t) for t in ("One.", "Two.", "Three.")]
+    thinking = NS(type="thinking", thinking="", signature="sig")
+    content = [NS(type="thinking", thinking="", signature="old"), text[0], _tool_use("declined_1"), first,
+               NS(type="redacted_thinking", data="x"), NS(type="connector_text"), text[1], _tool_use("declined_2"),
+               second, thinking, text[2], _tool_use("tu_1")]
+    client, session, turn = _send_once(content, "tool_use")
+    assert [c.id for c in turn.tool_calls] == ["tu_1"]  # the declined model's calls aren't run
+    assert turn.text == "One.\nTwo.\nThree."
+    session.add_tool_results([ToolResult("tu_1", "source...")])
+    session.send()
+    sent = client.calls[1]
+    assert sent["messages"][1]["content"] == [text[0], first, text[1], second, thinking, text[2], content[-1]]
+    assert [b["tool_use_id"] for b in sent["messages"][2]["content"]] == ["tu_1"]
+    assert sent["betas"] == [FALLBACK_BETA]  # without it the API rejects `fallback` blocks
+
+
+def test_only_a_declined_model_called_tools():
+    content = [_tool_use("declined"), _fallback("claude-opus-5-6", "claude-opus-4-8"), NS(type="text", text="Done.")]
+    _, session, turn = _send_once(content, "end_turn")
+    assert not turn.tool_calls and turn.text == "Done."
+    assert session.messages[-1]["content"] == content[1:]
+
+
+def test_fallback_before_any_output_is_sent_back_unchanged():
+    content = [_fallback("claude-opus-5-6", "claude-opus-4-8"), NS(type="thinking", thinking="", signature="sig"),
+               _tool_use("tu_1")]
+    _, session, turn = _send_once(content, "tool_use")
+    assert session.messages[-1]["content"] == content and [c.id for c in turn.tool_calls] == ["tu_1"]
+
+
 @pytest.mark.parametrize("given, arguments, error", [
     ('{"name": "f"}', {"name": "f"}, None), ('["f"]', {}, "tool input was not a JSON object"),
     ("{", {}, "tool input was not a JSON object"), (["f"], {}, "tool input was not a JSON object")])
