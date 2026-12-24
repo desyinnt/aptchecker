@@ -1,3 +1,7 @@
+import time
+
+import pytest
+
 from aptchecker.tools.solidity import (SoliditySource, mask_comments_and_strings, normalize_function_name,
                                       resolve_solc_version)
 
@@ -70,6 +74,22 @@ abstract contract C {
         ("address payable", "to", ""), ("uint256[]", "", "calldata"), ("Item", "x", "memory")]
     assert [(r.type, r.name) for r in f.returns] == [("bool", "ok")]
     assert g.body_span is None and src.statements(g) == []
+
+
+@pytest.mark.parametrize("text", [
+    "import ", "import a from ", "pragma solidity x ", "contract a ", "contract a {", "function f(", "function f() ",
+    "function (", "fallback(", "constructor(uint a) "])
+def test_an_unfinished_line_over_and_over(text):
+    times = 300_000 // len(text)
+    started = time.monotonic()
+    src = SoliditySource("contract C { uint a; " + text * times)
+    assert (src.imports, src.pragma) == ([], None)
+    assert time.monotonic() - started < 10  # about a second; it used to grow with the square of the length
+
+
+def test_a_missing_brace_ends_the_header_at_the_next_function():
+    src = SoliditySource("contract C { function f() public function g(function(uint) external h) public { } }")
+    assert [(f.name, f.body_span is None, len(f.params)) for f in src.functions] == [("f", True, 0), ("g", False, 1)]
 
 
 def test_statement_tree():

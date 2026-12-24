@@ -56,6 +56,9 @@ def _add_audit_options(p: argparse.ArgumentParser) -> None:
                         "controlled ablations)")
     a.add_argument("--token-budget", type=int, default=None,
                    help="soft limit on tokens per contract; agents over it get one last turn to submit")
+    a.add_argument("--second-look", action="store_true",
+                   help="run one more auditor on risky functions the others never mentioned; costs an extra agent "
+                        "run, and whether it finds more has not been measured yet")
     a.add_argument("--no-critic", action="store_true", help="skip the critic agent (ablation)")
     a.add_argument("--no-dedupe", action="store_true", help="do not merge duplicate findings in the ranker")
     a.add_argument("--auditor-temperature", type=float, default=0.7)
@@ -80,7 +83,7 @@ def _config_from_args(args: argparse.Namespace) -> AuditConfig:
         auditor_temperature=args.auditor_temperature, cache_dir=args.cache_dir,
         static_cache=not args.no_static_cache, token_budget=args.token_budget,
         static_only=getattr(args, "static_only", False),
-        ranker=RankerConfig(dedupe=not args.no_dedupe))
+        second_look=args.second_look, ranker=RankerConfig(dedupe=not args.no_dedupe))
 
 
 # folders we don't descend into when given a directory: dependencies, tests and build output

@@ -141,6 +141,8 @@ def _converse(provider: LLMProvider, *, name: str, system: str, shared: str, tas
             results: list[ToolResult] = []
             complete = False
             for call in turn.tool_calls:
+                if not isinstance(call.arguments, dict):
+                    call.arguments, call.parse_error = {}, call.parse_error or "tool arguments were not a JSON object"
                 trace.tool_calls.append(call.name)
                 control.emit("tool_call", agent=name, tool=call.name, call=_describe_call(call.name, call.arguments),
                              tokens=billable_tokens(session.usage))
@@ -152,6 +154,8 @@ def _converse(provider: LLMProvider, *, name: str, system: str, shared: str, tas
                     complete = complete or ok
                     results.append(ToolResult(call.id, message, not ok))
                 elif call.name in by_name:
+                    if call.name in ("get_function", "read_lines"):
+                        trace.code_read.append(call.arguments)
                     try:
                         output = by_name[call.name](call.arguments)
                         if len(output) > MAX_TOOL_OUTPUT_CHARS:

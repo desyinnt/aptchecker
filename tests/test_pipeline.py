@@ -121,6 +121,20 @@ def test_tool_errors_go_back_to_the_model(wallet_path):
     assert trace.tool_calls == ["get_function", "no_such_tool", "submit_findings"]
 
 
+def test_arguments_that_are_no_object_go_back_to_the_model(wallet_path):
+    def model(role, system, transcript):
+        if n_assistant(transcript) == 0:
+            return AssistantTurn(tool_calls=[ToolCall("", "get_function", ["migrateTo"]),
+                                             ToolCall("", "submit_findings", "none")])
+        answers = [e["content"] for e in transcript if e["type"] == "tool_result"]
+        assert answers == ["Could not parse arguments: tool arguments were not a JSON object"] * 2
+        return AssistantTurn(tool_calls=[ToolCall("", "submit_findings", {"findings": [GOOD_FINDING]})])
+
+    report = audit_contract(wallet_path, AuditConfig(num_auditors=1, static_tools=(), use_critic=False),
+                            ScriptedProvider(model))
+    assert report.errors == [] and [f.function_name for f in report.candidates] == ["migrateTo"]
+
+
 def test_unreviewed_candidates_are_reported(wallet_path):
     def lazy_critic(role, system, transcript):
         if role == "critic":  # reviews only F1, then gives up

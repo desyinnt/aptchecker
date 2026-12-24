@@ -15,6 +15,16 @@ Verdict = Literal["confirmed", "plausible", "rejected"]
 STATIC_SOURCES = ("builtin", "slither", "mythril")
 
 
+class ClaimCheck(BaseModel):
+    # what the parsed code says about a finding (agents/claims.py)
+    result: Literal["supported", "unknown"] = "unknown"
+    note: str = ""
+
+    @property
+    def text(self) -> str:
+        return f"supported, {self.note}" if self.result == "supported" else self.note
+
+
 class Finding(BaseModel):
     # a possible bug, from an auditor or from a static tool
     id: str = ""
@@ -31,6 +41,7 @@ class Finding(BaseModel):
     recommendation: str = ""
     source: str = "llm"
     evidence: list[str] = Field(default_factory=list)
+    claim: Optional[ClaimCheck] = None  # empty if the check had nothing to say
 
     @property
     def is_static(self) -> bool:
@@ -157,6 +168,7 @@ class AgentTrace(BaseModel):
     agent: str
     turns: int = 0
     tool_calls: list[str] = Field(default_factory=list)
+    code_read: list[dict] = Field(default_factory=list)  # arguments of its get_function and read_lines calls
     error: Optional[str] = None
     usage: TokenUsage = Field(default_factory=TokenUsage)
     duration_s: float = 0.0

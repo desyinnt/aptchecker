@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .taxonomy import category_prompt_table
+from .tools.textscan import short
 
 
 @dataclass(frozen=True)
@@ -87,12 +88,15 @@ def auditor_role(lens: Lens) -> str:
 def auditor_task(name: str, pragma: str | None, numbered_source: str, n_lines: int,
                  static_summaries: list[str] | None = None, imported: list[str] | None = None,
                  notes: list[str] | None = None) -> str:
-    """The contract and everything known about it. No word about the lens here, see _AUDITOR_TEMPLATE."""
-    intro = f"Audit the contract file `{name}.sol` ({n_lines} lines, pragma solidity {pragma or 'not specified'})."
+    """The contract and everything known about it. No word about the lens here, see _AUDITOR_TEMPLATE.
+
+    `name` and `imported` are from ContractWorkspace.shown_names."""
+    version = short(pragma) if pragma else "not specified"
+    intro = f"Audit the contract file `{name}` ({n_lines} lines, pragma solidity {version})."
     if imported:
-        intro += (f" It imports {len(imported)} other file(s) ({', '.join(imported)}), listed after it. Bugs in "
-                  "imported code count too; set `file` to the file's path as shown, or leave it empty for "
-                  f"`{name}.sol` itself.")
+        names = ", ".join(f"`{other}`" for other in imported)
+        intro += (f" It imports {len(imported)} other file(s) ({names}), listed after it. Bugs in imported code count "
+                  f"too; set `file` to the file's path as shown, or leave it empty for `{name}` itself.")
     parts = [intro, f"```solidity\n{numbered_source}\n```"]
     if static_summaries:
         parts.append("Static-analysis output (unverified hints):\n" + "\n\n".join(static_summaries))
@@ -140,7 +144,7 @@ changing it, which is the standard mitigation, so the attack described does not 
 
 def critic_contract(name: str, numbered_source: str) -> str:
     # apart from the candidates, because that much is the same for every batch of a large audit
-    return f"Contract `{name}.sol`:\n\n```solidity\n{numbered_source}\n```"
+    return f"Contract `{name}`:\n\n```solidity\n{numbered_source}\n```"
 
 
 def critic_task(candidates_text: str) -> str:

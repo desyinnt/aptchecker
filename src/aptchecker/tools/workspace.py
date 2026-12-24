@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -11,9 +12,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from ..models import StaticRun
+from .facts import CodeFacts, facts_for
 from .imports import ImportResolver
 from .solidity import SoliditySource
 from .static import STATIC_TOOLS, summarize_for_agent
+from .textscan import GaveUp, quoted_path, shown_names
 
 if TYPE_CHECKING:
     from .static_cache import StaticCache
@@ -49,7 +52,11 @@ def _collect_files(main: Path, main_src: SoliditySource,
                 if spec not in unresolved:
                     unresolved.append(spec)
                 continue
-            if target in seen or len(files) >= MAX_FILES:
+            if target in seen:
+                continue
+            if len(files) >= MAX_FILES:
+                if spec not in unresolved:
+                    unresolved.append(spec)
                 continue
             seen.add(target)
             imported = SoliditySource.from_file(target)
@@ -65,11 +72,14 @@ class ContractWorkspace:
     source: SoliditySource
     static_options: dict[str, dict] = field(default_factory=dict)
     files: dict[str, SoliditySource] = field(default_factory=dict)  # display path -> source, audited file first
-    unresolved_imports: list[str] = field(default_factory=list)
+    unresolved_imports: list[str] = field(default_factory=list)  # or left out because of MAX_FILES
     remappings: list[str] = field(default_factory=list)  # "prefix=/abs/path/" for the compiler
     project_root: Path | None = None
     on_event: Callable[..., None] | None = None  # RunControl.emit, to report static runs
     static_cache: StaticCache | None = None
+    stop: Callable[[], bool] | None = None  # says when the audit was cancelled
+    facts: CodeFacts | GaveUp | None = None  # see facts_for
+    facts_lock: threading.Lock = field(default_factory=threading.Lock)
     _static: dict[str, StaticRun] = field(default_factory=dict)
     _locks: dict[str, threading.Lock] = field(default_factory=lambda: {t: threading.Lock() for t in STATIC_TOOLS})
 
@@ -96,11 +106,22 @@ class ContractWorkspace:
     def imported_files(self) -> list[str]:
         return [name for name in self.files if name != self.path.name]
 
+    @functools.cached_property
+    def shown_names(self) -> dict[str, str]:
+        """What the prompts and the tools call the files."""
+        return shown_names(self.files)
+
+    @property
+    def shown_name(self) -> str:
+        return self.shown_names[next(iter(self.files))]
+
     def canonical_file(self, name: str) -> str:
         """Map what a model wrote in `file` to a key of self.files ("" for the audited file)."""
         name = (name or "").strip().replace("\\", "/")
         if name.startswith("./"):
             name = name[2:]
+        if name not in self.files:
+            name = next((key for key, shown in self.shown_names.items() if shown == name.strip("`")), name)
         if name in ("", self.path.name):
             return ""
         if name in self.files:
@@ -113,7 +134,7 @@ class ContractWorkspace:
         if key == "":
             return self.source
         if key not in self.files:
-            raise ValueError(f"Unknown file {file!r}. Files: {', '.join(self.files)}")
+            raise ValueError(f"Unknown file {file!r}. Files: {', '.join(self.shown_names.values())}")
         return self.files[key]
 
     def fingerprint(self) -> str:
@@ -140,13 +161,14 @@ class ContractWorkspace:
             parts, shown = [], self.shown_files(max_lines)
             for name, src in self.files.items():
                 if name not in shown:
-                    parts.append(f"// ===== {name} ({len(src.lines)} lines, not shown: read it with get_function "
-                                 f"or read_lines) =====")
+                    parts.append(f"// ===== `{self.shown_names[name]}` ({len(src.lines)} lines, not shown: read it "
+                                 "with get_function or read_lines) =====")
                     continue
-                parts.append(f"// ===== {name} =====\n{src.numbered()}")
+                parts.append(f"// ===== `{self.shown_names[name]}` =====\n{src.numbered()}")
             text = "\n\n".join(parts)
         if self.unresolved_imports:
-            text += "\n\n// imports that are not available here: " + ", ".join(self.unresolved_imports)
+            missing = ", ".join(map(quoted_path, self.unresolved_imports))
+            text += f"\n\n// imports that are not available here: {missing}"
         return text
 
     def static(self, tool: str) -> StaticRun:
@@ -175,14 +197,14 @@ class ContractWorkspace:
     def _list_functions(self) -> str:
         blocks = []
         for name, src in self.files.items():
-            header = f"// {name}\n" if len(self.files) > 1 else ""
+            header = f"// {self.shown_names[name]}\n" if len(self.files) > 1 else ""
             blocks.append(f"{header}pragma solidity {src.pragma or 'none'}\n{src.outline() or '(no contracts found)'}")
         return "\n\n".join(blocks)
 
     def _get_function(self, name: str, contract: str = "") -> str:
         out = []
         for file, src in self.files.items():
-            prefix = f"{file}: " if len(self.files) > 1 else ""
+            prefix = f"{self.shown_names[file]}: " if len(self.files) > 1 else ""
             for f in src.find_functions(name, contract or None):
                 out.append(f"// {prefix}{f.contract}.{f.name} ({f.kind}, {f.visibility}, lines "
                            f"{f.start_line}-{f.end_line})\n" + src.numbered(f.start_line, f.end_line))
@@ -202,7 +224,7 @@ class ContractWorkspace:
     def _search_code(self, pattern: str) -> str:
         rows = []
         for file, src in self.files.items():
-            prefix = f"{file}:" if len(self.files) > 1 else ""
+            prefix = f"{self.shown_names[file]}:" if len(self.files) > 1 else ""
             rows += [f"{prefix}{i} | {line}" for i, line in src.search(pattern)]
         return "\n".join(rows[:60]) if rows else f"No lines match {pattern!r}."
 
@@ -235,6 +257,16 @@ class ContractWorkspace:
                  {"type": "object", "properties": {"pattern": {"type": "string"}},
                   "required": ["pattern"], "additionalProperties": False},
                  lambda pattern: self._search_code(pattern)),
+            Tool("function_facts",
+                 "Where a function, or a helper or modifier it uses, looks at msg.sender, writes state, calls other "
+                 "contracts, moves value or does arithmetic that may wrap, which calls come before which writes, and "
+                 "what couldn't be followed. Found by reading the text: it doesn't say whether a check is good enough, "
+                 "so look at the lines. An empty name gives one line per externally callable function.",
+                 {"type": "object",
+                  "properties": {"name": {"type": "string", "description": "Function name, or empty string"},
+                                 "contract": {"type": "string", "description": "Contract name, or empty string"}},
+                  "required": ["name", "contract"], "additionalProperties": False},
+                 lambda name="", contract="": facts_for(self).describe(name, contract)),
         ]
         descriptions = {
             "builtin": "Run the built-in source-level detectors (instant, no compiler needed): integer overflow before "

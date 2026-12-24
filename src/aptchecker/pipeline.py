@@ -7,8 +7,11 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Any, Callable
 
+from .agents import second_look
 from .agents.auditor import run_auditor
+from .agents.claims import check_claims
 from .agents.critic import run_critic
 from .agents.ranker import RankerConfig, needs_review, rank
 from .cache import AgentCache, CachedProvider
@@ -16,9 +19,12 @@ from .control import RunControl, WarmUp
 from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
+from .tools.facts import facts_for
 from .tools.injection import injection_note, scan_files
+from .tools.locate import home
 from .tools.static import DEFAULT_STATIC_TOOLS, tool_available
 from .tools.static_cache import open_static_cache
+from .tools.textscan import GaveUp
 from .tools.workspace import ContractWorkspace
 
 log = logging.getLogger("aptchecker")
@@ -38,6 +44,7 @@ class AuditConfig:
     static_mode: str = "agent"  # agent: tools the auditors may call | prompt: results pasted in | off
     static_candidates: bool = True  # also pass raw static findings to the critic (as APTChecker v1 did)
     injection_scan: bool = True  # flag comments/strings aimed at LLM reviewers, and warn the auditors
+    second_look: bool = False  # one more auditor for risky functions nobody mentioned (agents/second_look.py)
     use_critic: bool = True
     critic_batch_size: int = 20
     max_turns: int = 16
@@ -77,6 +84,18 @@ def _warm_up(provider: LLMProvider | None, agents: int) -> WarmUp | None:
     return WarmUp() if provider is not None and provider.warm_up_first and agents > 1 else None
 
 
+def _try(errors: list[str], name: str, step: Callable, *args: Any) -> Any:
+    """Run a step the audit can do without: a source it trips over shouldn't cost the agents' work."""
+    try:
+        return step(*args)
+    except GaveUp as exc:
+        errors.append(f"{name}: {exc}")
+    except Exception as exc:
+        log.exception("%s failed", name)
+        errors.append(f"{name}: {type(exc).__name__}: {exc}")
+    return None
+
+
 def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: LLMProvider | None = None, *,
                    control: RunControl | None = None, confine_to: str | Path | None = None) -> AuditReport:
     """Audit one contract. `control` reports progress and can cancel; `confine_to` keeps imports in a folder."""
@@ -91,12 +110,13 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
         control.token_budget = cfg.token_budget
     ws = ContractWorkspace.load(path, cfg.static_options, confine_to=confine_to)
     ws.on_event = control.emit
+    ws.stop = lambda: control.cancelled
     ws.static_cache = open_static_cache(cfg.cache_dir, cfg.static_cache)
     errors: list[str] = []
     static_tools = _available_static(cfg, errors)
     agent_static = static_tools if cfg.static_mode in ("agent", "prompt") else []
     flagged = scan_files(ws.files) if cfg.injection_scan else []
-    notes = [injection_note(flagged)] if flagged else None
+    notes = [injection_note(flagged, ws.shown_names)] if flagged else None
 
     lenses = [LENSES[cfg.lenses[i % len(cfg.lenses)]] for i in range(max(1, cfg.num_auditors))]
     if cfg.static_only:
@@ -134,9 +154,22 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
             errors.append(f"{run.tool}: {run.error}")
         elif cfg.static_candidates or cfg.static_only:
             candidates.extend(run.findings)
+    facts = _try(errors, "code facts", facts_for, ws)
+    if cfg.second_look and facts and any(t.error is None for t in traces):
+        lens = _try(errors, "second look", second_look.lens_for, facts, candidates, traces)
+        if lens:
+            findings, trace = run_auditor(provider, ws, lens, top_k=cfg.top_k, static_tools=agent_static,
+                                          static_mode=cfg.static_mode, gen=auditor_gen, max_turns=cfg.max_turns,
+                                          notes=notes, control=control)
+            traces.append(trace)
+            if trace.error:
+                errors.append(f"{trace.agent}: {trace.error}")
+            candidates.extend(findings)
     candidates.extend(flagged)
     for i, f in enumerate(candidates, 1):
         f.id = f"F{i}"
+    if facts:
+        _try(errors, "claim check", check_claims, candidates, facts)
 
     to_review = [f for f in candidates if needs_review(f)] if cfg.use_critic and not cfg.static_only else []
     reviews = []
@@ -162,7 +195,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
             errors.append(f"critic did not review {len(missing)} candidate(s): {', '.join(missing[:20])}; "
                           "they are ranked by claimed severity")
 
-    ranked = rank(candidates, reviews, cfg.ranker)
+    ranked = rank(candidates, reviews, cfg.ranker, home=lambda f: home(f, ws))
     usage = TokenUsage()
     for t in traces:
         usage.add(t.usage)

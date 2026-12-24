@@ -10,6 +10,7 @@ from ..control import RunControl, WarmUp
 from ..llm.base import GenerationConfig, LLMProvider, ToolSpec
 from ..models import AgentTrace, CriticReview, Finding
 from ..prompts import CRITIC_SYSTEM_PROMPT, critic_contract, critic_task
+from ..tools.textscan import quoted, short_path, shown_names
 from ..tools.workspace import ContractWorkspace
 from .base import run_agent
 
@@ -84,19 +85,24 @@ class ReviewsSubmission:
         return bool(self._reviews)
 
 
-def format_candidates(findings: list[Finding], max_code_lines: int = 40, shown: Collection[str] = ()) -> str:
-    """`shown`: files (as in Finding.file) the critic gets in full anyway, so their code isn't repeated here."""
+def format_candidates(findings: list[Finding], max_code_lines: int = 40, shown: Collection[str] = (),
+                      names: dict[str, str] | None = None) -> str:
+    """`shown`: files (as in Finding.file) the critic gets in full anyway, so their code isn't repeated here.
+    `names`: ContractWorkspace.shown_names"""
+    names = names or shown_names(f.file for f in findings)
     blocks = []
     for f in findings:
         lines = f"lines {f.lines[0]}-{f.lines[-1]}" if f.lines else "lines unknown"
         code = "" if f.file in shown else "\n".join(f.code.splitlines()[:max_code_lines])
         if code and len(f.code.splitlines()) > max_code_lines:
             code += "\n... (truncated; use get_function to read the rest)"
-        where = f"`{f.function_name}` in {f.file}" if f.file else f"`{f.function_name}`"
+        where = quoted(f.function_name, 120) + (f" in `{names.get(f.file) or short_path(f.file)}`" if f.file else "")
         blocks.append(
             f"[{f.id}] function {where} ({lines}), reported by {f.source}\n"
             f"vulnerability: {f.vulnerability}\ncategory: {f.category}; claimed severity: {f.severity}\n"
             f"reason: {f.reason}\n" + (f"exploit scenario: {f.exploit_scenario}\n" if f.exploit_scenario else "")
+            + (f"automatic code check (it only reads the text and can be wrong, so verify it): {f.claim.text}\n"
+               if f.claim else "")
             + (f"code:\n```solidity\n{code}\n```" if code else ""))
     return "\n\n---\n\n".join(blocks)
 
@@ -107,8 +113,9 @@ def run_critic(provider: LLMProvider, ws: ContractWorkspace, findings: list[Find
     submission = ReviewsSubmission([f.id for f in findings])
     shown = [ws.canonical_file(name) for name in ws.shown_files()]
     trace = run_agent(provider, name=name, system=CRITIC_SYSTEM_PROMPT,
-                      shared=critic_contract(ws.name, ws.render_sources()),
-                      task=critic_task(format_candidates(findings, shown=shown)), tools=ws.tools(),
+                      shared=critic_contract(ws.shown_name, ws.render_sources()),
+                      task=critic_task(format_candidates(findings, shown=shown, names=ws.shown_names)),
+                      tools=ws.tools(),
                       submission=submission, gen=gen, max_turns=max_turns, control=control, warm_up=warm_up,
                       sources=ws.fingerprint())
     return submission.result(), trace
