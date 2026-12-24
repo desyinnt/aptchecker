@@ -53,6 +53,8 @@ def to_markdown(report: AuditReport, limit: int | None = None) -> str:
         if r.review:
             out.append(f"- Critic: correctness {r.review.correctness}/9, severity {r.review.severity}/9, "
                        f"profitability {r.review.profitability}/9 ({r.review.verdict})")
+        if f.claim:
+            out.append(f"- Code check: {f.claim.text}")
         out += ["", f"**Reason.** {f.reason}"]
         if f.exploit_scenario:
             out += ["", f"**Scenario.** {f.exploit_scenario}"]
@@ -161,7 +163,8 @@ def to_html(report: AuditReport) -> str:
                        f"profitability {r.review.profitability}/9 ({e(r.review.verdict)})")
         out.append("</p>")
         for label, text in (("Reason", f.reason), ("Scenario", f.exploit_scenario), ("Fix", f.recommendation),
-                            ("Critic", r.review.criticism if r.review else "")):
+                            ("Critic", r.review.criticism if r.review else ""),
+                            ("Code check", f.claim.text if f.claim else "")):
             if text:
                 out.append(f"<p><strong>{label}.</strong> {e(text)}</p>")
         if f.code:

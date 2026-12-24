@@ -504,6 +504,7 @@ function findingItem(r, open, onclick) {
       block(t("fix"), f.recommendation),
       r.review ? block(t("criticSays"), [r.review.criticism, " ", h("small", {}, `(${t("scores",
         { c: r.review.correctness, s: r.review.severity, p: r.review.profitability })})`)]) : null,
+      f.claim ? block(t("codeCheck"), (f.claim.result === "supported" ? t("supported") + ": " : "") + f.claim.note) : null,
       block(t("sources"), r.supporting_sources.join(", "))) : null);
 }
 

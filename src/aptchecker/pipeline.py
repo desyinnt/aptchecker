@@ -7,8 +7,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Any, Callable
 
 from .agents.auditor import run_auditor
+from .agents.claims import check_claims
 from .agents.critic import run_critic
 from .agents.ranker import RankerConfig, needs_review, rank
 from .cache import AgentCache, CachedProvider
@@ -16,10 +18,12 @@ from .control import RunControl, WarmUp
 from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
+from .tools.facts import facts_for
 from .tools.injection import injection_note, scan_files
 from .tools.locate import home
 from .tools.static import DEFAULT_STATIC_TOOLS, tool_available
 from .tools.static_cache import open_static_cache
+from .tools.textscan import GaveUp
 from .tools.workspace import ContractWorkspace
 
 log = logging.getLogger("aptchecker")
@@ -76,6 +80,18 @@ def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
 
 def _warm_up(provider: LLMProvider | None, agents: int) -> WarmUp | None:
     return WarmUp() if provider is not None and provider.warm_up_first and agents > 1 else None
+
+
+def _try(errors: list[str], name: str, step: Callable, *args: Any) -> Any:
+    """Run a step the audit can do without: a source it trips over shouldn't cost the agents' work."""
+    try:
+        return step(*args)
+    except GaveUp as exc:
+        errors.append(f"{name}: {exc}")
+    except Exception as exc:
+        log.exception("%s failed", name)
+        errors.append(f"{name}: {type(exc).__name__}: {exc}")
+    return None
 
 
 def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: LLMProvider | None = None, *,
@@ -136,9 +152,12 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
             errors.append(f"{run.tool}: {run.error}")
         elif cfg.static_candidates or cfg.static_only:
             candidates.extend(run.findings)
+    facts = _try(errors, "code facts", facts_for, ws)
     candidates.extend(flagged)
     for i, f in enumerate(candidates, 1):
         f.id = f"F{i}"
+    if facts:
+        _try(errors, "claim check", check_claims, candidates, facts)
 
     to_review = [f for f in candidates if needs_review(f)] if cfg.use_critic and not cfg.static_only else []
     reviews = []

@@ -29,6 +29,7 @@ const TEXTS = {
   confirmed: "confirmed", plausible: "plausible", rejected: "rejected", unreviewed: "not reviewed", known: "known",
   critical: "Critical", high: "High", medium: "Medium", low: "Low", informational: "Info",
   reason: "Why", scenario: "How it could be abused", fix: "Fix", criticSays: "Critic", scores: "correct {c}/9, severe {s}/9, profitable {p}/9",
+  codeCheck: "Code check", supported: "Supported",
   sources: "Reported by", howItRan: "How it ran", agent: "Agent", turns: "Turns", toolUse: "Tool calls", tokenCol: "Tokens", time: "Time",
   noSource: "The source isn't part of a report file. This is the code quoted in the finding.", noCode: "This finding quotes no code.",
   badReport: "That isn't an aptchecker JSON report.", offline: "Can't reach the server. Is “aptchecker serve” still running?",

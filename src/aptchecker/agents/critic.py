@@ -101,6 +101,8 @@ def format_candidates(findings: list[Finding], max_code_lines: int = 40, shown: 
             f"[{f.id}] function {where} ({lines}), reported by {f.source}\n"
             f"vulnerability: {f.vulnerability}\ncategory: {f.category}; claimed severity: {f.severity}\n"
             f"reason: {f.reason}\n" + (f"exploit scenario: {f.exploit_scenario}\n" if f.exploit_scenario else "")
+            + (f"automatic code check (it only reads the text and can be wrong, so verify it): {f.claim.text}\n"
+               if f.claim else "")
             + (f"code:\n```solidity\n{code}\n```" if code else ""))
     return "\n\n---\n\n".join(blocks)
 
