@@ -2,13 +2,13 @@ The prompts below are generated from the released source code (\code{src/aptchec
 exactly what the agents receive. The auditor's first user message contains the full line-numbered contract; the
 critic's contains the contract and the candidate list.
 
-\paragraph{Lenses.} Each auditor's system prompt embeds one of these focus statements:
+\paragraph{Lenses.} Each auditor's first message ends with one of these focus statements:
 \begin{description}[font=\normalfont]
 \input{generated/lenses}
 \end{description}
 
-\paragraph{Auditor system prompt} (generalist lens, both analyzers available as tools; the category list at the end
-is the taxonomy of \cref{sec:matching}):
+\paragraph{Auditor system prompt} (all analyzers available as tools; the category list is the taxonomy of
+\cref{sec:matching}), followed by the generalist's role, which stands at the end of the first message:
 \input{generated/prompt_auditor}
 
 \paragraph{Critic system prompt:}

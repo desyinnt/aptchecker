@@ -13,8 +13,8 @@ knowing what the function is \emph{meant} to allow. This is the gap LLM-based re
 \paragraph{Ranking matters as much as detection.} On the SolidiFI contracts Slither reports
 \SlitherSolidifiMeanFindings{} findings per contract on average. It finds a label-matching issue somewhere in
 \SlitherSolidifiAny\% of them but in its top five in only \SlitherSolidifiHitFive\%, because the injected bug type
-competes with many other detector hits of equal or higher impact. Sorting by impact alone is not a useful ranking for
-a reviewer, which is the motivation for scoring candidates with a critic.
+competes with many other detector hits of equal or higher impact. Impact and confidence alone do not give a reviewer a
+useful ranking, which is the motivation for scoring candidates with a critic.
 
 \paragraph{Tool failures happen.} Slither could not analyse \SlitherFailed{} contracts, the two SWC files whose
 imports are missing. Analyzer output is therefore optional evidence for the agents: \sys{} reports a failed run to
