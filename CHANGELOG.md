@@ -6,9 +6,11 @@
   so Claude's prompt cache covers the contract for all but the first one. One auditor starts first and the others
   follow as soon as its reply begins. Critic batches of a large audit work the same way.
 - Auditors name the function and lines instead of copying the code; the report takes it from the source. A function
-  or file that doesn't exist is sent back to the auditor once.
+  or file that doesn't exist, or a name that several contracts define, is sent back to the auditor once.
 - Slither and Mythril results for unchanged files are reused, from `~/.cache/aptchecker` or `--cache-dir`.
   `--no-static-cache` runs them again. As a library this is off unless you set `static_cache` or `cache_dir`.
+  Nothing is reused if Slither has a config file, a triage file or plugins.
+- The injection scan flags comments that give the reader a role ("your role is to...") or ask for an empty list.
 - The default model is `claude-opus-5-6`. It needs 30-day data retention; organisations with zero data retention can
   use `--model claude-opus-5-5`.
 
