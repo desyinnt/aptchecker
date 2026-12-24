@@ -507,7 +507,7 @@ def test_an_exception_is_a_failed_run(wallet_path, monkeypatch):
         raise RecursionError("too deep")
     monkeypatch.setattr("aptchecker.tools.detectors.detect", broken)
     run = run_builtin(wallet_path)
-    assert not run.ok and run.findings == [] and "too deep" in run.error
+    assert not run.ok and run.findings == [] and "nested too deeply" in run.error
 
 
 @pytest.mark.parametrize("code", [

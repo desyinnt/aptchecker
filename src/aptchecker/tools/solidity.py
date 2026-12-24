@@ -129,7 +129,7 @@ _FUNC_RE = re.compile(
 _NOT_STATE_VARS = re.compile(r"(function|modifier|constructor|fallback|receive|event|error|using|type|struct|enum|"
                              r"pragma|import)\b")
 _VARIABLE_RE = re.compile(
-    r"(?P<type>[A-Za-z_$][\w$.]*(?:\s*\((?P<mapping>.*?)\)(?=\s*(?:\[|\w)))?(?:\s+payable\b)?(?:\s*\[[^\]]*\])*)"
+    r"(?P<type>[A-Za-z_$][\w$.]*(?![\w$.])(?:\s*\((?P<mapping>.*?)\)(?=\s*(?:\[|\w)))?(?:\s+payable\b)?(?:\s*\[[^\]]*\])*)"
     r"(?P<attributes>(?:\s*\b(?:public|private|internal|constant|immutable|transient|memory|storage|calldata|"
     r"override(?:\s*\([^)]*\))?|indexed)\b)*)"
     r"(?:\s*(?P<name>[A-Za-z_$][\w$]*))?\s*(?:=(?!=)\s*(?P<value>.*))?$", re.DOTALL)

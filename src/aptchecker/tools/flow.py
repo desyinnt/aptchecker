@@ -9,6 +9,8 @@ sides of an `||` are believed, and anything we can't parse is skipped.
 from __future__ import annotations
 
 import re
+import time
+from collections import Counter
 from dataclasses import dataclass, field, replace
 
 from .expressions import COMPARISONS, Expr, address_call, is_literal, is_path, name, parse_expression, root_name
@@ -17,13 +19,28 @@ from .solidity import (ContractInfo, FunctionInfo, SoliditySource, Statement, Va
 
 MAX_DEPTH = 5  # nested internal calls
 MAX_EVENTS = 1_000  # per entry point; real functions stay in the hundreds
+MANY_EVENTS = 20_000  # per file; from here on calls are followed one level deep only
 MAX_FACTS = 200
+MAX_TEXT = 400  # characters; `a = m[a][a];` in a row would double an expression with every line
 _FLIP = {">=": "<", ">": "<=", "<": ">=", "<=": ">", "==": "!=", "!=": "==", "true": "false", "false": "true"}
 _SWAP = {"<": ">", "<=": ">="}
 _MATH = {"add": "+", "sub": "-", "mul": "*", "div": "/", "mod": "%", "plus": "+", "minus": "-", "times": "*"}
-# modifiers that say nothing about who is calling
-_NOT_ABOUT_CALLER = re.compile(r"non_?reentran|lock|mutex|initializ|paus|stop|halt|payload|payable|valid|active|time|"
-                               r"after|before|open|close|start|end|live|zero|virtual", re.IGNORECASE)
+_ROLE = r"owner|admin|auth|role|govern|operator|minter|caller|sender|permission|access"
+# modifiers and helpers that say nothing about who is calling
+_NOT_ABOUT_CALLER = re.compile(rf"non_?reentran|lock|mutex|initializ|paus|stop|halt|payload|payable|active|time|"
+                               rf"after|before|open|close|start|end(?!er)|live|zero|virtual|balance|amount|supply|minted|"
+                               rf"proxy$|notdelegated|valid(?!\w*({_ROLE}))", re.IGNORECASE)
+# helpers that by their name revert unless something holds: _checkOwner(), _onlyOwner(), enforceIsContractOwner()
+_CHECKS = re.compile(r"_*(check|only|require|enforce|assert|auth|ensure|verify|validate|guard)", re.IGNORECASE)
+_ASKS_ROLE = re.compile(rf"_*(is|has)\w*({_ROLE})", re.IGNORECASE)
+# calls that do something for the caller instead of telling us who that is
+_MOVES = re.compile(r"_*(safe)?(transfer|mint|burn|send|approve|deposit|withdraw|pay|swap)(?!e?d|[eo]r|ee)",
+                    re.IGNORECASE)
+_AMOUNTS = re.compile(r"balance|deposit|stake|share|credit|fund|contribut|invest|amount|reward|allowance|allowed",
+                      re.IGNORECASE)
+# names[key] += x, names[key]--, names[key] = <anything>
+_ENTRY_WRITTEN = re.compile(r"([A-Za-z_$][\w$]*)\s*(?:\[[^\[\];=]*(?:\[[^\[\];=]*\][^\[\];=]*)*\]\s*)+"
+                            r"(?:(\+=|-=|\+\+|--)|=(?!=)([^;]*))")
 
 
 @dataclass(frozen=True)
@@ -41,13 +58,24 @@ class Fact:
         return any(str(node) == text for side in self.sides for node in side.walk())
 
 
-@dataclass
+@dataclass(eq=False)  # compared by identity, which also makes it a dictionary key
 class Contract:
     info: ContractInfo
     source: SoliditySource
     file: str  # "" for the audited file
     functions: list[FunctionInfo]
     version: tuple[int, ...]
+    by_name: dict[str, list[FunctionInfo]] = field(default_factory=dict)
+    _statements: dict[tuple[int, int] | None, list[Statement]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        for f in self.functions:
+            self.by_name.setdefault(f.name, []).append(f)
+
+    def statements(self, f: FunctionInfo) -> list[Statement]:
+        if f.body_span not in self._statements:
+            self._statements[f.body_span] = self.source.statements(f)
+        return self._statements[f.body_span]
 
     @property
     def name(self) -> str:
@@ -111,10 +139,17 @@ def _closing(text: str, start: int) -> int:
 class Project:
     """All contracts of the audited file and its imports."""
 
-    def __init__(self, files: dict[str, SoliditySource], default_version: str):
+    def __init__(self, files: dict[str, SoliditySource], default_version: str, deadline: float | None = None):
+        self.deadline = deadline  # on the time.monotonic() clock
         self.contracts: dict[str, Contract] = {}
+        self._lineages: dict[Contract, list[Contract]] = {}
+        self._amounts: dict[Contract, set[str]] = {}
+        self.events = 0  # seen so far
+        self.walks: dict[Contract, list[Walk]] = {}  # filled by the detectors
+        self.reverting: dict[tuple, bool] = {}  # helpers that do nothing but revert, by contract and body
+        self.words = Counter(w for src in files.values() for w in re.findall(r"[A-Za-z_$][\w$]*", src.masked))
         for i, (file, src) in enumerate(files.items()):
-            version = tuple(map(int, (resolve_solc_version(src.pragma) or default_version).split(".")))
+            version = _version_of(src.pragma, default_version)
             for info in src.contracts:
                 functions, bodies = [], set()
                 for f in src.functions:
@@ -125,15 +160,22 @@ class Project:
                         bodies.add(f.body_span)
                 self.contracts.setdefault(info.name, Contract(info, src, file if i else "", functions, version))
 
+    def check_time(self) -> None:
+        """Called from everything that repeats, so that no input can keep an audit waiting."""
+        if self.deadline is not None and time.monotonic() > self.deadline:
+            raise TimeoutError("ran out of time")
+
     def lineage(self, contract: Contract) -> list[Contract]:
         """The contract, then its bases, most derived first. Bases we don't have are left out."""
-        out, queue = [], [contract]
-        while queue:
-            current = queue.pop(0)
-            if current not in out:
-                out.append(current)
-                queue += [self.contracts[b] for b in reversed(current.info.bases) if b in self.contracts]
-        return out
+        if contract not in self._lineages:
+            out, queue = {}, [contract]
+            while queue:
+                current = queue.pop(0)
+                if current not in out:
+                    out[current] = True
+                    queue += [self.contracts[b] for b in reversed(current.info.bases) if b in self.contracts]
+            self._lineages[contract] = list(out)
+        return self._lineages[contract]
 
     def complete(self, contract: Contract) -> bool:
         """Do we have the source of every base contract?"""
@@ -145,40 +187,67 @@ class Project:
     def find(self, contracts: list[Contract], wanted: str, kind: str, arity: int | None = None
              ) -> tuple[Contract, FunctionInfo] | None:
         for c in contracts:
-            for f in c.functions:
-                if f.name == wanted and (f.kind == "modifier") == (kind == "modifier") and f.body_span and (
+            for f in c.by_name.get(wanted, ()):
+                if (f.kind == "modifier") == (kind == "modifier") and f.body_span and (
                         arity is None or len(f.params) == arity):
                     return c, f
         return None
+
+    def is_hook(self, contracts: list[Contract], wanted: str) -> bool:
+        """Declared without a body, for a derived contract to fill in, and not returning anything."""
+        return any(f.body_span is None and not f.returns for c in contracts for f in c.by_name.get(wanted, ()))
+
+    def amounts(self, contract: Contract) -> set[str]:
+        """Mappings with entries that are added to or subtracted from, so they hold amounts and not roles."""
+        if contract not in self._amounts:
+            self._amounts[contract] = {
+                m.group(1) for f in contract.functions if f.body_span
+                for m in _ENTRY_WRITTEN.finditer(contract.source.masked, *f.body_span)
+                if m.group(2) or re.search(r"[-+]|\.\s*(add|sub)\s*\(|msg\s*\.\s*value", m.group(3))}
+        return self._amounts[contract]
 
     def libraries(self) -> list[Contract]:
         return [c for c in self.contracts.values() if c.info.kind == "library"]
 
 
-def facts_of(condition: Expr, truth: bool = True, defs: dict[str, Expr] | None = None) -> list[Fact]:
+def _version_of(pragma: str | None, default: str) -> tuple[int, ...]:
+    version = resolve_solc_version(pragma)
+    if version is None:  # newer than the compilers we know of: take the pragma at its word
+        stated = [v for op, v in re.findall(r"([<>=^~]*)\s*v?(\d+\.\d+(?:\.\d+)?)", pragma or "") if "<" not in op]
+        version = stated[0] if stated else default
+    return tuple(map(int, version.split(".")))
+
+
+def facts_of(condition: Expr, truth: bool = True, defs: dict[str, Expr] | None = None,
+             seen: set[tuple[str, bool]] | None = None) -> list[Fact]:
     """What a condition tells us once it holds (or, with truth=False, once it doesn't)."""
     c, a = condition, condition.args
+    seen = set() if seen is None else seen
+    if (c.text, truth) in seen or len(seen) > MAX_FACTS:  # `b = a && a; c = b && b; ...` doubles with every line
+        return []
+    seen.add((c.text, truth))
     if c.kind == "unary" and c.value == "!":
-        return facts_of(a[0], not truth, defs)
+        return facts_of(a[0], not truth, defs, seen)
     if c.kind == "binary" and c.value in ("&&", "||"):
-        return facts_of(a[0], truth, defs) + facts_of(a[1], truth, defs)
+        return facts_of(a[0], truth, defs, seen) + facts_of(a[1], truth, defs, seen)
     if c.kind == "binary" and c.value in COMPARISONS:
         for side, other in (a, a[::-1]):
             if other.kind == "literal" and other.value in ("true", "false") and c.value in ("==", "!="):
-                return facts_of(side, truth == ((other.value == "true") == (c.value == "==")), defs)
+                return facts_of(side, truth == ((other.value == "true") == (c.value == "==")), defs, seen)
         op = c.value if truth else _FLIP[c.value]
         return [Fact(_SWAP[op], a[1], a[0]) if op in _SWAP else Fact(op, a[0], a[1])]
     fact = [Fact("true" if truth else "false", c)]
     if defs and c.kind == "name" and c.value in defs:
-        fact += facts_of(defs[c.value], truth, defs)
+        fact += facts_of(defs[c.value], truth, defs, seen)
     return fact
 
 
 class Walk:
     """What one externally callable function (or modifier) does, including the internal functions it calls."""
 
-    def __init__(self, project: Project, contract: Contract, entry: FunctionInfo):
+    def __init__(self, project: Project, contract: Contract, entry: FunctionInfo, owner: Contract | None = None):
         self.project, self.contract, self.entry = project, contract, entry
+        self.owner = owner or contract  # where the entry is declared, if `contract` inherits it
         self.lineage = project.lineage(contract)
         self.state = project.state_vars(contract)
         self.events: list[Event] = []
@@ -186,18 +255,22 @@ class Walk:
         self.chosen: set[str] = set()  # names whose value the caller picks
         self.defs: dict[str, Expr] = {}  # how a local was computed, unless it's a plain copy
         self.types: dict[str, str] = {}
-        self.unknown_modifiers: list[str] = []
+        self.unseen: list[str] = []  # modifiers and checking helpers that we don't have the code of
+        self.hooks: set[str] = set()  # those among them that a derived contract fills in
+        self.once = False  # behind an `initializer` modifier
         self._counter = 0
         self._stack: list[FunctionInfo] = []
-        frame = _Frame(contract, entry)
+        frame = _Frame(self.owner, entry)
         for p in entry.params:
             if p.name:
                 frame.env[p.name] = self._fresh(p.name, p.type)
-                self.chosen.add(frame.env[p.name].value)
+                if entry.kind != "modifier":  # its arguments come from the function that uses it
+                    self.chosen.add(frame.env[p.name].value)
         facts = () if entry.kind == "modifier" else self._modifiers(frame)
         self._stack.append(entry)
-        self.facts = self._block(contract.source.statements(entry), frame, facts, _At())
+        self.facts = self._block(self.owner.statements(entry), frame, facts, _At())
         self.placeholder = frame.placeholder
+        project.events += len(self.events)
 
     # ---- questions the detectors ask
 
@@ -206,13 +279,15 @@ class Walk:
         return self.defs.get(expr.value, expr) if expr.kind == "name" else expr
 
     def deep(self, expr: Expr, depth: int = 6) -> list[Expr]:
-        """All nodes of an expression, looking through local variables."""
-        out = []
-        for node in expr.walk():
-            out.append(node)
-            if depth and node.kind == "name" and node.value in self.defs:
-                out += self.deep(self.defs[node.value], depth - 1)
-        return out
+        """All nodes of an expression, looking through local variables. Repeated ones are listed once."""
+        out: dict[Expr, None] = {}
+        level = [expr]
+        for _ in range(depth + 1):
+            self.project.check_time()
+            new = {node: None for e in level for node in e.walk() if node not in out}
+            out |= new
+            level = [self.defs[n.value] for n in new if n.kind == "name" and n.value in self.defs]
+        return list(out)
 
     def is_chosen(self, expr: Expr) -> bool:
         """Can the caller give this number (nearly) any value? Lengths, quotients and msg.value are bounded."""
@@ -231,7 +306,8 @@ class Walk:
 
     def every_fact(self) -> set[Fact]:
         """Facts from all branches, for asking whether something is checked at all."""
-        return {f for e in self.events for f in e.facts} | set(self.required)
+        distinct = {id(f): f for e in self.events for f in e.facts}  # events share most of theirs; hashing all is slow
+        return {*distinct.values(), *self.required}
 
     def is_state(self, expr: Expr) -> bool:
         return root_name(expr) in self.state
@@ -250,28 +326,45 @@ class Walk:
 
     def caller_checked(self, facts: tuple[Fact, ...] = ()) -> bool:
         """Does something on the way restrict who may call this?"""
-        if any(not _NOT_ABOUT_CALLER.search(m) for m in self.unknown_modifiers):
+        self.project.check_time()
+        if any(not _NOT_ABOUT_CALLER.search(m) for m in self.unseen):
             return True
         return any(self._about_caller(f) for f in (*facts, *self.required))
 
     def _about_caller(self, fact: Fact) -> bool:
-        def is_caller(e: Expr) -> bool:
-            return str(e) in ("msg.sender", "tx.origin")
-
-        def looked_up(e: Expr) -> bool:  # isAdmin[msg.sender], hasRole(ADMIN, msg.sender), acl.canCall(msg.sender)
-            return any(n.kind in ("index", "call") and any(map(is_caller, n.args[1:])) for n in e.walk())
-
         if fact.op == "true":
-            return looked_up(fact.left)
+            return self._looked_up(fact.left)
         if fact.op == "==":
             for side, other in (fact.sides, fact.sides[::-1]):
-                if is_caller(side) and not is_literal(other) and not self.is_chosen(other) and not is_caller(other):
+                if _is_caller(side) and not is_literal(other) and not self.is_chosen(other) and not _is_caller(other):
                     return True
-        if fact.op == "false" or fact.right is None:
+        if fact.right is None:
             return False
-        # role levels: rank[msg.sender] >= 2
-        return fact.op != "!=" and any(looked_up(s) and is_literal(o)
-                                       for s, o in (fact.sides, fact.sides[::-1]))
+        # role levels and flags: rank[msg.sender] >= 2, roles[msg.sender] & ADMIN != 0
+        pairs = [fact.sides, fact.sides[::-1]] if fact.op in ("==", "!=") else [fact.sides]
+        return any(self._looked_up(side, numeric=True) and self._excludes_zero(fact.op, limit)
+                   and not (fact.op == "!=" and self.type_of(side).startswith("address")) for side, limit in pairs)
+
+    def _looked_up(self, e: Expr, numeric: bool = False) -> bool:
+        """isAdmin[msg.sender], hasRole(ADMIN, msg.sender), acl.canCall(msg.sender, ...), but not how much an account
+        has or whether a payment went through."""
+        if e.kind == "call" and (address_call(e) is not None or _MOVES.match(e.args[0].value)):
+            return False
+        if e.kind in ("index", "call") and any(map(_is_caller, e.args[1:])):
+            table = e.args[0].value if e.kind == "call" else root_name(e)
+            return not numeric or not _AMOUNTS.search(table) and not any(
+                table in self.project.amounts(c) for c in self.lineage)
+        return any(self._looked_up(a, numeric) for a in e.args)
+
+    def _excludes_zero(self, op: str, limit: Expr) -> bool:
+        """Is this a fixed limit that an address nobody ever listed, which has 0, doesn't meet?"""
+        if is_literal(limit):
+            return op in (">", "!=") if re.fullmatch(r"0(x0+)?", limit.value) else op != "!="
+        if limit.kind == "name":
+            fixed = self.state[limit.value].constant if limit.value in self.state else self.entry.kind == "modifier"
+        else:
+            fixed = limit.kind == "member" and root_name(limit)[:1].isupper() and not self.is_state(limit)  # Role.ADMIN
+        return fixed and op != "!="
 
     def writes(self) -> list[tuple[Event, Expr, Expr | None]]:
         """(event, target, new value) of everything written to storage; the value is None for ++ and --."""
@@ -300,7 +393,8 @@ class Walk:
 
     def _copy(self, label: str, value: Expr, type_: str = "") -> Expr:
         """What a variable holding `value` stands for: the value itself if it's a plain path, else a new name."""
-        return value if is_path(value) or is_literal(value) else self._fresh(label, type_, value)
+        plain = (is_path(value) or is_literal(value)) and len(value.text) <= MAX_TEXT
+        return value if plain else self._fresh(label, type_, value)
 
     def _modifiers(self, frame: _Frame) -> tuple[Fact, ...]:
         facts: tuple[Fact, ...] = ()
@@ -308,15 +402,18 @@ class Walk:
             found = self.project.find(self.lineage, modifier, "modifier")
             if found is None:
                 if modifier not in self.project.contracts and modifier not in frame.contract.info.bases:
-                    self.unknown_modifiers.append(modifier)
+                    self.unseen.append(modifier)
+                    self.once = self.once or "initializ" in modifier.lower()
                 continue
             contract, info = found
             args = self._modifier_args(frame, modifier, facts)
             inner = _Frame(contract, info)
             for p, arg in zip(info.params, args, strict=False):
                 inner.env[p.name] = self._copy(p.name, arg, p.type)
-            end = self._block(contract.source.statements(info), inner, facts, _At())
-            facts = inner.placeholder if inner.placeholder is not None else end
+            end = self._block(contract.statements(info), inner, facts, _At())
+            before, facts = facts, inner.placeholder if inner.placeholder is not None else end
+            if "initializ" in modifier.lower() and (len(facts) > len(before) or "revert" in _code(contract, info)):
+                self.once = True
         return facts
 
     def _modifier_args(self, frame: _Frame, modifier: str, facts: tuple[Fact, ...]) -> list[Expr]:
@@ -333,6 +430,7 @@ class Walk:
         return facts
 
     def _statement(self, s: Statement, frame: _Frame, facts: tuple[Fact, ...], at: _At) -> tuple[Fact, ...]:
+        self.project.check_time()
         if len(self.events) > MAX_EVENTS or len(facts) > MAX_FACTS:
             return facts
         if s.kind in ("simple", "update"):
@@ -341,7 +439,11 @@ class Walk:
         if s.kind == "unchecked":
             return self._block(s.body, frame, facts, _At(s.start, at.in_loop, True))
         if s.kind == "assembly":
-            return facts
+            if not _assembly_checks_caller(s.text):
+                return facts
+            check = Fact("==", parse_expression("msg.sender"), name("(assembly)"))
+            self.required.append(check)
+            return (*facts, check)
         if s.kind == "loop":
             at = _At(s.start, True, at.unchecked)
             self._forget_assigned(s, frame)
@@ -363,18 +465,57 @@ class Walk:
             return facts
         fails = facts_of(value, False, self.defs)
         self._block(s.orelse, frame, (*facts, *fails), at)
-        if _leaves(s.body) and _leaves(s.orelse):
+        if self._leaves(s.body) and self._leaves(s.orelse):
             return facts
-        if _leaves(s.body):
+        if self._leaves(s.body):
             if len(s.body) <= 2:  # a guard clause, not the main branch ending in `return true`
                 self.required += fails
             return (*facts, *fails)
         frame.env.update({k: v for k, v in after_body.items() if k in before and v != before[k]})
-        if _leaves(s.orelse):
+        if self._leaves(s.orelse):
             if len(s.orelse) <= 2:
                 self.required += holds
             return (*facts, *holds)
         return facts
+
+    def _leaves(self, statements: list[Statement], only_revert: bool = False, depth: int = 3) -> bool:
+        """Does this block always end the function (or the loop round)? With only_revert, by undoing everything."""
+        ends = r"(throw|revert)\b|(require|assert)\s*\(\s*false\b"
+        for s in statements:
+            if only_revert and any(re.match(r"return\b", t) for t in _texts(s)):
+                return False
+            if s.kind == "simple":
+                if re.match(ends, s.text) or self._is_reverting_call(s.text, depth):
+                    return True
+                if re.match(r"(return|break|continue)\b", s.text):
+                    return True
+            elif s.kind == "assembly":
+                top = s.text
+                while top != (top := re.sub(r"\{[^{}]*\}", "", top)):
+                    pass
+                if re.search(r"\b(revert|invalid)\s*\(" + ("" if only_revert else r"|\b(return|stop)\s*\("), top):
+                    return True
+            elif s.kind == "if" and s.orelse and self._leaves(s.body, only_revert, depth) and self._leaves(
+                    s.orelse, only_revert, depth):
+                return True
+            elif s.kind == "unchecked" and self._leaves(s.body, only_revert, depth):
+                return True
+        return False
+
+    def _is_reverting_call(self, text: str, depth: int) -> bool:
+        """A helper that does nothing but revert: _revert(NotOwner.selector), Errors.throwNotOwner()"""
+        m = re.match(r"(?:([\w.]+)\s*\.\s*)?(\w+)\s*\(", text)
+        if not m or not depth:
+            return False
+        library = self.project.contracts.get((m.group(1) or "").split(".")[-1])
+        found = self.project.find([library] if library else self.lineage, m.group(2), "function")
+        if found is None:
+            return "revert" in m.group(2).lower()
+        contract, function = found
+        known = self.project.reverting
+        if (contract, function.body_span) not in known:
+            known[contract, function.body_span] = self._leaves(contract.statements(function), True, depth - 1)
+        return known[contract, function.body_span]
 
     def _forget_assigned(self, loop: Statement, frame: _Frame) -> None:
         """Locals that change inside the loop have no fixed value while we walk it."""
@@ -518,12 +659,28 @@ class Walk:
                     value = Expr("binary", op, args[:2], call.span)
                     return self._fresh(callee.value, "", value), (*facts, *_no_overflow(op, *args[:2]))
         if found is None:
+            self._note_unseen(callee, args, at)
             return call, facts
         return self._enter(*found, args, facts, at)
 
+    def _note_unseen(self, callee: Expr, args: tuple[Expr, ...], at: _At) -> None:
+        """Remember calls that may check the caller somewhere we can't look: `_checkOwner()` of a base contract that
+        isn't here, or a hook like `_authorizeUpgrade(impl);` that a derived contract fills in."""
+        if callee.kind == "name" and self.project.is_hook(self.lineage, callee.value):
+            self.hooks.add(callee.value)
+            if at.context == "statement":
+                self.unseen.append(callee.value)
+        elif callee.kind == "name":
+            if at.context == "statement" and _CHECKS.match(callee.value) or _ASKS_ROLE.match(callee.value):
+                self.unseen.append(callee.value)
+        elif callee.kind == "member" and at.context == "statement" and _CHECKS.match(callee.value):
+            if any(map(_is_caller, args)) or re.search(_ROLE, callee.value, re.IGNORECASE):
+                self.unseen.append(callee.value)
+
     def _enter(self, contract: Contract, function: FunctionInfo, args: tuple[Expr, ...], facts: tuple[Fact, ...],
                at: _At) -> tuple[Expr, tuple[Fact, ...]]:
-        if len(self._stack) > MAX_DEPTH or any(f is function for f in self._stack):
+        deepest = MAX_DEPTH if self.project.events < MANY_EVENTS else 1
+        if len(self._stack) > deepest or any(f is function for f in self._stack):
             return self._fresh(function.name), facts
         frame = _Frame(contract, function)
         for p, arg in zip(function.params, args, strict=False):
@@ -534,7 +691,7 @@ class Walk:
                 frame.types[r.name] = r.type
         self._stack.append(function)
         facts = (*facts, *self._modifiers(frame))
-        facts = self._block(contract.source.statements(function), frame, facts, _At(0, at.in_loop))
+        facts = self._block(contract.statements(function), frame, facts, _At(0, at.in_loop))
         self._stack.pop()
         if frame.returns:
             return self._copy(function.name, frame.returns[-1]), facts
@@ -556,14 +713,24 @@ def _no_overflow(op: str, a: Expr, b: Expr) -> list[Fact]:
     return []
 
 
-def _leaves(statements: list[Statement]) -> bool:
-    """Does this block always end the function (or the loop round)?"""
-    for s in statements:
-        if s.kind == "simple" and re.match(r"(return|throw|revert|break|continue)\b|require\s*\(\s*false\b", s.text):
-            return True
-        if s.kind == "if" and s.orelse and _leaves(s.body) and _leaves(s.orelse):
-            return True
-        if s.kind == "unchecked" and _leaves(s.body):
+def _is_caller(e: Expr) -> bool:
+    return str(e) in ("msg.sender", "tx.origin")
+
+
+def _code(contract: Contract, f: FunctionInfo) -> str:
+    return contract.source.masked[slice(*f.body_span)] if f.body_span else ""
+
+
+def _assembly_checks_caller(code: str) -> bool:
+    """if iszero(eq(caller(), sload(slot))) { revert(0, 0) }, also when caller() goes through a variable or, as the
+    key of a role table, through memory. Comparing a stored amount (lt, gt) is something else."""
+    code = re.sub(r"\s*([(),:={}])\s*", r"\1", code)
+    if "caller()" not in code:
+        return False
+    sender = "|".join([r"caller\(\)", *(rf"{v}\b" for v in re.findall(r"(\w+):=caller\(\)", code))])
+    for condition, body in re.findall(r"\b(?:if|switch)\b([^{}]*)\{([^{}]*)\}", code):
+        flag = "sload(" in condition and not re.search(r"\bs?[lg]t\(", condition)
+        if "revert(" in body and (flag or re.search(rf"\b({sender})", condition)):
             return True
     return False
 

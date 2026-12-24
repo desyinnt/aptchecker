@@ -141,8 +141,11 @@ CHECKS: dict[str, Check] = {
 _OWNER_NAME = re.compile(r"owner|admin|govern|controller|minter|operator|authority|master", re.IGNORECASE)
 _ROLE = r"(owner|admin|govern|controller|minter|operator|master|creator|manager)"
 _OWNER_MODIFIER = re.compile(rf"^_?(only|is|if|must|require|by)\w*{_ROLE}|{_ROLE}_?only|^_?auth", re.IGNORECASE)
+_NOT_OWNER = re.compile(rf"(not|non|un|valid)_?(an?_?|the_?)?{_ROLE}", re.IGNORECASE)
 _BLOCK_VALUES = {"block.timestamp", "block.number", "block.difficulty", "block.prevrandao", "block.coinbase",
                  "block.gaslimit"}
+_LOCK = re.compile(r"non_?reentran|lock|mutex", re.IGNORECASE)
+_PERIOD = re.compile(r"epoch|period|interval|duration|second|minute|hour|day|week|month|cycle", re.IGNORECASE)
 _HASHES = {"keccak256", "sha3", "sha256", "ripemd160"}
 _RANDOM_NAME = re.compile(r"rand|seed|lucky|winner|lottery|dice|roll", re.IGNORECASE)
 _SECRET_NAME = re.compile(r"passw|passphrase|secret|priv(ate)?_?key|seed|pin_?code|mnemonic", re.IGNORECASE)
@@ -153,7 +156,9 @@ _DEPRECATED = {
     r"\bmsg\s*\.\s*gas\b": "msg.gas",
     r"\d\s+years\b": "years",
 }
-_SENDS_ETHER = re.compile(r"\.\s*(send|transfer|call|delegatecall|callcode)\b|\b(selfdestruct|suicide|assembly)\b")
+_SENDS_ETHER = re.compile(r"\.\s*(send|transfer|call|delegatecall|callcode)\b|\b(selfdestruct|suicide|assembly)\b|"
+                          # a library we may not have the source of: Address.sendValue, safeTransferETH
+                          r"\b\w*([sS]end|[tT]ransfer|[wW]ithdraw|[rR]efund|[pP]ay|[cC]all)\w*(ETH|Ether|Value|Native)\b")
 
 
 @dataclass
@@ -165,6 +170,37 @@ class _Hit:
     reason: str
     severity: str = ""  # these two override the defaults of the check
     confidence: str = ""
+    via: str = ""  # contract and entry point, if the location doesn't tell
+
+
+def _inside(check: str, e: Event, reason: str, severity: str = "", confidence: str = "") -> _Hit:
+    """Reported in the function that contains the code."""
+    return _Hit(check, e.owner, e.function, e.line, reason, severity, confidence)
+
+
+def _at(check: str, walk: Walk, e: Event, reason: str, severity: str = "", confidence: str = "") -> _Hit:
+    """Reported in the entry point that leads to the code, unless that is in another file: then a line number of
+    one file would go with a function of the other."""
+    via = f"{walk.contract.name}.{walk.entry.name}"
+    if e.owner.file == walk.owner.file:
+        return _Hit(check, walk.owner, walk.entry, e.line, reason, severity, confidence,
+                    via="" if walk.contract is walk.owner else via)
+    return _Hit(check, e.owner, e.function, e.line, reason, severity, confidence, via)
+
+
+def _walks(project: Project, contract: Contract) -> list[Walk]:
+    """Walks of the entry points of a contract, and of the inherited ones that call a hook it fills in."""
+    if contract not in project.walks:
+        walks = [Walk(project, contract, f) for f in contract.functions if _is_entry(f, contract)]
+        lineage = project.lineage(contract)
+        for base in lineage[1:]:
+            for w in _walks(project, base):
+                current = project.find(lineage, w.entry.name, "function", len(w.entry.params))
+                if w.owner is base and current is not None and current[1] is w.entry and any(
+                        project.find(lineage, hook, "function") for hook in w.hooks):
+                    walks.append(Walk(project, contract, w.entry, base))
+        project.walks[contract] = walks
+    return project.walks[contract]
 
 
 class _Subject:
@@ -175,11 +211,11 @@ class _Subject:
         self.lineage = project.lineage(contract)
         self.state = project.state_vars(contract)
         self.legacy = contract.version < (0, 5)
-        self.walks = [Walk(project, contract, f) for f in contract.functions if _is_entry(f, contract)]
+        self.walks = list(_walks(project, contract))
         self.modifiers = [Walk(project, contract, f) for f in contract.functions
                           if f.kind == "modifier" and f.body_span]
         self.spent = {root_name(target) for walk in self.walks for _, target, value in walk.writes()
-                      if _decrease(target, value, walk)}
+                      if _decrease(target, value, walk) and (not _is_zero(value) or _is_paid_out(target, walk))}
 
     def code(self, f: FunctionInfo) -> str:
         """The body without comments and string contents."""
@@ -206,12 +242,21 @@ def _has_effects(walk: Walk) -> bool:
     return bool(walk.writes()) or any(address_call(e.expr) or _is_external(e) for e in walk.events)
 
 
+def _is_zero(value: Expr | None) -> bool:
+    return value is not None and value.kind == "literal" and value.value == "0"
+
+
+def _is_paid_out(target: Expr, walk: Walk) -> bool:
+    """Does the function send what the entry held, so that setting it to 0 spends it?"""
+    paid = [c.value for e in walk.events if (c := address_call(e.expr)) and c.value is not None]
+    paid += [t[1] for e in walk.events if (t := _token_transfer(e.expr))]
+    return any(root_name(n) == root_name(target) for amount in paid for n in walk.deep(amount) if n.kind == "index")
+
+
 def _decrease(target: Expr, value: Expr | None, walk: Walk) -> bool:
     """balances[x] = balances[x] - v, or balances[x] = 0"""
     value = walk.expand(value) if value is not None else None
-    if value is None:
-        return False
-    return value.kind == "literal" and value.value == "0" or (
+    return _is_zero(value) or value is not None and (
         value.kind == "binary" and value.value == "-" and str(value.args[0]) == str(target))
 
 
@@ -224,8 +269,11 @@ def _same(a: Expr, b: Expr, walk: Walk) -> bool:
 def _bounded(value: Expr, facts: tuple[Fact, ...], walk: Walk, depth: int = 3) -> bool:
     """Is there a check that `value` is at most something the caller can't choose?"""
     computed = walk.expand(value)
-    if depth and computed.kind == "binary" and computed.value == "-":  # the subtraction itself is judged separately
-        return not walk.is_chosen(computed.args[0]) or _bounded(computed.args[0], facts, walk, depth - 1)
+    if depth and computed.kind == "binary" and computed.value in ("-", "+", "*", "<<"):
+        # each operation is judged separately; what matters here is whether its operands are limited
+        parts = computed.args[:1] if computed.value == "-" else computed.args
+        if all(not walk.is_chosen(p) or _bounded(p, facts, walk, depth - 1) for p in parts):
+            return True
     for f in facts:
         if f.right is None or f.op == "!=":
             continue
@@ -300,6 +348,13 @@ def _can_overflow(op: str, a: Expr, b: Expr, facts: tuple[Fact, ...], walk: Walk
     return None
 
 
+def _is_compared(value: Expr, walk: Walk) -> bool:
+    """Is there a comparison, other than with 0, that may limit the value in a way we don't follow?"""
+    names = {n for n in walk.deep(value) if n.kind == "name" and n.value in walk.chosen}
+    return any(names & set(walk.deep(side)) for c in _comparisons(walk) if not any(map(_is_zero, c.args))
+               for side in c.args)
+
+
 def _arithmetic(s: _Subject) -> Iterator[_Hit]:
     for walk in s.walks:
         if _is_view(walk.entry) or not _has_effects(walk):
@@ -308,18 +363,19 @@ def _arithmetic(s: _Subject) -> Iterator[_Hit]:
             op = e.expr.value.rstrip("=")
             if e.checked or e.context == "update" or op not in ("+", "-", "*") or len(e.expr.args) != 2:
                 continue
-            operand = _can_overflow(op, *e.expr.args, e.facts, walk)
+            wraps = e.owner.version < (0, 8)
+            # whoever wrote `unchecked` had overflow in mind, so a check in any branch counts
+            operand = _can_overflow(op, *e.expr.args, e.facts if wraps else tuple(walk.every_fact()), walk)
             if operand is None:
                 continue
-            wraps = e.owner.version < (0, 8)
+            doubtful = not wraps and _is_compared(e.expr.args[operand], walk)
             why = "is compiled to wrapping arithmetic" if wraps else "is in an unchecked block"
             restricted = walk.caller_checked(e.facts)
             who = "a privileged caller" if restricted else "the caller"
-            yield _Hit("unchecked-arithmetic", e.owner, e.function, e.line,
-                       f"`{e.code}` on line {e.line} {why}. `{e.raw.args[operand]}` is chosen by {who} and no check on "
-                       f"the way rules out {'an underflow' if op == '-' else 'an overflow'}.",
-                       severity="low" if restricted else "",
-                       confidence="" if wraps else "low")  # whoever wrote `unchecked` had overflow in mind
+            yield _inside("unchecked-arithmetic", e,
+                          f"`{e.code}` on line {e.line} {why}. `{e.raw.args[operand]}` is chosen by {who} and no check "
+                          f"on the way rules out {'an underflow' if op == '-' else 'an overflow'}.",
+                          severity="low" if restricted or doubtful else "", confidence="low" if doubtful else "")
 
 
 def _label(expr: Expr) -> str:
@@ -345,7 +401,7 @@ def _owner_vars(s: _Subject) -> dict[str, str]:
 
 def _allowed(walk: Walk, facts: tuple[Fact, ...]) -> bool:
     """Is the action restricted: by a caller check, a signature or secret, or because it can only happen once?"""
-    if walk.caller_checked(facts) or any("initializ" in m.lower() for m in walk.unknown_modifiers):
+    if walk.once or walk.caller_checked(facts):
         return True
     written = {root_name(target) for _, target, _ in walk.writes() if is_path(target) and target.kind == "name"}
     for f in (*facts, *walk.required):
@@ -411,19 +467,23 @@ def _ownership(s: _Subject) -> Iterator[_Hit]:
             if target.kind != "name" or target.value not in owners or value is None or _allowed(walk, e.facts):
                 continue
             if str(value) == "msg.sender" or walk.expand(value).kind == "literal" or root_name(value) in walk.chosen:
-                yield _Hit("unprotected-ownership", s.contract, walk.entry, e.line,
-                           f"`{e.code}` on line {e.line} changes `{target.value}`, and `{walk.entry.name}` never "
-                           f"checks who is calling.", confidence=owners[target.value])
+                yield _at("unprotected-ownership", walk, e,
+                          f"`{e.code}` on line {e.line} changes `{target.value}`, and `{walk.entry.name}` never "
+                          f"checks who is calling.", confidence=owners[target.value])
 
 
 def _broken_modifier(s: _Subject) -> Iterator[_Hit]:
     for walk in s.modifiers:
         f, body = walk.entry, s.code(walk.entry)
-        if not _OWNER_MODIFIER.search(f.name) or walk.caller_checked(walk.placeholder or ()):
+        facts = walk.placeholder or ()
+        if not _OWNER_MODIFIER.search(f.name) or _NOT_OWNER.search(f.name) or walk.caller_checked(facts):
             continue
-        calls = re.sub(r"\b(if|require|assert)\s*\(", "", body)
-        if "msg.sender" not in re.sub(r"\s", "", body) and re.search(r"\w\s*\(", calls):
-            continue  # calls something we can't see
+        if any(f.right is not None and not any(map(is_literal, f.sides)) and any(
+                walk.types.get(str(side), "").startswith("address") for side in f.sides) for f in facts):
+            continue  # isOperator(address who): it's about an address the function passes in
+        calls = [e for e in walk.events if e.expr.kind == "call" and str(e.expr.args[0]) not in ("require", "assert")]
+        if "msg.sender" not in re.sub(r"\s", "", body) and (calls or "assembly" in body):
+            continue  # it may be checked there
         yield _Hit("broken-owner-modifier", s.contract, f, f.start_line,
                    f"Modifier `{f.name}` (line {f.start_line}) reaches `_;` without requiring msg.sender to be a "
                    f"privileged address, so every function that relies on it is open.")
@@ -445,9 +505,9 @@ def _ledger_changes(s: _Subject) -> Iterator[_Hit]:
             value = walk.expand(value) if value is not None else target
             amount = value.args[1] if value.kind == "binary" and str(value.args[0]) == str(target) else value
             if walk.is_chosen(amount) and not _allowed(walk, e.facts):
-                yield _Hit("unprotected-mint", s.contract, walk.entry, e.line,
-                           f"`{e.code}` on line {e.line} credits an amount the caller chooses. Nothing is taken from "
-                           f"another balance, and `{walk.entry.name}` never checks who is calling.")
+                yield _at("unprotected-mint", walk, e,
+                          f"`{e.code}` on line {e.line} credits an amount the caller chooses. Nothing is taken from "
+                          f"another balance, and `{walk.entry.name}` never checks who is calling.")
 
 
 def _debit(s: _Subject, walk: Walk, e: Event, target: Expr, written: list[Expr]) -> Iterator[_Hit]:
@@ -459,13 +519,13 @@ def _debit(s: _Subject, walk: Walk, e: Event, target: Expr, written: list[Expr])
         return
     allowances = {str(f.left) for f in facts if f.op in (">=", ">", "==") and _is_allowance(f.left, account)}
     if not allowances:
-        yield _Hit("unauthorized-debit", s.contract, walk.entry, e.line,
-                   f"`{e.code}` on line {e.line} reduces the balance of `{_label(account)}`, an address the caller "
-                   f"supplies, without requiring that it allowed msg.sender to spend the amount.")
+        yield _at("unauthorized-debit", walk, e,
+                  f"`{e.code}` on line {e.line} reduces the balance of `{_label(account)}`, an address the caller "
+                  f"supplies, without requiring that it allowed msg.sender to spend the amount.")
     elif not any(_is_allowance(t, account) and str(t) in allowances for t in written):
-        yield _Hit("allowance-not-reduced", s.contract, walk.entry, e.line,
-                   f"`{walk.entry.name}` checks {_label(Expr('name', sorted(allowances)[0]))} but never lowers it, so "
-                   f"the same allowance can be spent repeatedly (line {e.line}).")
+        yield _at("allowance-not-reduced", walk, e,
+                  f"`{walk.entry.name}` checks {_label(Expr('name', sorted(allowances)[0]))} but never lowers it, so "
+                  f"the same allowance can be spent repeatedly (line {e.line}).")
 
 
 def _is_allowance(expr: Expr, account: Expr) -> bool:
@@ -503,17 +563,17 @@ def _payouts(s: _Subject) -> Iterator[_Hit]:
                 continue
             record = _unreduced_record(walk, e, target, amount)
             if record:
-                yield _Hit("balance-not-reduced", s.contract, walk.entry, e.line,
-                           f"`{e.code}` on line {e.line} pays out `{record}`, but `{walk.entry.name}` never lowers it "
-                           f"or marks it as paid, so it can be withdrawn again and again.")
-            if record or _earned(walk, e, target, amount):
-                continue
+                yield _at("balance-not-reduced", walk, e,
+                          f"`{e.code}` on line {e.line} pays out `{record}`, but `{walk.entry.name}` never lowers it "
+                          f"or marks it as paid, so it can be withdrawn again and again.")
             whole = any(n.kind == "member" and n.value == "balance" or n.kind == "call" and
                         str(n.args[0]).endswith("balanceOf") for n in walk.deep(amount))
-            yield _Hit("unprotected-withdrawal", s.contract, walk.entry, e.line,
-                       f"`{e.code}` on line {e.line} sends {what} to {_label(target)}, and `{walk.entry.name}` neither "
-                       f"checks who is calling nor looks up what they are owed.",
-                       confidence="high" if whole or walk.is_chosen(amount) else "medium")
+            if record or _earned(walk, e, target, amount, whole):
+                continue
+            yield _at("unprotected-withdrawal", walk, e,
+                      f"`{e.code}` on line {e.line} sends {what} to {_label(target)}, and `{walk.entry.name}` neither "
+                      f"checks who is calling nor looks up what they are owed.",
+                      confidence="high" if whole or walk.is_chosen(amount) else "medium")
 
 
 def _unreduced_record(walk: Walk, e: Event, target: Expr, amount: Expr) -> str:
@@ -534,16 +594,18 @@ def _token_transfer(x: Expr) -> tuple[Expr, Expr] | None:
     return None
 
 
-def _earned(walk: Walk, e: Event, target: Expr, amount: Expr) -> bool:
-    """Does the function tie the payment to the receiver: a caller check, their own record, or what they just paid?"""
+def _earned(walk: Walk, e: Event, target: Expr, amount: Expr, whole: bool) -> bool:
+    """Does the function tie the payment to the receiver: a caller check, their own record, or what they just paid?
+    For the whole balance it isn't enough to look at their record, it has to be part of the amount or change."""
     if _allowed(walk, e.facts) or any(str(n) == "msg.value" for n in walk.deep(amount)):
         return True
     receiver = {str(target), "msg.sender"}
+    changed = [x for _, t, _ in walk.writes() for x in t.walk()]
+    for n in [*walk.deep(amount), *changed] if whole else [n for o in walk.events for n in o.expr.walk()]:
+        if n.kind == "index" and str(n.args[-1]) in receiver:
+            return True
     for other in walk.events:
         x = other.expr
-        for n in x.walk():
-            if n.kind == "index" and str(n.args[-1]) in receiver:
-                return True
         if x.kind == "call" and x.args[0].kind == "member" and re.search(r"transferFrom|burn", x.args[0].value,
                                                                          re.IGNORECASE):
             return True
@@ -561,23 +623,29 @@ def _dangerous_calls(s: _Subject) -> Iterator[_Hit]:
             call, callee = address_call(x), x.args[0]
             if str(callee) in ("selfdestruct", "suicide"):
                 if not _allowed(walk, e.facts):
-                    yield _Hit("unprotected-selfdestruct", s.contract, walk.entry, e.line,
-                               f"`{e.code}` on line {e.line} destroys the contract, and `{walk.entry.name}` never "
-                               f"checks who is calling.")
+                    yield _at("unprotected-selfdestruct", walk, e,
+                              f"`{e.code}` on line {e.line} destroys the contract, and `{walk.entry.name}` never "
+                              f"checks who is calling.")
             elif call and call.kind in ("delegatecall", "callcode") and root_name(call.target) in walk.chosen:
                 if not _allowed(walk, e.facts):
-                    yield _Hit("delegatecall-to-input", s.contract, walk.entry, e.line,
-                               f"`{e.code}` on line {e.line} runs code from `{_label(call.target)}`, an address the "
-                               f"caller supplies, with this contract's storage and balance.")
+                    yield _at("delegatecall-to-input", walk, e,
+                              f"`{e.code}` on line {e.line} runs code from `{_label(call.target)}`, an address the "
+                              f"caller supplies, with this contract's storage and balance.")
             elif callee.kind == "member" and callee.value in ("transferFrom", "safeTransferFrom") and len(x.args) == 4:
                 source = x.args[1]
                 if str(callee.args[0]) in ("super", "this"):
                     continue
                 if root_name(source) in walk.chosen and not _allowed(walk, e.facts) and not any(
-                        str(source) in map(str, f.sides) for f in (*e.facts, *walk.required)):
-                    yield _Hit("arbitrary-token-source", s.contract, walk.entry, e.line,
-                               f"`{e.code}` on line {e.line} takes tokens from `{_label(source)}`, which the caller "
-                               f"chooses. Anyone who approved this contract can lose their tokens.")
+                        str(source) in map(str, f.sides) or _agreed(source, f) for f in (*e.facts, *walk.required)):
+                    yield _at("arbitrary-token-source", walk, e,
+                              f"`{e.code}` on line {e.line} takes tokens from `{_label(source)}`, which the caller "
+                              f"chooses. Anyone who approved this contract can lose their tokens.")
+
+
+def _agreed(account: Expr, f: Fact) -> bool:
+    """Did the account confirm in a callback, as in require(borrower.onFlashLoan(...) == SUCCESS)?"""
+    return any(side.kind == "call" and side.args[0].kind == "member" and side.args[0].args[0] == account
+               and address_call(side) is None for side in f.sides)
 
 
 def _setters(s: _Subject) -> Iterator[_Hit]:
@@ -595,21 +663,23 @@ def _setters(s: _Subject) -> Iterator[_Hit]:
                 opened.append((walk, e, target))
     for walk, e, target in opened:
         if target.value in protected:
-            yield _Hit("unprotected-setter", s.contract, walk.entry, e.line,
-                       f"`{e.code}` on line {e.line} lets any caller set `{target.value}`, which "
-                       f"`{protected[target.value]}` only lets a privileged caller change.")
+            yield _at("unprotected-setter", walk, e,
+                      f"`{e.code}` on line {e.line} lets any caller set `{target.value}`, which "
+                      f"`{protected[target.value]}` only lets a privileged caller change.")
 
 
 # ---- calls and block values
 
 def _reentrancy(s: _Subject) -> Iterator[_Hit]:
     for walk in s.walks:
-        if any(re.search(r"non_?reentran|lock|mutex", m, re.IGNORECASE) for m in walk.entry.modifiers):
+        if any(map(_LOCK.search, (*walk.entry.modifiers, *walk.unseen))):
             continue
         writes = [(walk.events.index(e), t) for e, t, _ in walk.writes()]
         for i, e in enumerate(walk.events):
             call = address_call(e.expr)
             if not call or call.kind != "call" or call.value is None or call.gas is not None and is_literal(call.gas):
+                continue
+            if any(map(_LOCK.search, e.function.modifiers)):
                 continue
             # what decided this payment: the conditions so far and the amount
             used = {root_name(n) for f in e.facts for side in f.sides for n in walk.deep(side) if walk.is_state(n)}
@@ -619,10 +689,11 @@ def _reentrancy(s: _Subject) -> Iterator[_Hit]:
             before = {str(t) for j, t in writes if j < i}  # already updated; a later write only undoes that
             late = next((t for j, t in writes if j > i and root_name(t) in used and str(t) not in before), None)
             if late is not None:
-                yield _Hit("reentrancy", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} hands control to the receiver before `{_label(late)}` is "
-                           f"updated. The receiver can call `{walk.entry.name}` again while the old value still holds.",
-                           severity="low" if walk.caller_checked(e.facts) else "")
+                yield _inside("reentrancy", e,
+                              f"`{e.code}` on line {e.line} hands control to the receiver before `{_label(late)}` is "
+                              f"updated. The receiver can call `{walk.entry.name}` again while the old value still "
+                              f"holds.",
+                              severity="low" if walk.caller_checked(e.facts) else "")
 
 
 def _unchecked_calls(s: _Subject) -> Iterator[_Hit]:
@@ -632,9 +703,9 @@ def _unchecked_calls(s: _Subject) -> Iterator[_Hit]:
             if not call or call.kind not in ("send", "call", "delegatecall", "callcode"):
                 continue
             if e.context == "statement" or e.context == "assigned" and _never_read(e, s):
-                yield _Hit("unchecked-call", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} returns false when it fails, and the result is ignored, so "
-                           f"the function carries on as if the call had worked.")
+                yield _inside("unchecked-call", e,
+                              f"`{e.code}` on line {e.line} returns false when it fails, and the result is ignored, so "
+                              f"the function carries on as if the call had worked.")
 
 
 def _swallowed_calls(s: _Subject) -> Iterator[_Hit]:
@@ -648,10 +719,10 @@ def _swallowed_calls(s: _Subject) -> Iterator[_Hit]:
                                                           for d in call.data for n in walk.deep(d)):
                 continue
             if marks and not any(n == e.expr for f in facts for side in f.sides for n in walk.deep(side)):
-                yield _Hit("swallowed-inner-call", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} forwards data from the caller, and `{_label(marks[0][1])}` is "
-                           f"set to true even if that call fails. Whoever submits it can supply too little gas on "
-                           f"purpose, and the message can't be sent again.")
+                yield _inside("swallowed-inner-call", e,
+                              f"`{e.code}` on line {e.line} forwards data from the caller, and `{_label(marks[0][1])}` "
+                              f"is set to true even if that call fails. Whoever submits it can supply too little gas "
+                              f"on purpose, and the message can't be sent again.")
 
 
 def _never_read(e: Event, s: _Subject) -> bool:
@@ -670,8 +741,8 @@ def _hardcoded_gas(s: _Subject) -> Iterator[_Hit]:
             if gas is None and callee is not None and callee.kind == "options" and "gas" in callee.value.split():
                 gas = callee.args[1 + callee.value.split().index("gas")]
             if gas is not None and is_literal(gas):
-                yield _Hit("hardcoded-gas", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} forwards exactly {gas} gas.")
+                yield _inside("hardcoded-gas", e,
+                              f"`{e.code}` on line {e.line} forwards exactly {gas} gas.")
 
 
 def _payment_dos(s: _Subject) -> Iterator[_Hit]:
@@ -683,13 +754,13 @@ def _payment_dos(s: _Subject) -> Iterator[_Hit]:
             if not call or call.value is None or call.kind != "transfer" and str(e.expr) not in required:
                 continue
             if str(call.target) in taken and not walk.caller_checked(e.facts):
-                yield _Hit("payment-dos", s.contract, walk.entry, e.line,
-                           f"`{e.code}` on line {e.line} has to succeed before anyone else can take the place of "
-                           f"`{_label(call.target)}`. A contract that rejects Ether can hold that place forever.")
+                yield _at("payment-dos", walk, e,
+                          f"`{e.code}` on line {e.line} has to succeed before anyone else can take the place of "
+                          f"`{_label(call.target)}`. A contract that rejects Ether can hold that place forever.")
             elif e.in_loop and walk.is_state(call.target):
-                yield _Hit("payment-dos", s.contract, walk.entry, e.line,
-                           f"`{e.code}` on line {e.line} pays several addresses in a loop; if one of them rejects the "
-                           f"Ether, nobody is paid.", severity="low")
+                yield _at("payment-dos", walk, e,
+                          f"`{e.code}` on line {e.line} pays several addresses in a loop; if one of them rejects the "
+                          f"Ether, nobody is paid.", severity="low")
 
 
 def _block_value(expr: Expr, walk: Walk) -> str:
@@ -708,14 +779,13 @@ def _randomness(s: _Subject) -> Iterator[_Hit]:
         for e in walk.events:
             x, source = e.expr, ""
             if x.kind == "binary" and x.value == "%":
-                if any(n.kind == "literal" and n.value.split()[-1] in TIME_UNITS for n in walk.deep(x)):
+                if _is_period(x.args[1], walk):
                     continue  # now % 1 days is a calendar, not a dice
                 if re.fullmatch(r"\(2 \*\* \d+\)", str(x.args[1])):
                     continue  # now % 2**32 cuts it to size
                 source = _block_value(x.args[0], walk)
             elif x.kind == "call" and str(x.args[0]) in _HASHES and e.context != "emit":
-                line = e.owner.source.lines[e.line - 1]
-                if re.search(r"\buint\d*\s*\(", line) or _RANDOM_NAME.search(line):  # used as a number
+                if _is_number(e, walk):
                     source = _block_value(x, walk)
             elif x.kind == "call" and str(x.args[0]) in ("blockhash", "block.blockhash"):
                 # hardly used for anything but randomness, unless a proof is compared with it
@@ -723,9 +793,27 @@ def _randomness(s: _Subject) -> Iterator[_Hit]:
                            if o.expr.kind == "binary" and o.expr.value in ("==", "!=")):
                     source = "blockhash"
             if source and not _is_exact_time(e, walk):
-                yield _Hit("weak-randomness", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} derives a number from {source}. Miners influence it, and any "
-                           f"contract called in the same block can compute the same number.")
+                yield _inside("weak-randomness", e,
+                              f"`{e.code}` on line {e.line} derives a number from {source}. Miners influence it, and "
+                              f"any contract called in the same block can compute the same number.")
+
+
+def _is_period(modulus: Expr, walk: Walk) -> bool:
+    """1 days, EPOCH_LENGTH, or a state variable that is set to `7 days`"""
+    for n in walk.deep(modulus):
+        value = walk.state[n.value].value if n.kind == "name" and n.value in walk.state else str(n)
+        if TIME_UNITS & set(value.split()) or n.kind == "name" and _PERIOD.search(n.value):
+            return True
+    return False
+
+
+def _is_number(e: Event, walk: Walk) -> bool:
+    """Is this hash used to calculate or decide something, and not just as an identifier?"""
+    line = e.owner.source.lines[e.line - 1]
+    if _RANDOM_NAME.search(line) or _RANDOM_NAME.search(e.function.name) or re.search(r"\buint(8|16|32|64)\s*\(", line):
+        return True
+    return any(o.expr.kind == "binary" and o.expr.value in ("%", "/", "&", ">>", "<", ">", "<=", ">=")
+               and e.expr in walk.deep(o.expr.args[0]) + walk.deep(o.expr.args[1]) for o in walk.events)
 
 
 def _is_exact_time(e: Event, walk: Walk) -> bool:
@@ -751,9 +839,9 @@ def _exact_timestamp(s: _Subject) -> Iterator[_Hit]:
                 exact = str(side) == "block.timestamp" and not is_literal(other)
                 modulo = side.kind == "binary" and side.value == "%" and str(side.args[0]) == "block.timestamp"
                 if exact or modulo:
-                    yield _Hit("exact-timestamp", s.contract, e.function, e.line,
-                               f"`{e.code}` on line {e.line} depends on the exact block timestamp, which the miner "
-                               f"of the block chooses within limits.")
+                    yield _inside("exact-timestamp", e,
+                                  f"`{e.code}` on line {e.line} depends on the exact block timestamp, which the miner "
+                                  f"of the block chooses within limits.")
                     break
 
 
@@ -764,9 +852,9 @@ def _tx_origin(s: _Subject) -> Iterator[_Hit]:
                 continue
             sides = set(map(str, e.expr.args))
             if "tx.origin" in sides and "msg.sender" not in sides and not any(map(is_literal, e.expr.args)):
-                yield _Hit("tx-origin", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} trusts tx.origin. A malicious contract that the owner calls "
-                           f"passes this check too.")
+                yield _inside("tx-origin", e,
+                              f"`{e.code}` on line {e.line} trusts tx.origin. A malicious contract that the owner "
+                              f"calls passes this check too.")
 
 
 def _strict_balance(s: _Subject) -> Iterator[_Hit]:
@@ -774,9 +862,9 @@ def _strict_balance(s: _Subject) -> Iterator[_Hit]:
         for e in walk.events:
             if e.expr.kind == "binary" and e.expr.value in ("==", "!=") and "this.balance" in {
                     str(walk.expand(a)) for a in e.expr.args} and "0" not in map(str, e.expr.args):
-                yield _Hit("strict-balance", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} can be made false for good by forcing Ether into the "
-                           f"contract, for example with selfdestruct.")
+                yield _inside("strict-balance", e,
+                              f"`{e.code}` on line {e.line} can be made false for good by forcing Ether into the "
+                              f"contract, for example with selfdestruct.")
 
 
 # ---- hashes and signatures
@@ -789,12 +877,12 @@ def _packed_hash(s: _Subject) -> Iterator[_Hit]:
             args = e.expr.args[1:]
             if len(args) == 1 and args[0].kind == "call" and str(args[0].args[0]) == "abi.encodePacked":
                 args = args[0].args[1:]
-            dynamic = [a for a in args if re.search(r"^(string|bytes)$|\]$", walk.type_of(a)) or str(a) == "msg.data"]
+            dynamic = [a for a in args if re.search(r"^(string|bytes)$|\[\]$", walk.type_of(a)) or str(a) == "msg.data"]
             if len(dynamic) > 1:
                 names = " and ".join(f"`{_label(a)}`" for a in dynamic[:3])
-                yield _Hit("packed-hash-collision", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} packs {names} without their lengths, so moving bytes from "
-                           f"one to the other gives the same hash.")
+                yield _inside("packed-hash-collision", e,
+                              f"`{e.code}` on line {e.line} packs {names} without their lengths, so moving bytes from "
+                              f"one to the other gives the same hash.")
 
 
 def _signatures(s: _Subject) -> Iterator[_Hit]:
@@ -809,25 +897,25 @@ def _signatures(s: _Subject) -> Iterator[_Hit]:
                     if n.kind == "index" and walk.is_state(n)]
             key = next((n for n, made_of in keys if e.expr not in made_of and parts & set(map(str, made_of))), None)
             if key is not None:
-                yield _Hit("signature-malleability", s.contract, walk.entry, e.line,
-                           f"`{walk.entry.name}` remembers used signatures in `{root_name(key)}` by the signature "
-                           f"itself. ecrecover (line {e.line}) also accepts the mirrored s value, which gives a second "
-                           f"valid signature for the same message.")
+                yield _at("signature-malleability", walk, e,
+                          f"`{walk.entry.name}` remembers used signatures in `{root_name(key)}` by the signature "
+                          f"itself. ecrecover (line {e.line}) also accepts the mirrored s value, which gives a second "
+                          f"valid signature for the same message.")
             checked = {root_name(n) for f in facts for side in f.sides for n in walk.deep(side) if walk.is_state(n)}
             checked |= {root_name(n) for n in walk.deep(e.expr.args[1]) if walk.is_state(n)}
             used = any(n == e.expr for f in facts for side in f.sides for n in walk.deep(side))
             if used and _has_effects(walk) and not any(root_name(t) in checked for _, t, _ in walk.writes()):
-                yield _Hit("signature-replay", s.contract, walk.entry, e.line,
-                           f"`{walk.entry.name}` acts on a signature (line {e.line}) without a nonce or a record of "
-                           f"used messages, so the same signature works again.")
+                yield _at("signature-replay", walk, e,
+                          f"`{walk.entry.name}` acts on a signature (line {e.line}) without a nonce or a record of "
+                          f"used messages, so the same signature works again.")
             for f in facts:
                 for signer, other in (f.sides, f.sides[::-1]) if f.op == "==" else ():
                     if walk.expand(signer) == e.expr and other.value in walk.chosen and not any(
                             g.op == "!=" and "0" in map(str, g.sides) and {str(signer), str(other)} & set(
                                 map(str, g.sides)) for g in facts):
-                        yield _Hit("ecrecover-zero", s.contract, walk.entry, e.line,
-                                   f"`{e.code}` on line {e.line} returns 0 for an invalid signature, and the caller "
-                                   f"can pass 0 as `{_label(other)}`, so the check succeeds without any signature.")
+                        yield _at("ecrecover-zero", walk, e,
+                                  f"`{e.code}` on line {e.line} returns 0 for an invalid signature, and the caller "
+                                  f"can pass 0 as `{_label(other)}`, so the check succeeds without any signature.")
 
 
 # ---- storage
@@ -846,11 +934,11 @@ def _array_length(s: _Subject) -> Iterator[_Hit]:
                 n.kind == "index" and str(n.args[0]) == array for x in walk.events if x.line <= e.line
                 for n in x.expr.walk())
             if direct or shrinks and not known:
-                yield _Hit("array-length", s.contract, e.function, e.line,
-                           f"`{e.code}` on line {e.line} " + (
-                               "sets the length to a value the caller chooses." if direct else
-                               "wraps around to 2^256-1 when the array is empty.")
-                           + f" After that every storage slot can be written through `{_label(target.args[0])}`.")
+                yield _inside("array-length", e,
+                              f"`{e.code}` on line {e.line} " + (
+                                  "sets the length to a value the caller chooses." if direct else
+                                  "wraps around to 2^256-1 when the array is empty.")
+                              + f" After that every storage slot can be written through `{_label(target.args[0])}`.")
 
 
 def _statements(statements: list[Statement]) -> Iterator[Statement]:
@@ -866,7 +954,7 @@ def _uninitialized_storage(s: _Subject) -> Iterator[_Hit]:
     structs = {name for c in s.lineage for name in c.info.structs}
     source = s.contract.source
     for f in s.contract.functions:
-        found = list(_statements(source.statements(f)))
+        found = list(_statements(s.contract.statements(f)))
         for i, st in enumerate(found):
             var = parse_variable(st.text) if st.kind == "simple" else None
             if var is None or not var.name or var.value or var.location in ("memory", "calldata"):
@@ -902,13 +990,13 @@ def _secrets(s: _Subject) -> Iterator[_Hit]:
         if _SECRET_NAME.search(v.name) and "hash" not in v.name.lower() or compared:
             use = f", and `{guessed[v.name]}` treats it as something callers don't know." if compared else "."
             yield _Hit("secret-on-chain", s.contract, None, v.line, f"`{v.name}` on line {v.line} isn't public, but "
-                                                                    f"anyone can read it from the chain's storage{use}")
+                       f"anyone can read it from the chain's storage{use}")
 
 
 def _locked_ether(s: _Subject) -> Iterator[_Hit]:
     if s.contract.info.kind != "contract" or s.contract.info.abstract or not s.project.complete(s.contract):
         return
-    if any(s.contract in s.project.lineage(c) and c is not s.contract for c in s.project.contracts.values()):
+    if any(s.contract.name in c.info.bases for c in s.project.contracts.values()):
         return  # a derived contract may add the way out
     payable = [f for c in s.lineage for f in c.functions if f.payable and f.body_span and f.kind != "modifier"
                and not re.match(r"\s*(revert|throw|require\s*\(\s*false)", s.contract.source.masked[
@@ -916,10 +1004,11 @@ def _locked_ether(s: _Subject) -> Iterator[_Hit]:
     code = " ".join(c.source.masked[slice(*f.body_span)] for c in (*s.lineage, *s.project.libraries())
                     for f in c.functions if f.body_span)
     if payable and not _SENDS_ETHER.search(code) and "value:" not in re.sub(r"\s", "", code):
-        first = payable[0]
-        yield _Hit("locked-ether", s.contract, None, first.start_line,
-                   f"`{first.name}` (line {first.start_line}) is payable, but no function of `{s.contract.name}` sends "
-                   f"Ether anywhere.")
+        own = [f for f in payable if f in s.contract.functions]
+        line = own[0].start_line if own else s.contract.info.start_line
+        yield _Hit("locked-ether", s.contract, None, line,
+                   f"`{payable[0].name}` {f'(line {line}) ' if own else ''}is payable, but no function of "
+                   f"`{s.contract.name}` sends Ether anywhere.")
 
 
 # ---- code quality
@@ -927,7 +1016,7 @@ def _locked_ether(s: _Subject) -> Iterator[_Hit]:
 def _text_checks(s: _Subject) -> Iterator[_Hit]:
     source = s.contract.source
     for f in s.contract.functions:
-        for st in _statements(source.statements(f)):
+        for st in _statements(s.contract.statements(f)):
             line = source.line_of(st.start)
             code = " ".join(source.text[st.start:st.start + len(st.text)].split())
             if st.kind == "simple" and re.match(r"[\w.\[\]\s]*[\w\]]\s*=(\+\s*|-\s+)\w", st.text):
@@ -961,9 +1050,9 @@ def _assert_on_input(s: _Subject) -> Iterator[_Hit]:
             condition = e.expr.args[1] if len(e.expr.args) > 1 else e.expr
             if condition.kind == "binary" and condition.value in COMPARISONS and any(
                     a.kind == "name" and a.value in walk.chosen and a.value not in walk.defs for a in condition.args):
-                yield _Hit("assert-on-input", s.contract, walk.entry, e.line,
-                           f"`{e.code}` on line {e.line} fails for ordinary bad input, which burns all gas (before "
-                           f"0.8) and looks like an internal error.")
+                yield _at("assert-on-input", walk, e,
+                          f"`{e.code}` on line {e.line} fails for ordinary bad input, which burns all gas (before "
+                          f"0.8) and looks like an internal error.")
 
 
 def _visibility(s: _Subject) -> Iterator[_Hit]:
@@ -996,14 +1085,13 @@ def _deprecated(s: _Subject) -> Iterator[_Hit]:
 
 
 def _unused(s: _Subject) -> Iterator[_Hit]:
-    source = s.contract.source
-    words = re.findall(r"[A-Za-z_$][\w$]*", source.masked)
+    source, words = s.contract.source, s.project.words
     for v in s.contract.info.state_vars:
-        if v.visibility in ("private", "internal", "default") and words.count(v.name) == 1 and "gap" not in v.name:
+        if v.visibility in ("private", "internal", "default") and words[v.name] == 1 and "gap" not in v.name:
             yield _Hit("unused-variable", s.contract, None, v.line, f"`{v.name}` on line {v.line} is never used.")
     for f in s.contract.functions:
         body = s.code(f)
-        for st in _statements(source.statements(f)):
+        for st in _statements(s.contract.statements(f)):
             var = parse_variable(st.text) if st.kind == "simple" and parse_expression(st.text) is None else None
             if var and var.name and len(re.findall(rf"(?<![\w$]){re.escape(var.name)}(?![\w$])", body)) == 1:
                 line = source.line_of(st.start)
@@ -1011,12 +1099,19 @@ def _unused(s: _Subject) -> Iterator[_Hit]:
 
 
 def run_builtin(path: str | Path, source: SoliditySource | None = None, *,
-                files: dict[str, SoliditySource] | None = None, default_version: str = "0.4.26") -> StaticRun:
+                files: dict[str, SoliditySource] | None = None, default_version: str = "0.4.26",
+                timeout: float = 30) -> StaticRun:
     """Same interface as run_slither. `default_version` is assumed for files without a pragma."""
     start = time.time()
     source = source or SoliditySource.from_file(path)
     try:
-        findings = detect(files or {Path(path).name: source}, default_version)
+        findings = detect(files or {Path(path).name: source}, default_version, timeout)
+    except TimeoutError:
+        return StaticRun(tool="builtin", ok=False, duration_s=time.time() - start,
+                         error=f"gave up after {timeout:g} s, this file is too complex for the built-in detectors")
+    except RecursionError:
+        return StaticRun(tool="builtin", ok=False, duration_s=time.time() - start,
+                         error="the code is nested too deeply for the built-in detectors")
     except Exception as exc:  # odd input must not take the whole audit down
         return StaticRun(tool="builtin", ok=False, error=f"{type(exc).__name__}: {exc}", duration_s=time.time() - start)
     return StaticRun(tool="builtin", ok=True, findings=sort_static(findings), duration_s=time.time() - start)
@@ -1036,15 +1131,16 @@ _CONTRACT_CHECKS: tuple[Callable[[_Subject], Iterator[_Hit]], ...] = (
 _SEVERITIES = ("critical", "high", "medium", "low", "informational")
 
 
-def detect(files: dict[str, SoliditySource], default_version: str) -> list[Finding]:
+def detect(files: dict[str, SoliditySource], default_version: str, timeout: float | None = None) -> list[Finding]:
     """Run every check. `files` has the audited file first, then its imports."""
-    project = Project(files, default_version)
+    project = Project(files, default_version, deadline=time.monotonic() + timeout if timeout else None)
     hits: list[_Hit] = []
     for contract in project.contracts.values():
         if contract.info.kind == "interface":
             continue
         subject = _Subject(project, contract)
         for check in _CONTRACT_CHECKS:
+            project.check_time()
             hits += check(subject)
     findings = _merge(hits)
     for i, (file, source) in enumerate(files.items()):
@@ -1071,6 +1167,8 @@ def _merge(hits: list[_Hit]) -> list[Finding]:
         lines = sorted({h.line for h in group})
         others = [str(n) for n in lines if n != best.line]
         reason = best.reason + (f" Also on: {', '.join(others[:12])}." if others else "")
+        via = sorted({h.via for h in group} - {""})
+        reason += f" Reached through {', '.join(f'`{name}`' for name in via[:12])}." if via else ""
         out.append(_finding(check_id, best.severity or check.severity, best.confidence or check.confidence, file,
                             best.function, contract, lines, reason))
     return out

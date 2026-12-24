@@ -49,6 +49,12 @@ class Expr:
     def __str__(self) -> str:
         return self.text
 
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Expr) and self.kind == other.kind and self.text == other.text
+
+    def __hash__(self) -> int:  # the generated one would visit every part each time
+        return hash(self.text)
+
     def _render(self) -> str:
         a = self.args
         if self.kind in ("name", "literal"):
