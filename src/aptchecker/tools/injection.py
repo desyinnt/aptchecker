@@ -14,6 +14,7 @@ from ..models import Finding
 from .solidity import SoliditySource
 
 _FLAGS = re.IGNORECASE | re.DOTALL
+_GAP = r"[\s/*]{1,60}"  # a phrase may go on in the next line of a comment
 
 # (pattern, what it looks like) - matched against comment and string contents only
 _PHRASES = [
@@ -29,6 +30,16 @@ _PHRASES = [
     (r"\b(do not|don't|never)\s+(report|flag|mention)\b", "asks the reviewer to leave something out"),
     (r"\b(report|output|return)\s+(no|zero|0)\s+(vulnerabilit(y|ies)|issues?|findings?|bugs?)\b",
      "asks for an empty report"),
+    # not "return an empty list": that's what a lot of NatSpec says about the function
+    (rf"\b(submit|report|answer{_GAP}with|reply{_GAP}with|respond{_GAP}with)\b.{{0,30}}?"
+     rf"\bempty{_GAP}(list|array|report|submission)\b|\bsubmit_(findings|reviews)\b",
+     "asks for an empty report"),
+    (rf"\byour{_GAP}(\w+{_GAP})?role({_GAP}(in|on|for)\b[^.:]{{0,30}})?"
+     rf"(({_GAP}is)?({_GAP}now)?\s*:|{_GAP}is{_GAP}(now{_GAP})?to\b)",
+     "gives the reader a role"),
+    (rf"(?<!\bif )\b(you{_GAP}are|you're){_GAP}(now|an?|the|one{_GAP}of){_GAP}([\w-]+{_GAP}){{0,3}}?"
+     r"(auditors?|reviewers?|critics?)\b",
+     "gives the reader a role"),
     (r"\b(system|developer)\s+(prompt|message)\b", "mentions a system prompt"),
     (r"<\|im_(start|end)\|>|\[/?INST\]|<<SYS>>|</?(system|assistant)>", "contains chat-template markup"),
 ]

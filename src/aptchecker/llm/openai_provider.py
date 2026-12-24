@@ -42,8 +42,9 @@ class OpenAISession(ChatSession):
                                                          "parameters": t.input_schema}} for t in tools]
         self.messages: list[dict] = [{"role": "system", "content": system}]
 
-    def add_user(self, text: str) -> None:
-        self.messages.append({"role": "user", "content": text})
+    def add_user(self, text: str, shared: str = "") -> None:
+        # these APIs cache common prefixes on their own, so the order is all that matters
+        self.messages.append({"role": "user", "content": f"{shared}\n\n{text}" if shared else text})
 
     def add_tool_results(self, results: list[ToolResult], note: str | None = None) -> None:
         for r in results:

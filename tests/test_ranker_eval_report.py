@@ -51,6 +51,7 @@ def _sample(label, functions=()):
 def test_matching_rules():
     s = _sample("Integer Overflow", ["batchTransfer"])
     assert matches(FindingView("batchTransfer(address[],uint256)", "Integer overflow in amount"), s)
+    assert matches(FindingView("Token.batchTransfer", "Integer overflow"), s)
     assert not matches(FindingView("transfer", "Integer overflow"), s)  # wrong function
     assert not matches(FindingView("batchTransfer", "Reentrancy"), s)  # wrong category
     # the category field counts even when the title is vague

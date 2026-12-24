@@ -83,7 +83,7 @@ def _number(options: dict, key: str, low: int, high: int, default: int | None) -
     return value
 
 
-def config_from_options(options: Any, cache_dir: str | None = None) -> AuditConfig:
+def config_from_options(options: Any, cache_dir: str | None = None, static_cache: bool | None = None) -> AuditConfig:
     """Settings the page may choose. Anything else, like the API base URL, stays with whoever starts the server."""
     if not isinstance(options, dict):
         raise ValueError("options has to be an object.")
@@ -102,7 +102,7 @@ def config_from_options(options: Any, cache_dir: str | None = None) -> AuditConf
         static_tools=tuple(tools), static_mode="agent" if tools else "off", static_candidates=bool(tools),
         use_critic=bool(options.get("critic", True)), effort=_pick(options, "effort", EFFORTS, "high"),
         token_budget=_number(options, "token_budget", 1_000, 100_000_000, None),
-        static_only=mode == "static", cache_dir=cache_dir)
+        static_only=mode == "static", cache_dir=cache_dir, static_cache=static_cache)
 
 
 @dataclass
@@ -125,10 +125,11 @@ class Job:
 
 class JobStore:
     def __init__(self, root: str | Path, *, provider_factory: Callable[..., LLMProvider] = get_provider,
-                 cache_dir: str | None = None, workers: int = 2):
+                 cache_dir: str | None = None, static_cache: bool | None = None, workers: int = 2):
         self.root = Path(root).resolve()
         self._provider_factory = provider_factory
         self._cache_dir = cache_dir
+        self._static_cache = static_cache
         self._pool = ThreadPoolExecutor(max_workers=workers, thread_name_prefix="audit")
         self._lock = threading.Lock()
         self._jobs: dict[str, Job] = {}
@@ -152,17 +153,17 @@ class JobStore:
     def folder(self, job: Job) -> Path:
         return self.root / job.id
 
-    def _save(self, job: Job) -> None:
+    def _save(self, job: Job, **changes: Any) -> None:
         path = self.folder(job) / "meta.json"
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(job.summary(), ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.write_text(json.dumps(job.summary() | changes, ensure_ascii=False, indent=2), encoding="utf-8")
         tmp.replace(path)
 
     def submit(self, files: Any, main: Any, options: Any) -> Job:
         checked = check_files(files)
         if not isinstance(main, str) or main not in checked or not main.endswith(".sol"):
             raise ValueError("Pick the .sol file to audit.")
-        cfg = config_from_options(options, self._cache_dir)
+        cfg = config_from_options(options, self._cache_dir, self._static_cache)
         shown = {"mode": "static" if cfg.static_only else "agents", "provider": cfg.provider, "model": cfg.model,
                  "auditors": cfg.num_auditors, "critic": cfg.use_critic, "static_tools": list(cfg.static_tools),
                  "effort": cfg.effort, "token_budget": cfg.token_budget}
@@ -187,9 +188,9 @@ class JobStore:
     def _run(self, job: Job, cfg: AuditConfig) -> None:
         control = job.control
         job.started = time.time()
+        status, error = "cancelled", None
         try:
             if control.cancelled:
-                job.status = "cancelled"
                 return
             job.status = "running"
             self._save(job)
@@ -200,18 +201,21 @@ class JobStore:
             (self.folder(job) / "report.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
             for r in report.ranked:
                 job.counts[r.finding.severity] = job.counts.get(r.finding.severity, 0) + 1
-            if control.cancelled:
-                job.status = "cancelled"
-            elif audit_failed(report):  # e.g. no API key: there is a report, but nothing looked at the contract
-                job.status, job.error = "failed", "; ".join(dict.fromkeys(report.errors))
-            else:
-                job.status = "done"
+            if audit_failed(report) and not control.cancelled:
+                # e.g. no API key: there is a report, but nothing looked at the contract
+                status, error = "failed", "; ".join(dict.fromkeys(report.errors))
+            elif not control.cancelled:
+                status = "done"
         except Exception as exc:  # whatever went wrong, the page should say so instead of waiting forever
             log.exception("audit %s failed", job.id)
-            job.status, job.error = "failed", f"{type(exc).__name__}: {exc}"
+            status, error = "failed", f"{type(exc).__name__}: {exc}"
         finally:
-            if self.folder(job).exists():
-                self._save(job)
+            # saved first: whoever sees a finished job may restart the server or delete the folder right away
+            try:
+                self._save(job, status=status, error=error)
+            except OSError:
+                log.exception("could not save the result of audit %s", job.id)
+            job.error, job.status = error, status
 
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)

@@ -12,12 +12,13 @@ from .agents.auditor import run_auditor
 from .agents.critic import run_critic
 from .agents.ranker import RankerConfig, rank
 from .cache import AgentCache, CachedProvider
-from .control import RunControl
+from .control import RunControl, WarmUp
 from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
 from .tools.injection import injection_note, scan_files
 from .tools.static import tool_available
+from .tools.static_cache import open_static_cache
 from .tools.workspace import ContractWorkspace
 
 log = logging.getLogger("aptchecker")
@@ -43,6 +44,7 @@ class AuditConfig:
     max_tokens: int = 32000
     effort: str | None = "high"
     cache_dir: str | None = None  # reuse finished agent runs from this folder (see cache.py)
+    static_cache: bool | None = None  # reuse slither/mythril results too; None: only if there is a cache_dir
     token_budget: int | None = None  # soft limit per contract; agents over it get one last turn to submit
     static_only: bool = False  # no model at all: slither/mythril and the injection scan
     auditor_temperature: float = 0.7  # only used by providers that accept sampling parameters
@@ -71,6 +73,10 @@ def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
     return tools
 
 
+def _warm_up(provider: LLMProvider | None, agents: int) -> WarmUp | None:
+    return WarmUp() if provider is not None and provider.warm_up_first and agents > 1 else None
+
+
 def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: LLMProvider | None = None, *,
                    control: RunControl | None = None, confine_to: str | Path | None = None) -> AuditReport:
     """Audit one contract. `control` reports progress and can cancel; `confine_to` keeps imports in a folder."""
@@ -85,6 +91,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
         control.token_budget = cfg.token_budget
     ws = ContractWorkspace.load(path, cfg.static_options, confine_to=confine_to)
     ws.on_event = control.emit
+    ws.static_cache = open_static_cache(cfg.cache_dir, cfg.static_cache)
     errors: list[str] = []
     static_tools = _available_static(cfg, errors)
     agent_static = static_tools if cfg.static_mode in ("agent", "prompt") else []
@@ -103,12 +110,13 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     # If we need slither/mythril output anyway (critic, prompt or static-only mode), start it now. Runs
     # are cached, so an auditor asking for the same tool meanwhile just waits for it.
     prestart = static_tools if (cfg.static_candidates or cfg.static_only or cfg.static_mode == "prompt") else []
+    warm_up = _warm_up(provider, len(lenses))
     with ThreadPoolExecutor(max_workers=max(1, len(lenses) + len(prestart))) as pool:
         static_futures = [pool.submit(ws.static, t) for t in prestart]
         auditor_futures = [pool.submit(run_auditor, provider, ws, lens, top_k=cfg.top_k,
                                        static_tools=agent_static, static_mode=cfg.static_mode,
                                        gen=auditor_gen, max_turns=cfg.max_turns, notes=notes,
-                                       control=control) for lens in lenses]
+                                       control=control, warm_up=warm_up) for lens in lenses]
         audits = [f.result() for f in auditor_futures]
         for f in static_futures:
             f.result()
@@ -134,9 +142,11 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     reviews = []
     if use_critic and candidates:
         batches = [candidates[i:i + cfg.critic_batch_size] for i in range(0, len(candidates), cfg.critic_batch_size)]
+        warm_up = _warm_up(provider, len(batches))
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:
             futures = [pool.submit(run_critic, provider, ws, batch, gen=critic_gen, max_turns=cfg.max_turns,
-                                   name=f"critic:{n}" if len(batches) > 1 else "critic", control=control)
+                                   name=f"critic:{n}" if len(batches) > 1 else "critic", control=control,
+                                   warm_up=warm_up)
                        for n, batch in enumerate(batches, 1)]
             for fut in futures:
                 batch_reviews, trace = fut.result()

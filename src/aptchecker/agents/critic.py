@@ -2,14 +2,14 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Collection
 
 from pydantic import ValidationError
 
-from ..control import RunControl
+from ..control import RunControl, WarmUp
 from ..llm.base import GenerationConfig, LLMProvider, ToolSpec
 from ..models import AgentTrace, CriticReview, Finding
-from ..prompts import CRITIC_SYSTEM_PROMPT, critic_task
+from ..prompts import CRITIC_SYSTEM_PROMPT, critic_contract, critic_task
 from ..tools.workspace import ContractWorkspace
 from .base import run_agent
 
@@ -84,12 +84,13 @@ class ReviewsSubmission:
         return bool(self._reviews)
 
 
-def format_candidates(findings: list[Finding], max_code_lines: int = 40) -> str:
+def format_candidates(findings: list[Finding], max_code_lines: int = 40, shown: Collection[str] = ()) -> str:
+    """`shown`: files (as in Finding.file) the critic gets in full anyway, so their code isn't repeated here."""
     blocks = []
     for f in findings:
         lines = f"lines {f.lines[0]}-{f.lines[-1]}" if f.lines else "lines unknown"
-        code = "\n".join(f.code.splitlines()[:max_code_lines])
-        if f.code and len(f.code.splitlines()) > max_code_lines:
+        code = "" if f.file in shown else "\n".join(f.code.splitlines()[:max_code_lines])
+        if code and len(f.code.splitlines()) > max_code_lines:
             code += "\n... (truncated; use get_function to read the rest)"
         where = f"`{f.function_name}` in {f.file}" if f.file else f"`{f.function_name}`"
         blocks.append(
@@ -101,10 +102,13 @@ def format_candidates(findings: list[Finding], max_code_lines: int = 40) -> str:
 
 
 def run_critic(provider: LLMProvider, ws: ContractWorkspace, findings: list[Finding], *, gen: GenerationConfig,
-               max_turns: int, name: str = "critic",
-               control: RunControl | None = None) -> tuple[list[CriticReview], AgentTrace]:
+               max_turns: int, name: str = "critic", control: RunControl | None = None,
+               warm_up: WarmUp | None = None) -> tuple[list[CriticReview], AgentTrace]:
     submission = ReviewsSubmission([f.id for f in findings])
-    task = critic_task(ws.name, ws.render_sources(), format_candidates(findings))
-    trace = run_agent(provider, name=name, system=CRITIC_SYSTEM_PROMPT, task=task, tools=ws.tools(),
-                      submission=submission, gen=gen, max_turns=max_turns, control=control)
+    shown = [ws.canonical_file(name) for name in ws.shown_files()]
+    trace = run_agent(provider, name=name, system=CRITIC_SYSTEM_PROMPT,
+                      shared=critic_contract(ws.name, ws.render_sources()),
+                      task=critic_task(format_candidates(findings, shown=shown)), tools=ws.tools(),
+                      submission=submission, gen=gen, max_turns=max_turns, control=control, warm_up=warm_up,
+                      sources=ws.fingerprint())
     return submission.result(), trace
