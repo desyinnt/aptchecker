@@ -156,6 +156,10 @@ class StaticRun(BaseModel):
     duration_s: float = 0.0
     cached: bool = False  # reused from an earlier run, see tools/static_cache.py
 
+    @property
+    def label(self) -> str:
+        return self.tool if self.tool == "builtin" else f"{self.tool} (solc {self.solc_version or '?'})"
+
 
 class AuditReport(BaseModel):
     contract: str

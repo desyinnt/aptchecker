@@ -31,7 +31,7 @@ def to_markdown(report: AuditReport, limit: int | None = None) -> str:
     out.append("")
     for run in report.static_runs:
         status = f"{len(run.findings)} finding(s)" if run.ok else f"failed: {run.error}"
-        out.append(f"- {run.tool} (solc {run.solc_version or '?'}): {status}")
+        out.append(f"- {run.label}: {status}")
     if report.errors:
         out += ["", "**Warnings**", *[f"- {e}" for e in report.errors]]
     out += ["", "## Ranked findings", "",
@@ -126,7 +126,7 @@ def to_html(report: AuditReport) -> str:
         out.append("<ul>")
         for run in report.static_runs:
             status = f"{len(run.findings)} finding(s)" if run.ok else f"failed: {e(run.error or '')}"
-            out.append(f"<li>{e(run.tool)} (solc {e(run.solc_version or '?')}): {status}</li>")
+            out.append(f"<li>{e(run.label)}: {status}</li>")
         out.append("</ul>")
     if report.errors:
         out.append('<p class="warn"><strong>Warnings</strong></p><ul class="warn">')

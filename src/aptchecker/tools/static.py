@@ -307,10 +307,9 @@ def summarize_for_agent(run: StaticRun, max_items: int = 30) -> str:
     """Short text version of a run, to hand back to the agent."""
     if not run.ok:
         return f"{run.tool} could not analyse this contract: {run.error}"
-    name = run.tool if run.tool == "builtin" else f"{run.tool} (solc {run.solc_version or '?'})"
     if not run.findings:
-        return f"{name} reported no issues at low severity or above."
-    rows = [f"{name} reported {len(run.findings)} issue(s). "
+        return f"{run.label} reported no issues at low severity or above."
+    rows = [f"{run.label} reported {len(run.findings)} issue(s). "
             "These are unverified hints: static analyzers have many false positives and miss logic bugs."]
     for i, f in enumerate(run.findings[:max_items], 1):
         where = f"lines {f.lines[0]}-{f.lines[-1]}" if f.lines else "no line info"

@@ -510,7 +510,7 @@ function findingItem(r, open, onclick) {
 function howItRan(report) {
   const rows = [
     ...report.static_runs.map((s) => [s.tool, "–", "–", "–", s.duration_s,
-      s.ok ? `solc ${s.solc_version || "?"}, ${t("foundN", { n: s.findings.length })}` : s.error]),
+      !s.ok ? s.error : (s.tool === "builtin" ? "" : `solc ${s.solc_version || "?"}, `) + t("foundN", { n: s.findings.length })]),
     ...report.traces.map((a) => [a.agent, a.turns, a.tool_calls.length, number(billable(a.usage)), a.duration_s,
       a.error || (a.cached ? t("fromCache") : "")]),
   ];
