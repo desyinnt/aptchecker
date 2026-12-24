@@ -4,7 +4,7 @@ from types import SimpleNamespace as NS
 
 import pytest
 
-from aptchecker.llm.anthropic_provider import FALLBACK_BETA, AnthropicSession
+from aptchecker.llm.anthropic_provider import FALLBACK_BETA, AnthropicProvider, AnthropicSession
 from aptchecker.llm.base import GenerationConfig, LLMError, ToolResult, ToolSpec
 from aptchecker.llm.openai_provider import OpenAISession
 
@@ -48,7 +48,7 @@ def test_anthropic_session_shapes_requests():
     first = NS(content=[thinking, NS(type="text", text="Looking."), tool_use], stop_reason="tool_use", usage=_usage())
     second = NS(content=[], stop_reason="refusal", stop_details=NS(category="cyber"), usage=_usage())
     client = FakeAnthropic([first, second])
-    session = AnthropicSession(client, "claude-opus-5-5", "system prompt", TOOLS, GenerationConfig(temperature=0.7),
+    session = AnthropicSession(client, "claude-opus-5-6", "system prompt", TOOLS, GenerationConfig(temperature=0.7),
                                use_fallbacks=True)
     session.add_user("audit this")
     turn = session.send()
@@ -68,6 +68,30 @@ def test_anthropic_session_shapes_requests():
     refused = session.send()
     assert refused.stop_reason == "refusal" and refused.refusal_category == "cyber"
     assert session.usage.requests == 2 and session.usage.cache_read_input_tokens == 6
+
+
+@pytest.mark.parametrize("model, expected", [("claude-opus-5-6", True), ("claude-sonnet-5-6", True),
+                                             ("claude-sonnet-5", False), ("claude-haiku-5-5", False)])
+def test_models_with_server_side_fallback(monkeypatch, model, expected):
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
+    provider = AnthropicProvider(model)
+    assert provider._use_fallbacks is expected
+
+
+def test_zero_data_retention_gets_a_hint():
+    import anthropic
+
+    class NotAllowed(FakeAnthropic):
+        def _stream(self, **kwargs):
+            raise anthropic.APIStatusError(
+                "In order to access this model, your organization or workspace must have data retention enabled.",
+                response=NS(status_code=400, headers={}, request=None), body=None)
+
+    session = AnthropicSession(NotAllowed([]), "claude-opus-5-6", "sys", TOOLS, GenerationConfig(),
+                               use_fallbacks=False)
+    session.add_user("hi")
+    with pytest.raises(LLMError, match="--model claude-opus-5-5"):
+        session.send()
 
 
 class FakeOpenAI:
@@ -119,7 +143,7 @@ def test_missing_credentials_are_an_ordinary_error():
         def _stream(self, **kwargs):
             raise TypeError('"Could not resolve authentication method. Expected one of api_key, auth_token..."')
 
-    session = AnthropicSession(NoCredentials([]), "claude-opus-5-5", "sys", TOOLS, GenerationConfig(),
+    session = AnthropicSession(NoCredentials([]), "claude-opus-5-6", "sys", TOOLS, GenerationConfig(),
                                use_fallbacks=False)
     session.add_user("hi")
     with pytest.raises(LLMError, match="No Anthropic credentials"):

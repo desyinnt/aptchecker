@@ -32,7 +32,9 @@ def _load_env() -> None:
 def _add_audit_options(p: argparse.ArgumentParser) -> None:
     g = p.add_argument_group("model")
     g.add_argument("--provider", default=os.environ.get("APTCHECKER_PROVIDER", "anthropic"), choices=PROVIDERS)
-    g.add_argument("--model", default=None, help="model id (default: claude-opus-5-5 for anthropic)")
+    g.add_argument("--model", default=None,
+                   help="model id (default: claude-opus-5-6 for anthropic; it needs 30-day data retention, so use "
+                        "claude-opus-5-5 if your organisation has zero data retention)")
     g.add_argument("--base-url", default=None, help="override the API base URL (OpenAI-compatible providers)")
     g.add_argument("--effort", default="high", choices=["low", "medium", "high", "xhigh", "max"],
                    help="Claude effort level (ignored by other providers)")

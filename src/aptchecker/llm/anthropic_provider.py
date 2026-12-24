@@ -11,12 +11,14 @@ from .base import (AssistantTurn, ChatSession, GenerationConfig, LLMError, LLMPr
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 # Security prompts sometimes trip a safety classifier. With `fallbacks` the API retries on
 # another model instead of just refusing. Haiku doesn't support it.
-_FALLBACK_PREFIXES = ("claude-opus-5", "claude-sonnet-5-5", "claude-fable-5")
+_FALLBACK_PREFIXES = ("claude-opus-5", "claude-sonnet-5-5", "claude-sonnet-5-6", "claude-fable-5")
 # models that take output_config.effort
 _EFFORT_PREFIXES = ("claude-opus-4-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5",
                     "claude-sonnet-4-6", "claude-sonnet-5", "claude-haiku-5", "claude-fable", "claude-mythos")
 
-DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-5"
+DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-6"
+# 5.6 needs 30-day data retention; organisations with zero retention that aren't exempt can still use this one
+_NO_RETENTION_MODEL = "claude-opus-5-5"
 
 
 class AnthropicSession(ChatSession):
@@ -72,7 +74,10 @@ class AnthropicSession(ChatSession):
         except anthropic.RateLimitError as exc:
             raise LLMError("Anthropic rate limit still exceeded after retries") from exc
         except anthropic.APIStatusError as exc:
-            raise LLMError(f"Anthropic API error {exc.status_code}: {exc.message}") from exc
+            hint = ""
+            if exc.status_code == 400 and "data retention" in str(exc.message):
+                hint = f" With zero data retention, try --model {_NO_RETENTION_MODEL}."
+            raise LLMError(f"Anthropic API error {exc.status_code}: {exc.message}{hint}") from exc
         except anthropic.APIConnectionError as exc:
             raise LLMError(f"Cannot reach the Anthropic API: {exc}") from exc
 
