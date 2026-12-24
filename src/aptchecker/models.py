@@ -37,6 +37,22 @@ class Finding(BaseModel):
         """Reported by one of the static tools rather than by an auditor."""
         return self.source.startswith(STATIC_SOURCES)
 
+    @property
+    def line_blocks(self) -> list[tuple[int, int]]:
+        """(first, last) of each run of consecutive lines."""
+        blocks: list[tuple[int, int]] = []
+        for n in self.lines:
+            if blocks and n == blocks[-1][1] + 1:
+                blocks[-1] = (blocks[-1][0], n)
+            else:
+                blocks.append((n, n))
+        return blocks
+
+    @property
+    def line_text(self) -> str:
+        """'5, 12-14', or '' without lines."""
+        return ", ".join(str(a) if a == b else f"{a}-{b}" for a, b in self.line_blocks)
+
     @field_validator("category", mode="before")
     @classmethod
     def _normalize_category(cls, value: object) -> str:

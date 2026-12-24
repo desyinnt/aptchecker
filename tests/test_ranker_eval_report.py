@@ -3,7 +3,7 @@ from pathlib import Path
 from aptchecker.agents.ranker import RankerConfig, rank
 from aptchecker.eval import FindingView, Sample, evaluate_ranking, matches, summarize
 from aptchecker.models import AuditReport, CriticReview, Finding
-from aptchecker.report import to_markdown, to_sarif
+from aptchecker.report import to_html, to_markdown, to_sarif
 from aptchecker.taxonomy import classify_text, label_categories
 
 
@@ -45,6 +45,24 @@ def test_unreviewed_static_findings_are_ranked_by_severity_and_confidence():
     assert ranked[2].merged_ids == ["F5", "F3"]
     # a critic's review replaces all that
     assert rank(findings[:2], [R("F1", 9, 9, 9)])[0].score == 9
+
+
+def test_a_review_outranks_minor_findings_that_were_not_reviewed():
+    minor = F("F1", "f", "unchecked_call", source="builtin", sev="low")
+    other = F("F2", "g", "unchecked_call", source="builtin", sev="low")
+    same = F("F3", "f", "unchecked_call")
+    for review in (R("F3", 0, 0, 0, "rejected"), R("F3", 9, 9, 9)):
+        ranked = rank([minor, other, same], [review])
+        assert [r.rank for r in ranked] == [1, 2]
+        merged = next(r for r in ranked if r.finding.function_name == "f")
+        assert (merged.finding.id, merged.review, merged.merged_ids) == ("F3", review, ["F3", "F1"])
+        assert merged.supporting_sources == ["auditor:generalist", "builtin"]
+    # the rejected issue doesn't come back under another name
+    rejected = R("F3", 0, 0, 0, "rejected")
+    assert [r.finding.id for r in rank([minor, other, same], [rejected], RankerConfig(drop_rejected=True))] == ["F2"]
+    # a finding that should have had a review (the critic failed) still counts at face value
+    assert rank([F("F1", "f", "unchecked_call", source="slither"), same], [rejected])[0].finding.id == "F1"
+    assert rank([minor, same], [])[0].finding.id == "F3"
 
 
 def test_unknown_category_and_severity_are_normalized():
@@ -98,3 +116,19 @@ def test_report_rendering():
     sarif = to_sarif(report)
     assert sarif["version"] == "2.1.0"
     assert sarif["runs"][0]["results"][0]["ruleId"] == "reentrancy"
+
+
+def test_lines_with_gaps():
+    def report(lines):
+        finding = F("F1", "f", "other")
+        finding.lines = lines
+        return AuditReport(contract="C.sol", provider="p", model="m", candidates=[finding], ranked=rank([finding], []))
+
+    for lines, text, region in (([5, 12], "(lines 5, 12)", (5, 5)), ([5, 6, 7], "(lines 5-7)", (5, 7)),
+                                ([5], "(line 5)", (5, 5)), ([3, 4, 9, 20, 21], "(lines 3-4, 9, 20-21)", (3, 4))):
+        assert text in to_markdown(report(lines)) and text in to_html(report(lines))
+        found = to_sarif(report(lines))["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["region"]
+        assert (found["startLine"], found["endLine"]) == region
+    assert "line" not in to_markdown(report([])).lower().split("### 1.")[1]
+    region = to_sarif(report([]))["runs"][0]["results"][0]["locations"][0]["physicalLocation"]["region"]
+    assert region == {"startLine": 1, "endLine": 1}

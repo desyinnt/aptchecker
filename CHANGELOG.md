@@ -7,8 +7,9 @@
   `--static slither` turns them off. If you use `--fail-on` in CI, expect new findings, or accept the current ones with
   `--baseline`.
 - Static findings keep the tool's confidence. Without a critic, a doubtful High now ranks below a certain Medium.
-- Low and informational findings of the built-in detectors aren't sent to the critic. They're in the JSON report, and
-  `--static-only` lists them.
+- Low and informational findings of the built-in detectors aren't sent to the critic, to save tokens. They're listed
+  unreviewed.
+- Reports list the lines of a finding one by one if there are gaps (`5, 12` instead of `5-12`).
 - `scripts/static_baseline.py` compares the tools and the merged list, per subset and per check.
 
 ## 2.3.0

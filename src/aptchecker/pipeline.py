@@ -10,11 +10,11 @@ from pathlib import Path
 
 from .agents.auditor import run_auditor
 from .agents.critic import run_critic
-from .agents.ranker import RankerConfig, rank
+from .agents.ranker import RankerConfig, needs_review, rank
 from .cache import AgentCache, CachedProvider
 from .control import RunControl, WarmUp
 from .llm import GenerationConfig, LLMProvider, get_provider
-from .models import AuditReport, Finding, StaticRun, TokenUsage
+from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
 from .tools.injection import injection_note, scan_files
 from .tools.static import DEFAULT_STATIC_TOOLS, tool_available
@@ -71,14 +71,6 @@ def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
         else:
             errors.append(f"{tool} is not installed; continuing without it")
     return tools
-
-
-def _worth_a_review(run: StaticRun) -> list[Finding]:
-    """The findings that become candidates next to those of the auditors. The critic reviews every candidate, so
-    minor findings of the built-in detectors only stay in the report's static_runs."""
-    if run.tool != "builtin":
-        return run.findings
-    return [f for f in run.findings if f.severity not in ("low", "informational")]
 
 
 def _warm_up(provider: LLMProvider | None, agents: int) -> WarmUp | None:
@@ -140,18 +132,16 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     for run in static_runs:
         if not run.ok:
             errors.append(f"{run.tool}: {run.error}")
-        elif cfg.static_only:
+        elif cfg.static_candidates or cfg.static_only:
             candidates.extend(run.findings)
-        elif cfg.static_candidates:
-            candidates.extend(_worth_a_review(run))
     candidates.extend(flagged)
     for i, f in enumerate(candidates, 1):
         f.id = f"F{i}"
 
-    use_critic = cfg.use_critic and not cfg.static_only
+    to_review = [f for f in candidates if needs_review(f)] if cfg.use_critic and not cfg.static_only else []
     reviews = []
-    if use_critic and candidates:
-        batches = [candidates[i:i + cfg.critic_batch_size] for i in range(0, len(candidates), cfg.critic_batch_size)]
+    if to_review:
+        batches = [to_review[i:i + cfg.critic_batch_size] for i in range(0, len(to_review), cfg.critic_batch_size)]
         warm_up = _warm_up(provider, len(batches))
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:
             futures = [pool.submit(run_critic, provider, ws, batch, gen=critic_gen, max_turns=cfg.max_turns,
@@ -165,9 +155,9 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
                 if trace.error:
                     errors.append(f"{trace.agent}: {trace.error}")
 
-    if use_critic and candidates:
+    if to_review:
         reviewed = {r.finding_id for r in reviews}
-        missing = [f.id for f in candidates if f.id not in reviewed]
+        missing = [f.id for f in to_review if f.id not in reviewed]
         if missing:
             errors.append(f"critic did not review {len(missing)} candidate(s): {', '.join(missing[:20])}; "
                           "they are ranked by claimed severity")
