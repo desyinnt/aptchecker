@@ -5,7 +5,8 @@ import time
 
 import pytest
 
-from aptchecker.tools.detectors import detect, run_builtin
+from aptchecker.tools.detectors import _Subject, detect, run_builtin
+from aptchecker.tools.flow import Project
 from aptchecker.tools.solidity import SoliditySource
 
 HEAD = "pragma solidity ^0.8.20;\n"
@@ -74,6 +75,36 @@ PAIRS = {
     "modifier about a new address": ("broken-owner-modifier", "contract C { " + OWNER + """
             modifier %s(address who) { require(who != address(0)); _; } }
         """, "onlyValidOwner", "onlyOwner"),
+    "owner's address as an argument": ("broken-owner-modifier", "contract C { uint256 fee; " + OWNER + """
+            modifier onlyOwner(address a) { require(a == owner); _; }
+            function setFee(address me, uint256 f) external onlyOwner(%s) { fee = f; } }
+        """, "msg.sender", "me"),
+    "owner's address as an argument, checked": ("unprotected-ownership", "contract C { " + OWNER + """
+            modifier onlyOwner(address a) { require(a == owner); _; }
+            function give(address me, address o) external onlyOwner(me) { require(me == %s); owner = o; } }
+        """, "msg.sender", "address(0x1234)"),
+    "role of an argument": ("broken-owner-modifier", """
+        contract C { mapping(address => uint256) roles; mapping(address => uint256) tips; uint256 fee;
+            modifier onlyAdmin(address who) { require(roles[who] & 1 != 0); _; }
+            function f(address who, uint256 v) external onlyAdmin(who) { %s = v; } }
+        """, "tips[msg.sender]", "fee"),
+    "initialized is no permission": ("unprotected-ownership", "contract C { bool ready; " + OWNER + """
+            modifier onlyInitialized() { require(%s); _; }
+            function setOwner(address o) external onlyInitialized { owner = o; } }
+        """, "ready && msg.sender == owner", "ready"),
+    "initialized is no permission, missing import": ("unprotected-selfdestruct", """
+        import "./missing/Base.sol";
+        contract C is Base { function end() external %s { selfdestruct(payable(msg.sender)); } }
+        """, "onlyInitializing", "whenInitialized"),
+    "initializer that checks its flag": ("unprotected-ownership", """
+        contract C { address owner; bool done; modifier initializer(address o) { require(%s); done = true; _; }
+            function initialize(address o) external initializer(o) { owner = o; } }
+        """, "!done && o != address(0)", "o != address(0)"),
+    "credits that are used up": ("unprotected-mint", """
+        contract C { mapping(address => uint256) credits;
+            function set(address to, uint256 v) external { credits[%s; }
+            function use() external { require(credits[msg.sender] > 0); credits[msg.sender] = 0; } }
+        """, "msg.sender] = v", "to] += v"),
     "holders are not owners": ("unprotected-selfdestruct", """
         contract C { mapping(address => uint256) balances; mapping(address => bool) admins;
             constructor() { admins[msg.sender] = true; }
@@ -174,8 +205,39 @@ def test_unchecked_blocks():
     check = "unchecked-arithmetic"
     assert _severities(code % "if (old < v) { revert(); }", check) == []
     assert _severities(code % "", check) == ["high"]
-    # a comparison we can't follow may well be the check: worth a look, but no reason to fail a build
-    assert _severities(code % "require(cap > hash(v));", check) == ["low"]
+    # not a limit for v
+    for useless in ("require(v >= cap);", "require(v != 7);", "require(v * 2 < cap);", "require(cap > hash(v));"):
+        assert _severities(code % useless, check) == ["high"], useless
+    # checked, but not always: worth a look, but no reason to fail a build
+    assert _severities(code % "if (cap > 0) { require(old >= v); }", check) == ["low"]
+
+
+def test_batch_transfer_that_overflows_in_an_unchecked_block():
+    code = """
+        contract C { mapping(address => uint256) balances;
+            function batch(address[] calldata to, uint256 v) external { unchecked {
+                uint256 sum = to.length * v; require(%s balances[msg.sender] >= sum);
+                balances[msg.sender] -= sum; for (uint256 i; i < to.length; ++i) balances[to[i]] += v; } } }"""
+    assert _severities(code % "v > 0 &&", "unchecked-arithmetic") == ["high"]
+    assert _severities(code % "v <= 1e30 &&", "unchecked-arithmetic") == []
+
+
+HELPERS = {True: ("_checkOwner()", "_checkRole(ROLE)", "_onlyGovernance()", "_requireOwner()", "_authorize()",
+                  "_requireCallerIsKeeper()", "acl.check(msg.sender, ROLE)"),
+           False: ("_checkContract(to)", "_ensureCap(v)", "_validateAddress(to)", "_requireNonZero(to)",
+                   "_requireNotBlacklisted(to)", "assertInvariant()", "_onlyInitialized()")}
+
+
+@pytest.mark.parametrize("about_caller, call", [(k, call) for k, calls in HELPERS.items() for call in calls])
+def test_helpers_of_a_missing_import(about_caller, call):
+    code = HEAD + """import "./missing/Base.sol";
+        contract C is Base { address owner; mapping(address => uint256) balances;
+            function f(address payable to, uint256 v) external { %s; owner = to; }
+            function g(address payable to, uint256 v) external { %s; balances[to] += v; }
+            function h(address payable to, uint256 v) external { %s; to.transfer(address(this).balance); } }"""
+    found = {f.evidence[0][8:] for f in detect({"C.sol": SoliditySource(code.replace("%s", call))}, "0.4.26")}
+    all_three = {"unprotected-ownership", "unprotected-mint", "unprotected-withdrawal"}
+    assert found & all_three == (set() if about_caller else all_three)
 
 
 def test_old_versions_we_do_not_know_still_wrap():
@@ -215,6 +277,10 @@ SLOW = {
         f"bool a{i + 1} = a{i} && a{i}; " for i in range(60)) + "require(a60); x = 1; } " + BUG,
     "paths": "address owner; mapping(uint => mapping(uint => uint)) m; function f(uint a) external { "
              + "a = m[a][a]; " * 60 + "m[a][a] = 1; } " + BUG,
+    "long sum": "address owner; uint x; function f(uint a) external { x = " + "a + " * 20_000 + "a; } " + BUG,
+    "ignored results": "address owner; function g(address a) internal { "
+                       + "(bool ok, ) = a.call(\"\");\n" * 900 + " } " + BUG + " ".join(
+        f"function f{i}(address a) external {{ g(a); }}" for i in range(20)),
     "bases": BUG + " address owner; }" + "".join(
         f"\ncontract C{i} is C{i - 1 if i else ''} {{ uint y{i}; function g{i}(uint a) external {{ y{i} = a; }} }}"
         for i in range(150)) + " contract Last { ",
@@ -223,12 +289,22 @@ SLOW = {
 
 @pytest.mark.parametrize("name", SLOW)
 def test_small_files_can_not_take_forever(name):
-    start = time.monotonic()
-    run = run_builtin("C.sol", SoliditySource(HEAD + f"contract C {{ {SLOW[name]} }}"), timeout=20)
-    assert run.ok and time.monotonic() - start < 10
+    start = time.process_time()  # other programs on the machine shouldn't matter
+    run = run_builtin("C.sol", SoliditySource(HEAD + f"contract C {{ {SLOW[name]} }}"), timeout=100)
+    assert run.ok and time.process_time() - start < 10
     assert ["bug"] == [f.function_name for f in run.findings if f.evidence == ["builtin:unprotected-ownership"]]
 
 
 def test_the_deadline_is_a_failed_run(wallet_path):
     run = run_builtin(wallet_path, timeout=1e-9)
     assert not run.ok and "gave up after" in run.error and "too complex" in run.error
+
+
+def test_every_walk_checks_the_time():
+    source = SoliditySource(HEAD + "contract C { uint x; function f() external { x = 1; } }")
+    project = Project({"C.sol": source}, "0.8.20")
+    subject = _Subject(project, project.contracts["C"])
+    assert len(list(subject.walks)) == 1
+    project.deadline = 0
+    with pytest.raises(TimeoutError):
+        list(subject.walks)

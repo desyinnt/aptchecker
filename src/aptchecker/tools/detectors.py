@@ -14,8 +14,7 @@ from pathlib import Path
 from typing import Callable, Iterator
 
 from ..models import Finding, StaticRun, sort_static
-from .expressions import (COMPARISONS, TIME_UNITS, Expr, address_call, is_literal, is_path, parse_expression,
-                          root_name)
+from .expressions import (COMPARISONS, TIME_UNITS, Expr, address_call, is_literal, parse_expression, root_name)
 from .flow import Contract, Event, Fact, Project, Walk
 from .solidity import FunctionInfo, SoliditySource, Statement, parse_variable
 
@@ -211,21 +210,36 @@ class _Subject:
         self.lineage = project.lineage(contract)
         self.state = project.state_vars(contract)
         self.legacy = contract.version < (0, 5)
-        self.walks = list(_walks(project, contract))
+        self.all_walks = _walks(project, contract)
         self.modifiers = [Walk(project, contract, f) for f in contract.functions
                           if f.kind == "modifier" and f.body_span]
-        self.spent = {root_name(target) for walk in self.walks for _, target, value in walk.writes()
-                      if _decrease(target, value, walk) and (not _is_zero(value) or _is_paid_out(target, walk))}
+        lowered = [(target, value, walk) for walk in self.walks for _, target, value in walk.writes
+                   if _decrease(target, value, walk)]
+        self.zeroed = {root_name(target) for target, value, _ in lowered if _is_zero(value)}
+        self.spent = {root_name(target) for target, value, walk in lowered
+                      if not _is_zero(value) or _is_paid_out(target, walk)}
+
+    @property
+    def walks(self) -> Iterator[Walk]:
+        for walk in self.all_walks:
+            self.project.check_time()
+            yield walk
 
     def code(self, f: FunctionInfo) -> str:
         """The body without comments and string contents."""
         return self.contract.source.masked[slice(*f.body_span)] if f.body_span else ""
 
-    def is_ledger(self, target: Expr, walk: Walk) -> bool:
-        """Is this one account's entry in a token balance table, like balances[to]?"""
-        return (target.kind == "index" and target.args[0].kind == "name" and len(target.args) == 2
-                and re.match(r"mapping\(\s*address\b[^=]*=>\s*uint", walk.type_of(target.args[0])) is not None
-                and (root_name(target) in self.spent or "balance" in root_name(target).lower()))
+    def is_ledger(self, target: Expr, walk: Walk, value: Expr | None = None) -> bool:
+        """Is this one account's entry in a token balance table, like balances[to]?
+
+        A table that is only ever reset to 0 counts too, except where an account sets its own entry to `value`: that
+        can be a limit or a preference."""
+        if target.kind != "index" or target.args[0].kind != "name" or len(target.args) != 2 or not re.match(
+                r"mapping\(\s*address\b[^=]*=>\s*uint", walk.type_of(target.args[0])):
+            return False
+        table, own = root_name(target), str(target.args[1]) == "msg.sender"
+        return (table in self.spent or "balance" in table.lower()
+                or table in self.zeroed and not (own and (value is None or target not in value.walk())))
 
 
 def _is_entry(f: FunctionInfo, contract: Contract) -> bool:
@@ -239,7 +253,7 @@ def _is_view(f: FunctionInfo) -> bool:
 
 
 def _has_effects(walk: Walk) -> bool:
-    return bool(walk.writes()) or any(address_call(e.expr) or _is_external(e) for e in walk.events)
+    return bool(walk.writes) or any(address_call(e.expr) or _is_external(e) for e in walk.events)
 
 
 def _is_zero(value: Expr | None) -> bool:
@@ -348,13 +362,6 @@ def _can_overflow(op: str, a: Expr, b: Expr, facts: tuple[Fact, ...], walk: Walk
     return None
 
 
-def _is_compared(value: Expr, walk: Walk) -> bool:
-    """Is there a comparison, other than with 0, that may limit the value in a way we don't follow?"""
-    names = {n for n in walk.deep(value) if n.kind == "name" and n.value in walk.chosen}
-    return any(names & set(walk.deep(side)) for c in _comparisons(walk) if not any(map(_is_zero, c.args))
-               for side in c.args)
-
-
 def _arithmetic(s: _Subject) -> Iterator[_Hit]:
     for walk in s.walks:
         if _is_view(walk.entry) or not _has_effects(walk):
@@ -364,11 +371,15 @@ def _arithmetic(s: _Subject) -> Iterator[_Hit]:
             if e.checked or e.context == "update" or op not in ("+", "-", "*") or len(e.expr.args) != 2:
                 continue
             wraps = e.owner.version < (0, 8)
-            # whoever wrote `unchecked` had overflow in mind, so a check in any branch counts
-            operand = _can_overflow(op, *e.expr.args, e.facts if wraps else tuple(walk.every_fact()), walk)
+            operand, doubtful = _can_overflow(op, *e.expr.args, e.facts, walk), False
+            if operand is not None and not wraps and _can_overflow(op, *e.expr.args, walk.every_fact, walk) is None:
+                # Whoever wrote `unchecked` had overflow in mind, so a check in another branch may be enough. For a
+                # sum it usually is: what the receiver gets was limited where it was taken from the sender.
+                if op != "-":
+                    continue
+                doubtful = True
             if operand is None:
                 continue
-            doubtful = not wraps and _is_compared(e.expr.args[operand], walk)
             why = "is compiled to wrapping arithmetic" if wraps else "is in an unchecked block"
             restricted = walk.caller_checked(e.facts)
             who = "a privileged caller" if restricted else "the caller"
@@ -403,13 +414,13 @@ def _allowed(walk: Walk, facts: tuple[Fact, ...]) -> bool:
     """Is the action restricted: by a caller check, a signature or secret, or because it can only happen once?"""
     if walk.once or walk.caller_checked(facts):
         return True
-    written = {root_name(target) for _, target, _ in walk.writes() if is_path(target) and target.kind == "name"}
     for f in (*facts, *walk.required):
         nodes = [n for side in f.sides for n in walk.deep(side)]
         if any(n.kind == "call" and re.search(r"ecrecover|recover|verify|isValid|keccak256|sha3|sha256", str(n.args[0]))
                for n in nodes):
             return True
-        if f.op in ("==", "false") and any(n.kind == "name" and n.value in written for n in nodes):
+        if (f.op == "false" or f.op == "==" and not any(map(walk.is_chosen, f.sides))) and any(
+                n.kind == "name" and n.value in walk.written for n in nodes):
             return True  # require(owner == 0) or require(!initialized), and then sets it
         if f.right is not None and any(str(n) == "msg.value" for n in nodes) and not all(map(is_literal, f.sides)):
             return True  # bought, not taken
@@ -428,10 +439,10 @@ def _misnamed_constructor(s: _Subject) -> Iterator[_Hit]:
         keyword = f.name == "constructor"  # `function constructor()` declares an ordinary function
         if not keyword and (kinds & {"constructor", "legacy_constructor"} or not s.legacy):
             continue
-        scalars = [(e, t, v) for e, t, v in walk.writes() if t.kind == "name" and e.expr.value in ("=", "[]")]
+        scalars = [(e, t, v) for e, t, v in walk.writes if t.kind == "name" and e.expr.value in ("=", "[]")]
         takes_owner = any(t.value in owners and v is not None and str(v) == "msg.sender" for _, t, v in scalars)
         credits = any(t.kind == "index" and str(t.args[-1]) == "msg.sender" and e.expr.value == "="
-                      and s.is_ledger(t, walk) for e, t, _ in walk.writes())
+                      and s.is_ledger(t, walk) for e, t, _ in walk.writes)
         near = keyword or _near(f.name, s.contract.name)
         # a capitalised name follows the convention for contracts, so it was probably the contract's old name
         renamed = f.name[0].isupper() and (takes_owner or credits and scalars)
@@ -445,7 +456,7 @@ def _misnamed_constructor(s: _Subject) -> Iterator[_Hit]:
                    f"declared as one, so it's an ordinary public function. It {effect}, and anyone can call it at "
                    f"any time.",
                    confidence="high" if takes_owner or credits or keyword else "medium")
-    s.walks = [w for w in s.walks if w not in misnamed]  # one report is enough: the other checks leave these out
+    s.all_walks = [w for w in s.all_walks if w not in misnamed]  # one report is enough: other checks skip these
 
 
 def _near(a: str, b: str) -> bool:
@@ -463,7 +474,7 @@ def _near(a: str, b: str) -> bool:
 def _ownership(s: _Subject) -> Iterator[_Hit]:
     owners = _owner_vars(s)
     for walk in s.walks:
-        for e, target, value in walk.writes():
+        for e, target, value in walk.writes:
             if target.kind != "name" or target.value not in owners or value is None or _allowed(walk, e.facts):
                 continue
             if str(value) == "msg.sender" or walk.expand(value).kind == "literal" or root_name(value) in walk.chosen:
@@ -472,28 +483,55 @@ def _ownership(s: _Subject) -> Iterator[_Hit]:
                           f"checks who is calling.", confidence=owners[target.value])
 
 
+def _names_owner(modifier: FunctionInfo) -> bool:
+    return bool(_OWNER_MODIFIER.search(modifier.name)) and not _NOT_OWNER.search(modifier.name)
+
+
 def _broken_modifier(s: _Subject) -> Iterator[_Hit]:
     for walk in s.modifiers:
         f, body = walk.entry, s.code(walk.entry)
         facts = walk.placeholder or ()
-        if not _OWNER_MODIFIER.search(f.name) or _NOT_OWNER.search(f.name) or walk.caller_checked(facts):
+        if not _names_owner(f) or walk.caller_checked(facts):
             continue
         if any(f.right is not None and not any(map(is_literal, f.sides)) and any(
                 walk.types.get(str(side), "").startswith("address") for side in f.sides) for f in facts):
             continue  # isOperator(address who): it's about an address the function passes in
+        if _would_check_caller(walk, facts, {n for n, t in walk.types.items() if t.startswith("address")}):
+            continue  # the same, and whether that is msg.sender is looked at below
         calls = [e for e in walk.events if e.expr.kind == "call" and str(e.expr.args[0]) not in ("require", "assert")]
         if "msg.sender" not in re.sub(r"\s", "", body) and (calls or "assembly" in body):
             continue  # it may be checked there
         yield _Hit("broken-owner-modifier", s.contract, f, f.start_line,
                    f"Modifier `{f.name}` (line {f.start_line}) reaches `_;` without requiring msg.sender to be a "
                    f"privileged address, so every function that relies on it is open.")
+    for walk in s.walks:
+        if _is_view(walk.entry) or not _changes_more_than_own_entries(walk) or _allowed(walk, walk.facts):
+            continue
+        chosen = {n for n in walk.chosen if walk.types.get(n, "").startswith("address")}
+        for owner, f, checks in walk.modifiers:
+            if _names_owner(f) and _would_check_caller(walk, checks, chosen):
+                yield _Hit("broken-owner-modifier", owner, f, f.start_line,
+                           f"Modifier `{f.name}` (line {f.start_line}) checks an address that it is given, and "
+                           f"`{walk.entry.name}` passes one that the caller supplies. That can be the owner's, so "
+                           f"it doesn't show who is calling.")
+
+
+def _would_check_caller(walk: Walk, facts: tuple[Fact, ...], addresses: set[str]) -> bool:
+    """If one of these addresses were msg.sender, would the facts be a check of the caller?"""
+    return any(walk.about_caller(f.as_caller(addresses)) for f in facts)
+
+
+def _changes_more_than_own_entries(walk: Walk) -> bool:
+    """Setting approvals[msg.sender][operator] is up to the caller."""
+    return any("msg.sender" not in map(str, target.walk()) for _, target, _ in walk.writes) or any(
+        address_call(e.expr) or _token_transfer(e.expr) for e in walk.events)
 
 
 def _ledger_changes(s: _Subject) -> Iterator[_Hit]:
     """Minting, and spending someone else's balance."""
     for walk in s.walks:
-        writes = [(e, t, v) for e, t, v in walk.writes()]
-        ledger = [(e, t, v) for e, t, v in writes if s.is_ledger(t, walk)]
+        writes = [(e, t, v) for e, t, v in walk.writes]
+        ledger = [(e, t, v) for e, t, v in writes if s.is_ledger(t, walk, v)]
         debits = [(e, t) for e, t, v in ledger if _decrease(t, v, walk)]
         for e, target in debits:
             yield from _debit(s, walk, e, target, [t for _, t, _ in writes])
@@ -514,7 +552,7 @@ def _debit(s: _Subject, walk: Walk, e: Event, target: Expr, written: list[Expr])
     account = target.args[1]
     if root_name(account) not in walk.chosen or _allowed(walk, e.facts):
         return
-    facts = walk.every_fact()
+    facts = walk.every_fact
     if any(f.op == "==" and str(account) in map(str, f.sides) for f in facts):
         return
     allowances = {str(f.left) for f in facts if f.op in (">=", ">", "==") and _is_allowance(f.left, account)}
@@ -583,7 +621,7 @@ def _unreduced_record(walk: Walk, e: Event, target: Expr, amount: Expr) -> str:
     records = [n for n in walk.deep(amount) if n.kind == "index" and str(n.args[-1]) == str(target)
                and walk.is_state(n)]
     touched = any(f"[{target}]" in str(t) or records and root_name(t) == root_name(records[0])
-                  for _, t, _ in walk.writes())
+                  for _, t, _ in walk.writes)
     return _label(records[0]) if records and not touched else ""
 
 
@@ -600,7 +638,7 @@ def _earned(walk: Walk, e: Event, target: Expr, amount: Expr, whole: bool) -> bo
     if _allowed(walk, e.facts) or any(str(n) == "msg.value" for n in walk.deep(amount)):
         return True
     receiver = {str(target), "msg.sender"}
-    changed = [x for _, t, _ in walk.writes() for x in t.walk()]
+    changed = [x for _, t, _ in walk.writes for x in t.walk()]
     for n in [*walk.deep(amount), *changed] if whole else [n for o in walk.events for n in o.expr.walk()]:
         if n.kind == "index" and str(n.args[-1]) in receiver:
             return True
@@ -609,8 +647,10 @@ def _earned(walk: Walk, e: Event, target: Expr, amount: Expr, whole: bool) -> bo
         if x.kind == "call" and x.args[0].kind == "member" and re.search(r"transferFrom|burn", x.args[0].value,
                                                                          re.IGNORECASE):
             return True
-    # a guess that has to be right
-    return any(f.op == "==" and any(map(walk.is_chosen, f.sides)) for f in (*e.facts, *walk.required))
+    # a guess that has to be right (an address is no secret), or a receiver that is
+    return any(f.op == "==" and any(walk.is_chosen(side) and (
+        side == target or not walk.type_of(side).startswith("address")) for side in f.sides)
+        for f in (*e.facts, *walk.required))
 
 
 def _dangerous_calls(s: _Subject) -> Iterator[_Hit]:
@@ -654,7 +694,7 @@ def _setters(s: _Subject) -> Iterator[_Hit]:
     opened: list[tuple[Walk, Event, Expr]] = []
     owners = _owner_vars(s)
     for walk in s.walks:
-        for e, target, value in walk.writes():
+        for e, target, value in walk.writes:
             if target.kind != "name" or value is None or e.expr.value != "=" or target.value in owners:
                 continue
             if walk.caller_checked(e.facts):
@@ -674,7 +714,7 @@ def _reentrancy(s: _Subject) -> Iterator[_Hit]:
     for walk in s.walks:
         if any(map(_LOCK.search, (*walk.entry.modifiers, *walk.unseen))):
             continue
-        writes = [(walk.events.index(e), t) for e, t, _ in walk.writes()]
+        writes = [(walk.events.index(e), t) for e, t, _ in walk.writes]
         for i, e in enumerate(walk.events):
             call = address_call(e.expr)
             if not call or call.kind != "call" or call.value is None or call.gas is not None and is_literal(call.gas):
@@ -711,8 +751,8 @@ def _unchecked_calls(s: _Subject) -> Iterator[_Hit]:
 def _swallowed_calls(s: _Subject) -> Iterator[_Hit]:
     """A relayer marks a message as executed, then forwards it without insisting that it worked."""
     for walk in s.walks:
-        marks = [(e, t) for e, t, v in walk.writes() if v is not None and str(v) == "true" and t.kind != "name"]
-        facts = walk.every_fact()
+        marks = [(e, t) for e, t, v in walk.writes if v is not None and str(v) == "true" and t.kind != "name"]
+        facts = walk.every_fact
         for e in walk.events:
             call = address_call(e.expr)
             if not call or call.kind != "call" or not any(n.kind == "name" and n.value in walk.chosen
@@ -726,10 +766,9 @@ def _swallowed_calls(s: _Subject) -> Iterator[_Hit]:
 
 
 def _never_read(e: Event, s: _Subject) -> bool:
-    line = e.owner.source.masked.split("\n")[e.line - 1]
+    line = e.owner.source.masked_lines[e.line - 1]
     m = re.search(r"\bbool\s+(\w+)", line)
-    body = e.owner.source.masked[slice(*e.function.body_span)] if e.function.body_span else ""
-    return m is not None and len(re.findall(rf"\b{m.group(1)}\b", body)) == 1
+    return m is not None and e.owner.words(e.function)[m.group(1)] == 1
 
 
 def _hardcoded_gas(s: _Subject) -> Iterator[_Hit]:
@@ -748,7 +787,7 @@ def _hardcoded_gas(s: _Subject) -> Iterator[_Hit]:
 def _payment_dos(s: _Subject) -> Iterator[_Hit]:
     for walk in s.walks:
         required = {str(n) for f in walk.required for side in f.sides for n in side.walk() if n.kind == "call"}
-        taken = {str(t) for _, t, v in walk.writes() if v is not None and str(v) == "msg.sender"}
+        taken = {str(t) for _, t, v in walk.writes if v is not None and str(v) == "msg.sender"}
         for e in walk.events:
             call = address_call(e.expr)
             if not call or call.value is None or call.kind != "transfer" and str(e.expr) not in required:
@@ -890,7 +929,7 @@ def _signatures(s: _Subject) -> Iterator[_Hit]:
         for e in walk.events:
             if e.expr.kind != "call" or str(e.expr.args[0]) != "ecrecover" or len(e.expr.args) != 5:
                 continue
-            facts = walk.every_fact()
+            facts = walk.every_fact
             parts = {str(a) for a in e.expr.args[2:]} | {n for n in walk.chosen if walk.types.get(n) == "bytes"
                                                          and "sig" in n.lower()}
             keys = [(n, walk.deep(n.args[-1])) for o in walk.events for n in o.expr.walk()
@@ -904,7 +943,7 @@ def _signatures(s: _Subject) -> Iterator[_Hit]:
             checked = {root_name(n) for f in facts for side in f.sides for n in walk.deep(side) if walk.is_state(n)}
             checked |= {root_name(n) for n in walk.deep(e.expr.args[1]) if walk.is_state(n)}
             used = any(n == e.expr for f in facts for side in f.sides for n in walk.deep(side))
-            if used and _has_effects(walk) and not any(root_name(t) in checked for _, t, _ in walk.writes()):
+            if used and _has_effects(walk) and not any(root_name(t) in checked for _, t, _ in walk.writes):
                 yield _at("signature-replay", walk, e,
                           f"`{walk.entry.name}` acts on a signature (line {e.line}) without a nonce or a record of "
                           f"used messages, so the same signature works again.")
@@ -924,7 +963,7 @@ def _array_length(s: _Subject) -> Iterator[_Hit]:
     if s.contract.version >= (0, 6):
         return  # length is read-only since then
     for walk in s.walks:
-        for e, target, value in walk.writes():
+        for e, target, value in walk.writes:
             if target.kind != "member" or target.value != "length" or walk.caller_checked(e.facts):
                 continue
             facts, array = (*e.facts, *walk.required), str(target.args[0])
@@ -1073,7 +1112,7 @@ def _visibility(s: _Subject) -> Iterator[_Hit]:
 def _deprecated(s: _Subject) -> Iterator[_Hit]:
     source, seen = s.contract.source, []
     lines = range(s.contract.info.start_line, s.contract.info.end_line + 1)
-    masked = source.masked.split("\n")
+    masked = source.masked_lines
     for pattern, label in _DEPRECATED.items():
         found = [n for n in lines if re.search(pattern, masked[n - 1])]
         if found:

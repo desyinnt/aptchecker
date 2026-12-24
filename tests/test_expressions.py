@@ -1,5 +1,7 @@
 """The statement and expression parsers behind the built-in detectors."""
 
+import tracemalloc
+
 import pytest
 
 from aptchecker.tools.expressions import address_call, parse_expression
@@ -47,8 +49,20 @@ contract C {
     project = Project({"C.sol": source}, "0.4.26")
     contract = project.contracts["C"]
     walk = Walk(project, contract, next(f for f in contract.functions if f.name == "add"))
-    [(event, target, _)] = walk.writes()
+    [(event, target, _)] = walk.writes
     assert (str(target), event.line, event.function.name) == ("total", 6, "_add")
     assert [(f.op, str(f.left).split("#")[0], str(f.right)) for f in event.facts] == [
         ("==", "msg.sender", "owner"), (">", "10", next(iter(walk.chosen)))]
     assert walk.caller_checked(event.facts) and not event.checked
+
+
+def test_long_chains_are_given_up_early():
+    # every node keeps its text, so reading all of it first would take memory with the square of the length
+    tracemalloc.start()
+    try:
+        assert parse_expression("a + " * 5_000 + "a") is None
+        assert parse_expression("a" + "[0]" * 5_000) is None
+        assert tracemalloc.get_traced_memory()[1] < 5_000_000
+    finally:
+        tracemalloc.stop()
+    assert parse_expression("a + " * 100 + "a") is not None

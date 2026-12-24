@@ -10,7 +10,7 @@ from __future__ import annotations
 import functools
 import re
 from dataclasses import dataclass, field
-from typing import Iterator
+from typing import Collection, Iterator
 
 _TOKEN_RE = re.compile(
     r"\s*(?:(?P<number>0[xX][0-9a-fA-F_]+|\d[\d_]*(?:\.\d[\d_]*)?(?:[eE]-?\d+)?|\.\d+)|(?P<name>[A-Za-z_$][\w$]*)|"
@@ -83,6 +83,12 @@ class Expr:
             yield node
             stack.extend(reversed(node.args))
 
+    def replace(self, texts: Collection[str], new: "Expr") -> "Expr":
+        """A copy with `new` in the place of every part that reads like one of `texts`."""
+        if self.text in texts:
+            return new
+        return Expr(self.kind, self.value, tuple(a.replace(texts, new) for a in self.args), self.span)
+
 
 def name(value: str) -> Expr:
     return Expr("name", value)
@@ -98,7 +104,7 @@ def parse_expression(text: str) -> Expr | None:
     try:
         parser = _Parser(text)
         expr = parser.expression(0)
-        return expr if parser.kind == "end" and expr.depth <= MAX_DEPTH else None
+        return expr if parser.kind == "end" else None
     except (SyntaxError, RecursionError):
         return None
 
@@ -122,6 +128,12 @@ class _Parser:
             self.kind, self.token, self.start = "end", "", len(self.text)
         return current
 
+    def node(self, kind: str, value: str, args: tuple[Expr, ...], start: int) -> Expr:
+        expr = Expr(kind, value, args, (start, self.last_end))
+        if expr.depth > MAX_DEPTH:  # now and not at the end: every node keeps its text, so long chains add up
+            raise SyntaxError("nested too deeply")
+        return expr
+
     def expect(self, token: str) -> None:
         if self.token != token:
             raise SyntaxError(f"expected {token!r}, got {self.token!r}")
@@ -135,21 +147,21 @@ class _Parser:
             if op == "?":
                 middle = self.expression(0)
                 self.expect(":")
-                left = Expr("ternary", "?", (left, middle, self.expression(precedence - 1)), (start, self.last_end))
+                left = self.node("ternary", "?", (left, middle, self.expression(precedence - 1)), start)
                 continue
             right_associative = op in ASSIGNMENTS or op == "**"
             right = self.expression(precedence - 1 if right_associative else precedence)
-            left = Expr("assign" if op in ASSIGNMENTS else "binary", op, (left, right), (start, self.last_end))
+            left = self.node("assign" if op in ASSIGNMENTS else "binary", op, (left, right), start)
         return left
 
     def unary(self) -> Expr:
         start = self.start
         if self.kind == "op" and self.token in ("!", "~", "-", "+", "++", "--"):
             op = self.advance()
-            return Expr("unary", op, (self.expression(_UNARY - 1),), (start, self.last_end))
+            return self.node("unary", op, (self.expression(_UNARY - 1),), start)
         if self.kind == "name" and self.token == "delete":
             self.advance()
-            return Expr("unary", "delete ", (self.expression(_UNARY - 1),), (start, self.last_end))
+            return self.node("unary", "delete ", (self.expression(_UNARY - 1),), start)
         return self.postfix(start)
 
     def primary(self) -> Expr:
@@ -158,12 +170,12 @@ class _Parser:
             value = self.advance()
             if self.kind == "name" and self.token in _UNITS:
                 value += f" {self.advance()}"
-            return Expr("literal", value, (), (start, self.last_end))
+            return self.node("literal", value, (), start)
         if self.kind == "string":
             value = self.advance()
             while self.kind == "string":  # adjacent literals are concatenated
                 value += self.advance()
-            return Expr("literal", value, (), (start, self.last_end))
+            return self.node("literal", value, (), start)
         if self.kind == "name":
             value = self.advance()
             if value == "new":
@@ -172,18 +184,18 @@ class _Parser:
                     self.advance()
                     value += f".{self.advance()}"
             elif self.kind == "string" and value in ("hex", "unicode"):
-                return Expr("literal", value + self.advance(), (), (start, self.last_end))
+                return self.node("literal", value + self.advance(), (), start)
             if value in ("true", "false"):
-                return Expr("literal", value, (), (start, self.last_end))
+                return self.node("literal", value, (), start)
             if value == "now":
-                return Expr(_TIMESTAMP.kind, _TIMESTAMP.value, _TIMESTAMP.args, (start, self.last_end))
-            return Expr("name", value, (), (start, self.last_end))
+                return self.node(_TIMESTAMP.kind, _TIMESTAMP.value, _TIMESTAMP.args, start)
+            return self.node("name", value, (), start)
         if self.token in ("(", "["):
             close = ")" if self.advance() == "(" else "]"
             items = self.items(close)
             if close == ")" and len(items) == 1:
                 return items[0]
-            return Expr("tuple", ",", tuple(items), (start, self.last_end))
+            return self.node("tuple", ",", tuple(items), start)
         raise SyntaxError(f"unexpected {self.token!r}")
 
     def items(self, close: str) -> list[Expr]:
@@ -225,7 +237,7 @@ class _Parser:
                 self.advance()
                 if self.kind != "name":
                     raise SyntaxError("member name expected")
-                expr = Expr("member", self.advance(), (expr,), (start, self.last_end))
+                expr = self.node("member", self.advance(), (expr,), start)
             elif self.token == "[":
                 self.advance()
                 parts = []
@@ -235,16 +247,16 @@ class _Parser:
                         continue
                     parts.append(self.expression(0))
                 self.advance()
-                expr = Expr("index", "[]", (expr, *parts), (start, self.last_end))
+                expr = self.node("index", "[]", (expr, *parts), start)
             elif self.token == "(":
                 self.advance()
                 expr = _call(expr, self.items(")"), (start, self.last_end))
             elif self.token == "{" and expr.kind in ("member", "name"):
                 self.advance()
                 names, values = self.named()
-                expr = Expr("options", " ".join(names), (expr, *values), (start, self.last_end))
+                expr = self.node("options", " ".join(names), (expr, *values), start)
             elif self.token in ("++", "--"):
-                expr = Expr("unary", self.advance(), (expr,), (start, self.last_end))
+                expr = self.node("unary", self.advance(), (expr,), start)
             else:
                 break
         return expr

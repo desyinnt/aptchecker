@@ -8,6 +8,7 @@ Works on 0.4 through 0.8 code.
 from __future__ import annotations
 
 import bisect
+import functools
 import itertools
 import re
 from dataclasses import dataclass, field
@@ -214,6 +215,10 @@ class SoliditySource:
             self.contracts.append(info)
             self._parse_state(info, open_idx + 1, close_idx)
             self._parse_members(info, open_idx, close_idx)
+
+    @functools.cached_property
+    def masked_lines(self) -> list[str]:
+        return self.masked.split("\n")
 
     def _parse_state(self, contract: ContractInfo, pos: int, end: int) -> None:
         while pos < end:
