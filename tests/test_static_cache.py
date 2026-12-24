@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from aptchecker import cli
+from aptchecker.llm import AssistantTurn, ScriptedProvider, ToolCall
 from aptchecker.models import Finding, StaticRun
 from aptchecker.pipeline import AuditConfig, audit_contract
 from aptchecker.tools import static, static_cache, workspace
@@ -86,16 +87,12 @@ def _other_compiler(project, monkeypatch):
     monkeypatch.setattr(static_cache, "_compiler", lambda: ["/usr/bin/solc", 1, 2])
 
 
-def _slither_config(project, monkeypatch):
-    (project / "slither.config.json").write_text('{"detectors_to_exclude": "timestamp"}')
-
-
 def _our_own_code(project, monkeypatch):
     monkeypatch.setattr(static_cache, "_our_code", lambda: "changed")
 
 
 @pytest.mark.parametrize("change", [_edit_main, _edit_import, _rename_import, _other_tool_version, _other_compiler,
-                                    _slither_config, _our_own_code])
+                                    _our_own_code])
 def test_changes_that_need_a_new_run(slither, project, tmp_path, monkeypatch, change):
     run(project / "A.sol", tmp_path / "c")
     change(project, monkeypatch)
@@ -160,6 +157,35 @@ def test_missing_imports_and_unknown_versions_are_not_cached(slither, project, t
     assert not run(project / "A.sol", tmp_path / "c").cached
 
 
+@pytest.mark.parametrize("name", ["slither.config.json", "slither.conf.json", "slither.db.json",
+                                  "export.sarif.sarifexplorer"])
+def test_slither_config_and_triage_files_are_not_cached(slither, project, tmp_path, name):
+    run(project / "A.sol", tmp_path / "c")
+    # it may name any other file, so knowing its own content isn't enough
+    (project / name).write_text('{"triage_database": "triage.json"}')
+    assert not run(project / "A.sol", tmp_path / "c").cached
+    assert not run(project / "A.sol", tmp_path / "c").cached
+    (project / name).unlink()
+    assert run(project / "A.sol", tmp_path / "c").cached
+
+
+def test_an_import_that_could_be_two_files_is_not_cached(slither, tmp_path):
+    folder = tmp_path / "project/contracts"
+    for lib in (tmp_path / "project/lib", folder / "lib"):
+        lib.mkdir(parents=True)
+        (lib / "X.sol").write_text("contract X {}\n")
+    (tmp_path / "project/.git").mkdir()
+    (folder / "A.sol").write_text('pragma solidity ^0.4.24;\nimport "lib/X.sol";\ncontract A is X {}\n')
+    # we load the one in the project root, solc the one next to A.sol
+    assert list(ContractWorkspace.load(folder / "A.sol").files) == ["A.sol", "../lib/X.sol"]
+    run(folder / "A.sol", tmp_path / "c")
+    (folder / "lib/X.sol").write_text("contract X { uint changed; }\n")
+    assert not run(folder / "A.sol", tmp_path / "c").cached
+    (folder / "lib/X.sol").unlink()
+    run(folder / "A.sol", tmp_path / "c")
+    assert run(folder / "A.sol", tmp_path / "c").cached
+
+
 @pytest.mark.parametrize("content", [b"{not json", b"\xff\xfe\x00", b"[]", b'{"findings": 3}', b""])
 def test_damaged_entries_are_replaced(slither, project, tmp_path, content):
     run(project / "A.sol", tmp_path / "c")
@@ -213,6 +239,43 @@ def test_a_wrapper_script_has_no_version(tmp_path, monkeypatch):
     assert static_cache.tool_version("something-else") is None
 
 
+def _add_plugin(folder):
+    info = folder / "my_plugin-1.0.dist-info"
+    info.mkdir(parents=True)
+    (info / "entry_points.txt").write_text("[slither_analyzer.plugin]\nmine = my_plugin:make_plugin\n")
+
+
+def _plugin_in_the_same_environment(tmp_path, monkeypatch):
+    _add_plugin(tmp_path / "venv/lib/python3.12/site-packages")
+
+
+def _plugin_on_pythonpath(tmp_path, monkeypatch):
+    _add_plugin(tmp_path / "plugins")
+    monkeypatch.setenv("PYTHONPATH", os.pathsep.join(["", str(tmp_path / "plugins")]))
+
+
+def _plugin_in_the_user_folder(tmp_path, monkeypatch):
+    _add_plugin(tmp_path / "user/lib/python3.12/site-packages")
+    monkeypatch.setattr(static_cache.site, "getuserbase", lambda: str(tmp_path / "user"))
+
+
+def _plugin_linked_to_its_sources(tmp_path, monkeypatch):
+    _add_plugin(tmp_path / "sources")
+    link = tmp_path / "venv/lib/python3.12/site-packages/my-plugin.egg-link"
+    link.write_text(f"{tmp_path / 'sources'}\n.")
+
+
+@pytest.mark.parametrize("add", [_plugin_in_the_same_environment, _plugin_on_pythonpath, _plugin_in_the_user_folder,
+                                 _plugin_linked_to_its_sources])
+def test_slither_with_plugins_is_not_cached(tmp_path, monkeypatch, add):
+    exe = _install(tmp_path / "venv")
+    monkeypatch.setattr(static, "_executable", lambda name: str(exe))
+    monkeypatch.setattr(static_cache.site, "getuserbase", lambda: str(tmp_path / "nobody"))
+    assert static_cache.tool_version("slither") == "slither-analyzer 0.10.0"
+    add(tmp_path, monkeypatch)
+    assert static_cache.tool_version("slither") is None
+
+
 # --- where it is, and switching it off
 
 
@@ -225,6 +288,61 @@ def test_where_results_are_kept(tmp_path, monkeypatch):
     (tmp_path / "file").write_text("")
     monkeypatch.setenv("XDG_CACHE_HOME", str(tmp_path / "file"))  # like a home folder we can't write to
     assert open_static_cache(None, True) is None
+
+
+def _without_model():
+    return ScriptedProvider(lambda *_: AssistantTurn(tool_calls=[ToolCall("", "submit_findings", {"findings": []})]))
+
+
+@pytest.fixture
+def read_only():
+    """Makes a folder read-only for the test."""
+    changed = []
+
+    def make(folder):
+        changed.append(folder)
+        folder.chmod(0o555)
+        if os.access(folder, os.W_OK):
+            pytest.skip("file permissions don't apply here")
+
+    yield make
+    for folder in changed:
+        folder.chmod(0o755)
+
+
+def test_a_cache_dir_we_cannot_write_to(slither, wallet_path, tmp_path, monkeypatch, read_only):
+    monkeypatch.setattr("aptchecker.pipeline.tool_available", lambda name: True)
+    # a cache made by a version that didn't have a folder for static results
+    cache = tmp_path / "cache"
+    cfg = AuditConfig(cache_dir=str(cache), static_cache=False, num_auditors=1, use_critic=False,
+                      static_candidates=False)
+    audit_contract(wallet_path, cfg, _without_model())
+    read_only(cache)
+    cfg.static_cache = None
+    report = audit_contract(wallet_path, cfg, _without_model())
+    assert report.errors == [] and report.traces[0].cached
+    # nothing can be created below a file either
+    (tmp_path / "file").write_text("")
+    for folder in (cache, tmp_path / "file", tmp_path / "file/cache"):
+        report = audit_contract(wallet_path, AuditConfig(cache_dir=str(folder), static_only=True))
+        assert report.errors == [] and report.static_runs[0].ok
+
+
+@pytest.mark.parametrize("cache_dir", [None, "cache"])
+def test_a_read_only_cache_still_has_hits(slither, wallet_path, tmp_path, monkeypatch, read_only, cache_dir):
+    cache_dir = cache_dir and str(tmp_path / cache_dir)
+    folder = Path(cache_dir) / "static" if cache_dir else default_folder()
+
+    def run_wallet(**options):
+        ws = ContractWorkspace.load(wallet_path, {"slither": options})
+        ws.static_cache = open_static_cache(cache_dir, True)
+        return ws.static("slither")
+
+    run_wallet()
+    for path in [*(p for p in folder.rglob("*") if p.is_dir()), folder, folder.parent]:
+        read_only(path)
+    assert run_wallet().cached
+    assert run_wallet(include_informational=True).ok and slither.calls == 2  # not stored, but no error
 
 
 def test_command_line_reuses_results_unless_told_not_to(slither, wallet_path, tmp_path, monkeypatch, capsys):

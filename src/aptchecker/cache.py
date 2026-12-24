@@ -43,13 +43,10 @@ class DiskCache:
         return self.root / key[:2] / f"{key}.json"
 
     def get(self, key: str) -> dict | None:
-        path = self._path(key)
-        if not path.exists():
-            return None
         try:
-            value = json.loads(path.read_text(encoding="utf-8"))
+            value = json.loads(self._path(key).read_text(encoding="utf-8"))
         except (ValueError, OSError):
-            return None  # a half-written or corrupted entry is just a miss
+            return None  # no such entry, or one that's half-written, corrupted or not ours to read: just a miss
         return value if isinstance(value, dict) else None
 
     def put(self, key: str, value: dict) -> None:
