@@ -11,9 +11,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Callable
 
 from ..models import StaticRun
+from .facts import CodeFacts, facts_for
 from .imports import ImportResolver
 from .solidity import SoliditySource
 from .static import STATIC_TOOLS, summarize_for_agent
+from .textscan import GaveUp
 
 if TYPE_CHECKING:
     from .static_cache import StaticCache
@@ -49,7 +51,11 @@ def _collect_files(main: Path, main_src: SoliditySource,
                 if spec not in unresolved:
                     unresolved.append(spec)
                 continue
-            if target in seen or len(files) >= MAX_FILES:
+            if target in seen:
+                continue
+            if len(files) >= MAX_FILES:
+                if spec not in unresolved:
+                    unresolved.append(spec)
                 continue
             seen.add(target)
             imported = SoliditySource.from_file(target)
@@ -65,11 +71,14 @@ class ContractWorkspace:
     source: SoliditySource
     static_options: dict[str, dict] = field(default_factory=dict)
     files: dict[str, SoliditySource] = field(default_factory=dict)  # display path -> source, audited file first
-    unresolved_imports: list[str] = field(default_factory=list)
+    unresolved_imports: list[str] = field(default_factory=list)  # or left out because of MAX_FILES
     remappings: list[str] = field(default_factory=list)  # "prefix=/abs/path/" for the compiler
     project_root: Path | None = None
     on_event: Callable[..., None] | None = None  # RunControl.emit, to report static runs
     static_cache: StaticCache | None = None
+    stop: Callable[[], bool] | None = None  # says when the audit was cancelled
+    facts: CodeFacts | GaveUp | None = None  # see facts_for
+    facts_lock: threading.Lock = field(default_factory=threading.Lock)
     _static: dict[str, StaticRun] = field(default_factory=dict)
     _locks: dict[str, threading.Lock] = field(default_factory=lambda: {t: threading.Lock() for t in STATIC_TOOLS})
 
@@ -235,6 +244,16 @@ class ContractWorkspace:
                  {"type": "object", "properties": {"pattern": {"type": "string"}},
                   "required": ["pattern"], "additionalProperties": False},
                  lambda pattern: self._search_code(pattern)),
+            Tool("function_facts",
+                 "Where a function, or a helper or modifier it uses, looks at msg.sender, writes state, calls other "
+                 "contracts, moves value or does arithmetic that may wrap, which calls come before which writes, and "
+                 "what couldn't be followed. Found by reading the text: it doesn't say whether a check is good enough, "
+                 "so look at the lines. An empty name gives one line per externally callable function.",
+                 {"type": "object",
+                  "properties": {"name": {"type": "string", "description": "Function name, or empty string"},
+                                 "contract": {"type": "string", "description": "Contract name, or empty string"}},
+                  "required": ["name", "contract"], "additionalProperties": False},
+                 lambda name="", contract="": facts_for(self).describe(name, contract)),
         ]
         descriptions = {
             "builtin": "Run the built-in source-level detectors (instant, no compiler needed): integer overflow before "

@@ -91,6 +91,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
         control.token_budget = cfg.token_budget
     ws = ContractWorkspace.load(path, cfg.static_options, confine_to=confine_to)
     ws.on_event = control.emit
+    ws.stop = lambda: control.cancelled
     ws.static_cache = open_static_cache(cfg.cache_dir, cfg.static_cache)
     errors: list[str] = []
     static_tools = _available_static(cfg, errors)
