@@ -44,6 +44,13 @@ def test_known_findings_stop_blocking(tmp_path):
     assert "known" in to_markdown(report) and "known" in to_html(report)
 
 
+def test_the_contract_in_front_of_a_name_makes_no_difference(tmp_path):
+    qualified = REENTRANCY.model_copy(update={"id": "F3", "function_name": "Wallet.withdraw(uint256)"})
+    assert make_report(REENTRANCY, qualified).ranked[0].merged_ids == ["F2", "F3"]
+    old = save(tmp_path / "old.json", make_report(REENTRANCY))
+    assert mark_known(make_report(qualified), load_baseline(old)) == 1
+
+
 def test_a_rejected_finding_is_not_known(tmp_path):
     old = save(tmp_path / "old.json", make_report(DRAIN, rejected=["F1"]))
     report = make_report(DRAIN)

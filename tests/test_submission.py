@@ -48,13 +48,90 @@ def test_impossible_lines_are_dropped_from_a_good_list(wallet_path):
     assert located(wallet_path, "withdraw", lines=[23, 999])[1].lines == [23]
 
 
+TWO_BANKS = """contract Safe {
+  mapping(address => uint) bal;
+  function withdraw(uint a) external { bal[msg.sender] -= a; msg.sender.transfer(a); }
+}
+contract Bank {
+  mapping(address => uint) bal;
+  function withdraw(uint a) external { msg.sender.call.value(a)(""); bal[msg.sender] -= a; }
+}
+"""
+
+
 def test_same_name_in_several_contracts(tmp_path):
     path = tmp_path / "A.sol"
-    path.write_text("interface I { function f(uint a) external; }\ncontract A {\n"
-                    "  function f(uint a) external { a; }\n  function f(uint a, uint b) external { b; }\n}\n")
-    assert "{ a; }" in located(path, "f")[1].code  # not the interface
+    path.write_text(TWO_BANKS)
+    for name, lines in (("withdraw", [7]), ("withdraw", [6]), ("withdraw", [3, 6, 7]), ("Bank.withdraw", []),
+                        ("Bank.withdraw(uint256)", [])):
+        problem, f = located(path, name, lines=lines)
+        assert problem is None and ".call.value" in f.code and f.lines == (lines or [7]), (name, lines)
+    # nothing tells them apart, or the contract has no such function: ask instead of taking the first
+    for name, lines in (("withdraw", []), ("withdraw", [99]), ("withdraw", [3, 7])):
+        problem, f = located(path, name, lines=lines)
+        assert problem == "'withdraw' could be Safe.withdraw (line 3) or Bank.withdraw (line 7)", lines
+        assert f.code == "" and f.lines == lines
+    assert "only Safe.withdraw (line 3) or Bank.withdraw" in located(path, "Vault.withdraw")[0]
+    # the same for state variables
+    assert "Safe.bal (line 2) or Bank.bal (line 6)" in located(path, "bal")[0]
+    assert located(path, "Bank.bal")[1].lines == [6]
+
+
+def test_overloads_and_interfaces(tmp_path):
+    path = tmp_path / "A.sol"
+    path.write_text("interface I { function f(uint a) external; function g() external; }\ncontract A {\n"
+                    "  function f(uint a) external { a; }\n  function f(uint a, uint b) external { b; }\n"
+                    "  function g() external { }\n}\n")
     assert "{ b; }" in located(path, "f", lines=[4])[1].code
+    assert located(path, "f")[0] == "'f' could be A.f (line 3) or A.f (line 4)"
+    assert located(path, "g")[1].lines == [5]  # not the interface
     assert located(path, "I.f")[1].code.startswith("interface I")
+
+
+@pytest.fixture
+def vault_project(tmp_path):
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib/Ownable.sol").write_text(
+        "contract Ownable {\n  address owner;\n"
+        "  function transferOwnership(address n) public virtual { owner = n; }\n}\n")
+    (tmp_path / "lib/Vault.sol").write_text("contract Vault {" + "\n" * 10 + "  function withdraw(uint a) external "
+                                            "{ payable(msg.sender).transfer(a); }\n}\n")
+    main = tmp_path / "Main.sol"
+    main.write_text('import "./lib/Ownable.sol";\nimport "./lib/Vault.sol";\n'
+                    "interface IVault {\n  function withdraw(uint a) external;\n" + "\n" * 10 + "}\n"
+                    "contract Main is Ownable, Vault {\n"
+                    "  function transferOwnership(address n) public override { require(n != address(0)); }\n}\n")
+    return main
+
+
+@pytest.mark.parametrize("name", ["withdraw", "Vault.withdraw", "Main.withdraw"])
+@pytest.mark.parametrize("lines", [[], [11], [16]])  # 11 is right in Vault.sol, and inside of IVault in Main.sol
+def test_the_function_wins_over_an_interface_in_another_file(vault_project, name, lines):
+    problem, f = located(vault_project, name, lines=lines)
+    assert (problem, f.file, f.lines) == (None, "lib/Vault.sol", [11]) and "transfer(a)" in f.code
+    # unless the finding is about the interface
+    for name, lines in (("IVault.withdraw", []), ("withdraw", [4])):
+        problem, f = located(vault_project, name, lines=lines)
+        assert (problem, f.file, f.lines) == (None, "", [4])
+
+
+def test_overridden_functions(vault_project):
+    problem, f = located(vault_project, "Ownable.transferOwnership")
+    assert (problem, f.file, f.lines) == (None, "lib/Ownable.sol", [3]) and "owner = n" in f.code
+    for name, file, lines in (("Main.transferOwnership", "", []), ("transferOwnership", "", [17])):
+        problem, f = located(vault_project, name, file, lines)
+        assert (problem, f.file, f.lines) == (None, "", [17]) and "require" in f.code
+    assert located(vault_project, "transferOwnership", "lib/Ownable.sol")[1].lines == [3]
+    assert located(vault_project, "transferOwnership")[0] == (
+        "'transferOwnership' could be Main.transferOwnership (Main.sol, line 17) or "
+        "Ownable.transferOwnership (lib/Ownable.sol, line 3)")
+    # a variable here and a function of the same name elsewhere
+    vault_project.write_text(vault_project.read_text() + "contract Other {\n  uint withdraw;\n}\n")
+    problem, f = located(vault_project, "withdraw", lines=[20])
+    assert (problem, f.file, f.code) == (None, "", "  uint withdraw;")
+    # contracts and inherited state variables are found in the other file too
+    assert located(vault_project, "Ownable")[1].code == "contract Ownable {"
+    assert located(vault_project, "owner")[1].code.strip() == "address owner;"
 
 
 def test_findings_that_are_not_about_a_function(token_path):
@@ -104,6 +181,71 @@ def test_unknown_names_are_sent_back_once():
     assert ok
     found = [(f.function_name, bool(f.code)) for f in sub.result()]
     assert found == [("withdraw", True), ("migrateTo", True), ("deposit", False)]
+
+
+def test_an_ambiguous_name_is_asked_about_once(tmp_path):
+    path = tmp_path / "A.sol"
+    path.write_text(TWO_BANKS)
+    for answer, code in (("Bank.withdraw", True), ("withdraw", False)):  # better without code than with a guess
+        sub = submission(path)
+        ok, reply = sub.accept({"findings": [item("withdraw")]})
+        assert not ok and "Safe.withdraw" in reply and "Bank.withdraw" in reply and "Contract.function" in reply
+        assert sub.accept({"findings": [item(answer)]})[0]
+        [f] = sub.result()
+        assert f.function_name == answer and (".call.value" in f.code) is code and bool(f.lines) is code
+    assert "Contract.function" in str(SUBMIT_FINDINGS_SCHEMA)
+
+
+def asked_about(*questioned, recorded=("A",)):
+    """Findings called A, B...; the recorded ones are fine, the others have names the contract doesn't."""
+    sub = submission()
+    findings = [item("withdraw", title=t) for t in recorded] + [item(f"bad{t}", title=t) for t in questioned]
+    assert not sub.accept({"findings": findings})[0]
+    return sub
+
+
+@pytest.mark.parametrize("answers, expected", [
+    ([("deposit", "B")], "withdraw:A deposit:B badC:C"),
+    ([("deposit", "C")], "withdraw:A badB:B deposit:C"),
+    ([("withdraw", "A"), ("deposit", "B")], "withdraw:A deposit:B badC:C"),
+    ([("migrateTo", "C"), ("deposit", "b ")], "withdraw:A deposit:b  migrateTo:C"),
+    ([("deposit", "Another title")], "withdraw:A deposit:Another title badC:C"),  # same category
+    ([("deposit", "X"), ("migrateTo", "C")], "withdraw:A deposit:X migrateTo:C"),
+    ([("badB", "B"), ("badC", "C")], "withdraw:A badB:B badC:C"),
+    ([], "withdraw:A"),
+    # more than we asked for: everything again, or the answers and something new
+    ([("withdraw", "A"), ("deposit", "B"), ("migrateTo", "D")], "withdraw:A deposit:B migrateTo:D"),
+    ([("deposit", "B"), ("migrateTo", "C"), ("initWallet", "D")],
+     "withdraw:A deposit:B migrateTo:C initWallet:D"),
+])
+def test_answers_replace_the_findings_they_belong_to(answers, expected):
+    sub = asked_about("B", "C")
+    ok, reply = sub.accept({"findings": [item(name, title=title) for name, title in answers]})
+    found = [f"{f.function_name}:{f.vulnerability}" for f in sub.result()]
+    assert ok and " ".join(found) == expected and f"Accepted {len(found)}" in reply
+
+
+def test_answers_are_matched_by_category_and_lines_too():
+    sub = submission()
+    sub.accept({"findings": [item("bad1", title="B", category="access_control"), item("bad2", title="C", lines=[5]),
+                             item("bad3", title="D", lines=[23])]})
+    sub.accept({"findings": [item("withdraw", title="new title", lines=[23])]})
+    assert [f.function_name for f in sub.result()] == ["bad1", "bad2", "withdraw"]
+    sub.accept({"findings": [item("deposit", title="new title", category="access_control")]})  # in a second call
+    assert [f.function_name for f in sub.result()] == ["deposit", "bad2", "withdraw"]
+
+
+def test_an_unrelated_finding_does_not_replace_a_question():
+    sub = asked_about("B", "C")
+    sub.accept({"findings": [item("deposit", title="D", category="reentrancy")]})
+    assert [f.vulnerability for f in sub.result()] == ["A", "B", "C", "D"]
+
+
+def test_recorded_findings_with_the_same_title_are_kept_apart():
+    sub = submission()
+    sub.accept({"findings": [item("withdraw"), item("bad1"), item("bad2")]})
+    sub.accept({"findings": [item("Wallet.withdraw"), item("deposit")]})
+    assert [f.function_name for f in sub.result()] == ["Wallet.withdraw", "deposit", "bad2"]
 
 
 def test_resending_everything_replaces_the_list():
