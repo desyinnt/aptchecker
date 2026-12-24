@@ -13,6 +13,7 @@
 - The injection scan flags comments that give the reader a role ("your role is to...") or ask for an empty list.
 - The default model is `claude-opus-5-6`. It needs 30-day data retention; organisations with zero data retention can
   use `--model claude-opus-5-5`.
+- Web UI: an audit could show as interrupted after a restart although it had finished.
 
 Existing `--cache-dir` folders stay valid, but the prompts changed, so agent runs in them won't be reused.
 

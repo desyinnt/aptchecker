@@ -153,10 +153,10 @@ class JobStore:
     def folder(self, job: Job) -> Path:
         return self.root / job.id
 
-    def _save(self, job: Job) -> None:
+    def _save(self, job: Job, **changes: Any) -> None:
         path = self.folder(job) / "meta.json"
         tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(job.summary(), ensure_ascii=False, indent=2), encoding="utf-8")
+        tmp.write_text(json.dumps(job.summary() | changes, ensure_ascii=False, indent=2), encoding="utf-8")
         tmp.replace(path)
 
     def submit(self, files: Any, main: Any, options: Any) -> Job:
@@ -188,9 +188,9 @@ class JobStore:
     def _run(self, job: Job, cfg: AuditConfig) -> None:
         control = job.control
         job.started = time.time()
+        status, error = "cancelled", None
         try:
             if control.cancelled:
-                job.status = "cancelled"
                 return
             job.status = "running"
             self._save(job)
@@ -201,18 +201,21 @@ class JobStore:
             (self.folder(job) / "report.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
             for r in report.ranked:
                 job.counts[r.finding.severity] = job.counts.get(r.finding.severity, 0) + 1
-            if control.cancelled:
-                job.status = "cancelled"
-            elif audit_failed(report):  # e.g. no API key: there is a report, but nothing looked at the contract
-                job.status, job.error = "failed", "; ".join(dict.fromkeys(report.errors))
-            else:
-                job.status = "done"
+            if audit_failed(report) and not control.cancelled:
+                # e.g. no API key: there is a report, but nothing looked at the contract
+                status, error = "failed", "; ".join(dict.fromkeys(report.errors))
+            elif not control.cancelled:
+                status = "done"
         except Exception as exc:  # whatever went wrong, the page should say so instead of waiting forever
             log.exception("audit %s failed", job.id)
-            job.status, job.error = "failed", f"{type(exc).__name__}: {exc}"
+            status, error = "failed", f"{type(exc).__name__}: {exc}"
         finally:
-            if self.folder(job).exists():
-                self._save(job)
+            # saved first: whoever sees a finished job may restart the server or delete the folder right away
+            try:
+                self._save(job, status=status, error=error)
+            except OSError:
+                log.exception("could not save the result of audit %s", job.id)
+            job.error, job.status = error, status
 
     def get(self, job_id: str) -> Job | None:
         return self._jobs.get(job_id)

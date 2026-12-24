@@ -13,7 +13,7 @@ from aptchecker.llm import AssistantTurn, LLMError, ScriptedProvider, ToolCall
 from aptchecker.models import Finding, StaticRun
 from aptchecker.tools import workspace
 from aptchecker.web import create_server
-from aptchecker.web.jobs import check_files, config_from_options
+from aptchecker.web.jobs import JobStore, check_files, config_from_options
 
 BANK = """pragma solidity ^0.8.0;
 import "./lib/Owned.sol";
@@ -181,6 +181,20 @@ def test_history_survives_a_restart(make_server, tmp_path):
     assert [(j["id"], j["status"]) for j in second.get("/api/audits")[1]] == [
         (job_id, "done"), (unfinished.name, "interrupted")]
     assert len(second.get(f"/api/audits/{job_id}")[1]["report"]["ranked"]) == 1
+
+
+def test_a_job_is_saved_before_it_shows_as_finished(make_server, tmp_path, monkeypatch):
+    save, seen = JobStore._save, []
+
+    def spy(store, job, **changes):
+        save(store, job, **changes)
+        on_disk = json.loads((tmp_path / "web" / job.id / "meta.json").read_text())
+        seen.append((job.status, on_disk["status"]))
+
+    monkeypatch.setattr(JobStore, "_save", spy)
+    web = make_server()
+    assert web.finish(web.start(mode="static"))["status"] == "done"
+    assert seen == [("queued", "queued"), ("running", "running"), ("running", "done")]
 
 
 def test_uploads_cannot_import_files_of_the_server(web, tmp_path):
