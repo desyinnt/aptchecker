@@ -34,7 +34,8 @@ def test_compares_tools_orders_and_the_merged_list(dataset, monkeypatch, capsys)
         StaticRun(tool="slither", ok=True, findings=stored).model_dump_json())
     (dataset / "slither" / "Token.json").write_text(
         StaticRun(tool="slither", ok=False, error="compilation failed").model_dump_json())
-    monkeypatch.setattr(sys, "argv", ["static_baseline.py", "--dataset", str(dataset), "--out", str(dataset)])
+    monkeypatch.setattr(sys, "argv", ["static_baseline.py", "--dataset", str(dataset), "--out", str(dataset),
+                                      "--split"])
     monkeypatch.setattr(sys, "path", list(sys.path))
     runpy.run_path(str(SCRIPT), run_name="__main__")
 
@@ -45,9 +46,11 @@ def test_compares_tools_orders_and_the_merged_list(dataset, monkeypatch, capsys)
     assert rows["slither"]["hit_at"]["1"] == 0.5 and rows["slither"]["failed"] == 1
     assert rows["builtin"]["hit_at"]["1"] == 1
     assert rows["builtin + slither"]["any_hit"] == 1 and rows["builtin + slither"]["failed"] == 0
-    assert set(result["rows"]["slither"]) == {"all", "cve", "swc"}
+    assert set(result["rows"]["slither"]) == {"all", "cve", "swc", "tuned on"}  # one each, so none held out
+    assert not (dataset / "builtin").exists()  # they run in no time, so there's nothing to keep
     assert result["checks"]["slither"] == {"slither:a": {"findings": 1, "contracts": 1, "label": 0},
                                            "slither:b": {"findings": 1, "contracts": 1, "label": 1}}
-    assert result["partly_failed"] == {"all": {"slither": 1}, "swc": {"slither": 1}}
+    assert result["partly_failed"] == {"all": {"slither": 1}, "swc": {"slither": 1}, "tuned on": {"slither": 1}}
     merged = [line for line in capsys.readouterr().out.splitlines() if line.startswith("  builtin + slither")]
-    assert [line.endswith("0 (1 without slither)") for line in merged] == [True, True, False]  # all, swc, cve
+    assert [line.endswith("0 (1 without slither)") for line in merged] == [True, True, False, True]
+    # all, swc, cve, tuned on

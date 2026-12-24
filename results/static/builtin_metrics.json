@@ -1,0 +1,691 @@
+{
+  "tool": "builtin",
+  "summary": {
+    "all": {
+      "n": 88,
+      "hit_at": {
+        "1": 0.6136363636363636,
+        "3": 0.7272727272727273,
+        "5": 0.7386363636363636
+      },
+      "hits_at": {
+        "1": 54,
+        "3": 64,
+        "5": 65
+      },
+      "any_hit": 0.7727272727272727,
+      "mrr": 0.6733270202020202,
+      "mean_findings": 4.965909090909091,
+      "failed": 0
+    },
+    "cve": {
+      "n": 37,
+      "hit_at": {
+        "1": 0.6756756756756757,
+        "3": 0.7837837837837838,
+        "5": 0.7837837837837838
+      },
+      "hits_at": {
+        "1": 25,
+        "3": 29,
+        "5": 29
+      },
+      "any_hit": 0.7837837837837838,
+      "mrr": 0.7252252252252251,
+      "mean_findings": 1.972972972972973,
+      "failed": 0
+    },
+    "swc": {
+      "n": 33,
+      "hit_at": {
+        "1": 0.6363636363636364,
+        "3": 0.696969696969697,
+        "5": 0.7272727272727273
+      },
+      "hits_at": {
+        "1": 21,
+        "3": 23,
+        "5": 24
+      },
+      "any_hit": 0.7272727272727273,
+      "mrr": 0.6691919191919191,
+      "mean_findings": 1.3636363636363635,
+      "failed": 0
+    },
+    "solidifi": {
+      "n": 18,
+      "hit_at": {
+        "1": 0.4444444444444444,
+        "3": 0.6666666666666666,
+        "5": 0.6666666666666666
+      },
+      "hits_at": {
+        "1": 8,
+        "3": 12,
+        "5": 12
+      },
+      "any_hit": 0.8333333333333334,
+      "mrr": 0.5742283950617284,
+      "mean_findings": 17.72222222222222,
+      "failed": 0
+    }
+  },
+  "per_sample": [
+    {
+      "sample_id": "2018-10299",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-10376",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-10468",
+      "source": "cve",
+      "n_findings": 4,
+      "first_hit_rank": 2,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-10666",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-10705",
+      "source": "cve",
+      "n_findings": 2,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-11335",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-11411",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 2,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-13836",
+      "source": "cve",
+      "n_findings": 2,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-14087",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-14089",
+      "source": "cve",
+      "n_findings": 5,
+      "first_hit_rank": 2,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-14576",
+      "source": "cve",
+      "n_findings": 2,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-14715",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-15552",
+      "source": "cve",
+      "n_findings": 0,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-17050",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-17071",
+      "source": "cve",
+      "n_findings": 0,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-17111",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-17877",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-17882",
+      "source": "cve",
+      "n_findings": 2,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-17968",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-17987",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-18425",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-19830",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-19831",
+      "source": "cve",
+      "n_findings": 4,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-19832",
+      "source": "cve",
+      "n_findings": 2,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-19833",
+      "source": "cve",
+      "n_findings": 2,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2018-19834",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2019-15078",
+      "source": "cve",
+      "n_findings": 2,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2019-15079",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2019-15080",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2020-17752",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "2020-17753",
+      "source": "cve",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2020-35962",
+      "source": "cve",
+      "n_findings": 0,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "2021-3004",
+      "source": "cve",
+      "n_findings": 0,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "2021-33403",
+      "source": "cve",
+      "n_findings": 4,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "2021-34270",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 3,
+      "failed": false
+    },
+    {
+      "sample_id": "2021-34272",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "2021-34273",
+      "source": "cve",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-100-1",
+      "source": "swc",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-101-1",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-101-2",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-101-3",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-104-1",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-105-1",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-105-2",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-105-3",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-106-1",
+      "source": "swc",
+      "n_findings": 2,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-107-1",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-107-2",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-108",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-109",
+      "source": "swc",
+      "n_findings": 4,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-110-1",
+      "source": "swc",
+      "n_findings": 0,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-111",
+      "source": "swc",
+      "n_findings": 5,
+      "first_hit_rank": 4,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-112",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-113",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-115",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-117",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-118",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-119",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-120",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-123",
+      "source": "swc",
+      "n_findings": 0,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-124",
+      "source": "swc",
+      "n_findings": 0,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-126",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-130",
+      "source": "swc",
+      "n_findings": 3,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-131",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-132",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-133-1",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-134",
+      "source": "swc",
+      "n_findings": 4,
+      "first_hit_rank": 3,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-135-1",
+      "source": "swc",
+      "n_findings": 2,
+      "first_hit_rank": 2,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-135-2",
+      "source": "swc",
+      "n_findings": 1,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "SWC-136",
+      "source": "swc",
+      "n_findings": 0,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_1",
+      "source": "solidifi",
+      "n_findings": 6,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_1_re",
+      "source": "solidifi",
+      "n_findings": 13,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_1_td",
+      "source": "solidifi",
+      "n_findings": 12,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_1_to",
+      "source": "solidifi",
+      "n_findings": 24,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_1_ue",
+      "source": "solidifi",
+      "n_findings": 20,
+      "first_hit_rank": 8,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_1_us",
+      "source": "solidifi",
+      "n_findings": 18,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_2",
+      "source": "solidifi",
+      "n_findings": 8,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_2_re",
+      "source": "solidifi",
+      "n_findings": 14,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_2_td",
+      "source": "solidifi",
+      "n_findings": 15,
+      "first_hit_rank": 2,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_2_to",
+      "source": "solidifi",
+      "n_findings": 28,
+      "first_hit_rank": 2,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_2_ue",
+      "source": "solidifi",
+      "n_findings": 23,
+      "first_hit_rank": 9,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_2_us",
+      "source": "solidifi",
+      "n_findings": 21,
+      "first_hit_rank": null,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_3",
+      "source": "solidifi",
+      "n_findings": 9,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_3_re",
+      "source": "solidifi",
+      "n_findings": 16,
+      "first_hit_rank": 1,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_3_td",
+      "source": "solidifi",
+      "n_findings": 16,
+      "first_hit_rank": 2,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_3_to",
+      "source": "solidifi",
+      "n_findings": 29,
+      "first_hit_rank": 2,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_3_ue",
+      "source": "solidifi",
+      "n_findings": 25,
+      "first_hit_rank": 10,
+      "failed": false
+    },
+    {
+      "sample_id": "buggy_3_us",
+      "source": "solidifi",
+      "n_findings": 22,
+      "first_hit_rank": null,
+      "failed": false
+    }
+  ]
+}

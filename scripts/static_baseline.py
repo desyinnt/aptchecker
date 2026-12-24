@@ -14,13 +14,14 @@ import functools
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
+from hashlib import sha256
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from aptchecker.agents.ranker import rank  # noqa: E402
-from aptchecker.eval import (FindingView, SampleResult, evaluate_ranking, load_dataset, matches,  # noqa: E402
-                             summarize_by_source)
+from aptchecker.eval import (FindingView, SampleResult, Summary, evaluate_ranking, load_dataset,  # noqa: E402
+                             matches, summarize, summarize_by_source)
 from aptchecker.models import Finding, StaticRun, sort_static  # noqa: E402
 from aptchecker.tools.injection import scan_files  # noqa: E402
 from aptchecker.tools.solidity import SoliditySource  # noqa: E402
@@ -35,7 +36,8 @@ def run_one(tool: str, sample, out_dir: Path, options: dict) -> StaticRun:
         return StaticRun.model_validate_json(cache.read_text())
     source = SoliditySource.from_file(sample.path)
     run = STATIC_TOOLS[tool](sample.path, source, **options)
-    cache.write_text(run.model_dump_json(indent=2))
+    if tool != "builtin":
+        cache.write_text(run.model_dump_json(indent=2))
     if tool != "builtin" or not run.ok:
         status = f"{len(run.findings)} findings" if run.ok else f"FAILED: {run.error}"
         print(f"[{tool}] {sample.id}: {status} ({run.duration_s:.0f}s)", flush=True)
@@ -65,20 +67,37 @@ def merged(sample, runs: list[StaticRun]) -> list[Finding]:
     return [r.finding for r in rank(candidates, [])]
 
 
-def count_partial(samples: list, runs: dict[str, list[StaticRun]]) -> dict[str, dict[str, int]]:
+def count_partial(samples: list, runs: dict[str, list[StaticRun]],
+                  split: dict[str, set[str]]) -> dict[str, dict[str, int]]:
     """{subset: {tool: contracts it failed on while another tool didn't}}"""
     out: dict[str, dict[str, int]] = {"all": {}}
     for i, sample in enumerate(samples):
         failed = [tool for tool, results in runs.items() if not results[i].ok]
-        for subset in ("all", sample.source) if len(failed) < len(runs) else ():
+        if len(failed) == len(runs):
+            continue
+        for subset in ("all", sample.source, *(name for name, ids in split.items() if sample.id in ids)):
             for tool in failed:
                 counts = out.setdefault(subset, {})
                 counts[tool] = counts.get(tool, 0) + 1
     return out
 
 
-def print_tables(rows: dict[str, list[SampleResult]], partial: dict[str, dict[str, int]]) -> None:
-    summaries = {name: summarize_by_source(results) for name, results in rows.items()}
+def halves(samples: list) -> dict[str, set[str]]:
+    """How the benchmark was split for the built-in detectors: every other contract per subset, by hash of the id."""
+    split: dict[str, set[str]] = {"tuned on": set(), "held out": set()}
+    for source in {s.source for s in samples}:
+        ids = sorted((s.id for s in samples if s.source == source), key=lambda i: sha256(i.encode()).hexdigest())
+        split["tuned on"] |= set(ids[::2])
+        split["held out"] |= set(ids[1::2])
+    return split
+
+
+def summarize_all(results: list[SampleResult], split: dict[str, set[str]]) -> dict[str, Summary]:
+    parts = {name: [r for r in results if r.sample_id in ids] for name, ids in split.items()}
+    return summarize_by_source(results) | {name: summarize(part) for name, part in parts.items() if part}
+
+
+def print_tables(summaries: dict[str, dict[str, Summary]], partial: dict[str, dict[str, int]]) -> None:
     for subset in next(iter(summaries.values())):
         print(f"\n{subset:<26} n   hit@1  hit@3  hit@5  any    MRR    findings  failed")
         for name, summary in summaries.items():
@@ -111,6 +130,8 @@ def main() -> None:
     ap.add_argument("--out", default="results/static")
     ap.add_argument("--tools", nargs="+", default=list(DEFAULT_STATIC_TOOLS), choices=list(STATIC_TOOLS))
     ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--split", action="store_true",
+                    help="also score the half the built-in detectors were tuned on and the held-out half")
     ap.add_argument("--mythril-execution-timeout", type=int, default=300,
                     help="seconds of symbolic execution per contract")
     args = ap.parse_args()
@@ -121,7 +142,7 @@ def main() -> None:
     tools = [tool for tool in STATIC_TOOLS if tool in args.tools]  # the order the pipeline uses; it decides ties
     for tool in tools:
         out_dir = Path(args.out) / tool
-        out_dir.mkdir(parents=True, exist_ok=True)
+        (Path(args.out) if tool == "builtin" else out_dir).mkdir(parents=True, exist_ok=True)
         with ThreadPoolExecutor(max_workers=args.jobs) as pool:
             options = ({"execution_timeout": args.mythril_execution_timeout,
                         "timeout": args.mythril_execution_timeout * 3} if tool == "mythril" else {})
@@ -138,16 +159,18 @@ def main() -> None:
         per_sample = list(zip(*runs.values(), strict=True))
         rows[" + ".join(tools)] = score(samples, [merged(s, r) for s, r in zip(samples, per_sample, strict=True)],
                                              [not any(run.ok for run in r) for r in per_sample])
-    partial = count_partial(samples, runs) if len(tools) > 1 else {}
-    print_tables(rows, partial)
+    split = halves(samples) if args.split else {}
+    partial = count_partial(samples, runs, split) if len(tools) > 1 else {}
+    summaries = {name: summarize_all(results, split) for name, results in rows.items()}
+    print_tables(summaries, partial)
     checks = {tool: check_table(samples, tool_runs) for tool, tool_runs in runs.items()}
     for tool, table in checks.items():
         print(f"\n{tool + ' checks':<44} findings  contracts  labelled bug")
         for check, row in table.items():
             print(f"  {check:<42} {row['findings']:<9} {row['contracts']:<10} {row['label']}")
     Path(args.out, "comparison.json").write_text(json.dumps(
-        {"rows": {name: {subset: vars(s) for subset, s in summarize_by_source(results).items()}
-                  for name, results in rows.items()}, "partly_failed": partial, "checks": checks}, indent=2))
+        {"rows": {name: {subset: vars(s) for subset, s in summary.items()} for name, summary in summaries.items()},
+         "partly_failed": partial, "checks": checks}, indent=2))
 
 
 if __name__ == "__main__":
