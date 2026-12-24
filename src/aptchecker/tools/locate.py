@@ -73,7 +73,7 @@ def attach_source(finding: Finding, ws: ContractWorkspace) -> str | None:
 
 
 def known_names(ws: ContractWorkspace, max_chars: int = 4000) -> str:
-    rows = [f"{name}: {', '.join(dict.fromkeys(f.name for f in src.functions)) or 'none'}"
+    rows = [f"{ws.shown_names[name]}: {', '.join(dict.fromkeys(f.name for f in src.functions)) or 'none'}"
             for name, src in ws.files.items()]
     text = "; ".join(rows)
     return text if len(text) <= max_chars else text[:max_chars] + "..."
@@ -96,7 +96,7 @@ def _quote(src: SoliditySource, lines: list[int]) -> str:
 def _choices(places: list[_Place], ws: ContractWorkspace) -> str:
     # with the line, because overloaded functions have the same name even with the contract in front
     shown = [(f"{p.contract}." if p.contract else "") + p.name
-             + (f" ({p.file}, line {p.lines[0]})" if len(ws.files) > 1 else f" (line {p.lines[0]})")
+             + (f" ({ws.shown_names[p.file]}, line {p.lines[0]})" if len(ws.files) > 1 else f" (line {p.lines[0]})")
              for p in places[:MAX_CHOICES]]
     return " or ".join(shown) + (" or others" if len(places) > MAX_CHOICES else "")
 

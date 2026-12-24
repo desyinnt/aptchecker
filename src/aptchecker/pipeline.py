@@ -97,7 +97,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     static_tools = _available_static(cfg, errors)
     agent_static = static_tools if cfg.static_mode in ("agent", "prompt") else []
     flagged = scan_files(ws.files) if cfg.injection_scan else []
-    notes = [injection_note(flagged)] if flagged else None
+    notes = [injection_note(flagged, ws.shown_names)] if flagged else None
 
     lenses = [LENSES[cfg.lenses[i % len(cfg.lenses)]] for i in range(max(1, cfg.num_auditors))]
     if cfg.static_only:

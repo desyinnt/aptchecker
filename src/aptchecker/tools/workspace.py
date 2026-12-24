@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import os
@@ -15,7 +16,7 @@ from .facts import CodeFacts, facts_for
 from .imports import ImportResolver
 from .solidity import SoliditySource
 from .static import STATIC_TOOLS, summarize_for_agent
-from .textscan import GaveUp
+from .textscan import GaveUp, quoted_path, shown_names
 
 if TYPE_CHECKING:
     from .static_cache import StaticCache
@@ -105,11 +106,22 @@ class ContractWorkspace:
     def imported_files(self) -> list[str]:
         return [name for name in self.files if name != self.path.name]
 
+    @functools.cached_property
+    def shown_names(self) -> dict[str, str]:
+        """What the prompts and the tools call the files."""
+        return shown_names(self.files)
+
+    @property
+    def shown_name(self) -> str:
+        return self.shown_names[next(iter(self.files))]
+
     def canonical_file(self, name: str) -> str:
         """Map what a model wrote in `file` to a key of self.files ("" for the audited file)."""
         name = (name or "").strip().replace("\\", "/")
         if name.startswith("./"):
             name = name[2:]
+        if name not in self.files:
+            name = next((key for key, shown in self.shown_names.items() if shown == name.strip("`")), name)
         if name in ("", self.path.name):
             return ""
         if name in self.files:
@@ -122,7 +134,7 @@ class ContractWorkspace:
         if key == "":
             return self.source
         if key not in self.files:
-            raise ValueError(f"Unknown file {file!r}. Files: {', '.join(self.files)}")
+            raise ValueError(f"Unknown file {file!r}. Files: {', '.join(self.shown_names.values())}")
         return self.files[key]
 
     def fingerprint(self) -> str:
@@ -149,13 +161,14 @@ class ContractWorkspace:
             parts, shown = [], self.shown_files(max_lines)
             for name, src in self.files.items():
                 if name not in shown:
-                    parts.append(f"// ===== {name} ({len(src.lines)} lines, not shown: read it with get_function "
-                                 f"or read_lines) =====")
+                    parts.append(f"// ===== `{self.shown_names[name]}` ({len(src.lines)} lines, not shown: read it "
+                                 "with get_function or read_lines) =====")
                     continue
-                parts.append(f"// ===== {name} =====\n{src.numbered()}")
+                parts.append(f"// ===== `{self.shown_names[name]}` =====\n{src.numbered()}")
             text = "\n\n".join(parts)
         if self.unresolved_imports:
-            text += "\n\n// imports that are not available here: " + ", ".join(self.unresolved_imports)
+            missing = ", ".join(map(quoted_path, self.unresolved_imports))
+            text += f"\n\n// imports that are not available here: {missing}"
         return text
 
     def static(self, tool: str) -> StaticRun:
@@ -184,14 +197,14 @@ class ContractWorkspace:
     def _list_functions(self) -> str:
         blocks = []
         for name, src in self.files.items():
-            header = f"// {name}\n" if len(self.files) > 1 else ""
+            header = f"// {self.shown_names[name]}\n" if len(self.files) > 1 else ""
             blocks.append(f"{header}pragma solidity {src.pragma or 'none'}\n{src.outline() or '(no contracts found)'}")
         return "\n\n".join(blocks)
 
     def _get_function(self, name: str, contract: str = "") -> str:
         out = []
         for file, src in self.files.items():
-            prefix = f"{file}: " if len(self.files) > 1 else ""
+            prefix = f"{self.shown_names[file]}: " if len(self.files) > 1 else ""
             for f in src.find_functions(name, contract or None):
                 out.append(f"// {prefix}{f.contract}.{f.name} ({f.kind}, {f.visibility}, lines "
                            f"{f.start_line}-{f.end_line})\n" + src.numbered(f.start_line, f.end_line))
@@ -211,7 +224,7 @@ class ContractWorkspace:
     def _search_code(self, pattern: str) -> str:
         rows = []
         for file, src in self.files.items():
-            prefix = f"{file}:" if len(self.files) > 1 else ""
+            prefix = f"{self.shown_names[file]}:" if len(self.files) > 1 else ""
             rows += [f"{prefix}{i} | {line}" for i, line in src.search(pattern)]
         return "\n".join(rows[:60]) if rows else f"No lines match {pattern!r}."
 

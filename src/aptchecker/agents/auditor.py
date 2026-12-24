@@ -161,8 +161,8 @@ def run_auditor(provider: LLMProvider, ws: ContractWorkspace, lens: Lens, *, top
 
         summaries = [summarize_for_agent(ws.static(t)) for t in static_tools]
     system = auditor_system_prompt(top_k, list(static_tools), static_mode)
-    shared = auditor_task(ws.name, ws.source.pragma, ws.render_sources(), len(ws.source.lines), summaries,
-                          imported=ws.imported_files, notes=notes)
+    shared = auditor_task(ws.shown_name, ws.source.pragma, ws.render_sources(), len(ws.source.lines), summaries,
+                          imported=[ws.shown_names[name] for name in ws.imported_files], notes=notes)
     submission = FindingsSubmission(source=f"auditor:{lens.id}", top_k=top_k, ws=ws)
     trace = run_agent(provider, name=f"auditor:{lens.id}", system=system, shared=shared, task=auditor_role(lens),
                       tools=ws.tools(agent_tools), submission=submission, gen=gen, max_turns=max_turns,
