@@ -103,6 +103,7 @@ def config_from_options(options: Any, cache_dir: str | None = None, static_cache
         static_tools=tuple(tools), static_mode="agent" if tools else "off", static_candidates=bool(tools),
         use_critic=bool(options.get("critic", True)), effort=_pick(options, "effort", EFFORTS, "high"),
         token_budget=_number(options, "token_budget", 1_000, 100_000_000, None),
+        second_look=bool(options.get("second_look", False)),
         static_only=mode == "static", cache_dir=cache_dir, static_cache=static_cache)
 
 
@@ -167,7 +168,7 @@ class JobStore:
         cfg = config_from_options(options, self._cache_dir, self._static_cache)
         shown = {"mode": "static" if cfg.static_only else "agents", "provider": cfg.provider, "model": cfg.model,
                  "auditors": cfg.num_auditors, "critic": cfg.use_critic, "static_tools": list(cfg.static_tools),
-                 "effort": cfg.effort, "token_budget": cfg.token_budget}
+                 "effort": cfg.effort, "token_budget": cfg.token_budget, "second_look": cfg.second_look}
         job = Job(id=time.strftime("%Y%m%d-%H%M%S-") + secrets.token_hex(3), name=main, created=time.time(),
                   options=shown)
         job.control = RunControl(functools.partial(self._record, job), token_budget=cfg.token_budget)

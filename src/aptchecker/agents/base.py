@@ -154,6 +154,8 @@ def _converse(provider: LLMProvider, *, name: str, system: str, shared: str, tas
                     complete = complete or ok
                     results.append(ToolResult(call.id, message, not ok))
                 elif call.name in by_name:
+                    if call.name in ("get_function", "read_lines"):
+                        trace.code_read.append(call.arguments)
                     try:
                         output = by_name[call.name](call.arguments)
                         if len(output) > MAX_TOOL_OUTPUT_CHARS:

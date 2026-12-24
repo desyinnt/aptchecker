@@ -9,6 +9,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from .agents import second_look
 from .agents.auditor import run_auditor
 from .agents.claims import check_claims
 from .agents.critic import run_critic
@@ -43,6 +44,7 @@ class AuditConfig:
     static_mode: str = "agent"  # agent: tools the auditors may call | prompt: results pasted in | off
     static_candidates: bool = True  # also pass raw static findings to the critic (as APTChecker v1 did)
     injection_scan: bool = True  # flag comments/strings aimed at LLM reviewers, and warn the auditors
+    second_look: bool = False  # one more auditor for risky functions nobody mentioned (agents/second_look.py)
     use_critic: bool = True
     critic_batch_size: int = 20
     max_turns: int = 16
@@ -153,6 +155,16 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
         elif cfg.static_candidates or cfg.static_only:
             candidates.extend(run.findings)
     facts = _try(errors, "code facts", facts_for, ws)
+    if cfg.second_look and facts and any(t.error is None for t in traces):
+        lens = _try(errors, "second look", second_look.lens_for, facts, candidates, traces)
+        if lens:
+            findings, trace = run_auditor(provider, ws, lens, top_k=cfg.top_k, static_tools=agent_static,
+                                          static_mode=cfg.static_mode, gen=auditor_gen, max_turns=cfg.max_turns,
+                                          notes=notes, control=control)
+            traces.append(trace)
+            if trace.error:
+                errors.append(f"{trace.agent}: {trace.error}")
+            candidates.extend(findings)
     candidates.extend(flagged)
     for i, f in enumerate(candidates, 1):
         f.id = f"F{i}"

@@ -20,7 +20,7 @@ const state = {
 
 const settings = Object.assign(
   { mode: "static", provider: "", model: "", auditors: 2, critic: true, effort: "high", budget: "500000",
-    builtin: true, slither: true, mythril: false },
+    secondLook: false, builtin: true, slither: true, mythril: false },
   JSON.parse(localStorage.getItem("aptchecker.settings") || "{}"));
 
 function saveSettings() {
@@ -288,6 +288,9 @@ function renderSettings() {
         oninput: (e) => set("budget", e.target.value) }), t("budgetHint")),
       h("label", { class: "check" }, h("input", { type: "checkbox", checked: settings.critic,
         onchange: (e) => set("critic", e.target.checked) }), t("critic")),
+      h("label", { class: "check" }, h("input", { type: "checkbox", checked: settings.secondLook,
+        onchange: (e) => set("secondLook", e.target.checked) }), h("span", {}, t("secondLook"), h("br"),
+        h("small", {}, t("secondLookHint")))),
     ] : null,
     h("fieldset", {}, h("legend", {}, t("analyzers")), tool("builtin"), tool("slither"), tool("mythril")),
     warning ? h("p", { class: "note" }, warning) : null,
@@ -304,7 +307,8 @@ async function submit(button) {
   };
   if (settings.mode === "agents") {
     Object.assign(options, { provider: settings.provider, model: settings.model || null, critic: settings.critic,
-      auditors: Number(settings.auditors), effort: settings.effort, token_budget: Number(settings.budget) || null });
+      auditors: Number(settings.auditors), effort: settings.effort, token_budget: Number(settings.budget) || null,
+      second_look: settings.secondLook });
   }
   button.disabled = true;
   button.textContent = t("starting");

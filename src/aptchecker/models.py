@@ -168,6 +168,7 @@ class AgentTrace(BaseModel):
     agent: str
     turns: int = 0
     tool_calls: list[str] = Field(default_factory=list)
+    code_read: list[dict] = Field(default_factory=list)  # arguments of its get_function and read_lines calls
     error: Optional[str] = None
     usage: TokenUsage = Field(default_factory=TokenUsage)
     duration_s: float = 0.0

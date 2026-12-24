@@ -11,6 +11,8 @@ const TEXTS = {
   modeAgentsHint: "Auditor agents read the code, a critic checks what they found. Sends the source to the model provider and uses your API credits.",
   analyzers: "Analyzers", builtin: "Built-in checks", notInstalled: "not installed", provider: "Provider", model: "Model",
   modelNeeded: "required for this provider", auditors: "Auditors", critic: "Let a critic review the findings",
+  secondLook: "Second look at skipped functions",
+  secondLookHint: "Costs an extra run, benefit not measured yet.",
   effort: "Effort", budget: "Token budget", budgetHint: "Soft limit. Agents over it get one last turn to submit. Empty means no limit.",
   keyMissing: "{env} isn't set where the server was started.",
   keyMissingClaude: "ANTHROPIC_API_KEY isn't set. That's fine if you signed in with “ant auth login”.",
