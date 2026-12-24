@@ -111,14 +111,15 @@ class AnthropicSession(ChatSession):
             if block.type == "text":
                 text_parts.append(block.text)
             elif block.type == "tool_use":
-                args = block.input if isinstance(block.input, dict) else {}
-                error = None
-                if not isinstance(block.input, dict):
+                args = block.input
+                if not isinstance(args, dict):
                     try:
-                        args = json.loads(block.input)
+                        args = json.loads(args)
                     except (TypeError, json.JSONDecodeError):
-                        error = "tool input was not a JSON object"
-                calls.append(ToolCall(id=block.id, name=block.name, arguments=args, parse_error=error))
+                        pass
+                error = None if isinstance(args, dict) else "tool input was not a JSON object"
+                calls.append(ToolCall(id=block.id, name=block.name, arguments={} if error else args,
+                                      parse_error=error))
         stop = message.stop_reason if message.stop_reason in ("end_turn", "tool_use", "max_tokens") else "other"
         return AssistantTurn(text="\n".join(text_parts), tool_calls=calls, stop_reason=stop)
 

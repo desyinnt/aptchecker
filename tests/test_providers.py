@@ -74,6 +74,19 @@ def test_anthropic_session_shapes_requests():
     assert session.usage.requests == 2 and session.usage.cache_read_input_tokens == 6
 
 
+@pytest.mark.parametrize("given, arguments, error", [
+    ('{"name": "f"}', {"name": "f"}, None), ('["f"]', {}, "tool input was not a JSON object"),
+    ("{", {}, "tool input was not a JSON object"), (["f"], {}, "tool input was not a JSON object")])
+def test_anthropic_tool_input_that_is_no_object(given, arguments, error):
+    message = NS(content=[NS(type="tool_use", id="tu_1", name="get_function", input=given)], stop_reason="tool_use",
+                 usage=_usage())
+    session = AnthropicSession(FakeAnthropic([message]), "claude-opus-5-6", "sys", TOOLS, GenerationConfig(),
+                               use_fallbacks=False)
+    session.add_user("audit this")
+    [call] = session.send().tool_calls
+    assert (call.arguments, call.parse_error) == (arguments, error)
+
+
 def test_cache_breakpoints_and_the_start_of_a_reply():
     done = NS(content=[NS(type="text", text="ok")], stop_reason="end_turn", usage=_usage())
     client = FakeAnthropic([done, done])
