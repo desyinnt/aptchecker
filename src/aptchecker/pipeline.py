@@ -18,6 +18,7 @@ from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
 from .tools.injection import injection_note, scan_files
 from .tools.static import tool_available
+from .tools.static_cache import open_static_cache
 from .tools.workspace import ContractWorkspace
 
 log = logging.getLogger("aptchecker")
@@ -43,6 +44,7 @@ class AuditConfig:
     max_tokens: int = 32000
     effort: str | None = "high"
     cache_dir: str | None = None  # reuse finished agent runs from this folder (see cache.py)
+    static_cache: bool | None = None  # reuse slither/mythril results too; None: only if there is a cache_dir
     token_budget: int | None = None  # soft limit per contract; agents over it get one last turn to submit
     static_only: bool = False  # no model at all: slither/mythril and the injection scan
     auditor_temperature: float = 0.7  # only used by providers that accept sampling parameters
@@ -85,6 +87,7 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
         control.token_budget = cfg.token_budget
     ws = ContractWorkspace.load(path, cfg.static_options, confine_to=confine_to)
     ws.on_event = control.emit
+    ws.static_cache = open_static_cache(cfg.cache_dir, cfg.static_cache)
     errors: list[str] = []
     static_tools = _available_static(cfg, errors)
     agent_static = static_tools if cfg.static_mode in ("agent", "prompt") else []

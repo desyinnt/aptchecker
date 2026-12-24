@@ -120,6 +120,7 @@ class StaticRun(BaseModel):
     solc_version: Optional[str] = None
     findings: list[Finding] = Field(default_factory=list)
     duration_s: float = 0.0
+    cached: bool = False  # reused from an earlier run, see tools/static_cache.py
 
 
 class AuditReport(BaseModel):

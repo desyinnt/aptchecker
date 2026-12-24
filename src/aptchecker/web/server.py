@@ -208,12 +208,15 @@ class WebServer(ThreadingHTTPServer):
 
 
 def create_server(port: int = 0, *, root: str = "aptchecker-report/web", cache_dir: str | None = None,
+                  static_cache: bool | None = None,
                   provider_factory: Callable[..., LLMProvider] = get_provider) -> WebServer:
-    return WebServer(port, JobStore(root, provider_factory=provider_factory, cache_dir=cache_dir))
+    return WebServer(port, JobStore(root, provider_factory=provider_factory, cache_dir=cache_dir,
+                                    static_cache=static_cache))
 
 
-def serve(port: int, root: str, cache_dir: str | None = None, open_browser: bool = False) -> int:
-    server = create_server(port, root=root, cache_dir=cache_dir)
+def serve(port: int, root: str, cache_dir: str | None = None, static_cache: bool | None = None,
+          open_browser: bool = False) -> int:
+    server = create_server(port, root=root, cache_dir=cache_dir, static_cache=static_cache)
     url = f"http://127.0.0.1:{server.server_port}/"
     print(f"aptchecker UI on {url}  (Ctrl+C to stop)\nAudits are kept in {server.store.root}", flush=True)
     if open_browser:

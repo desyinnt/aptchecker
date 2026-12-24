@@ -2,16 +2,21 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import os
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Callable
+from typing import TYPE_CHECKING, Any, Callable
 
 from ..models import StaticRun
 from .imports import ImportResolver
 from .solidity import SoliditySource
 from .static import STATIC_TOOLS, summarize_for_agent
+
+if TYPE_CHECKING:
+    from .static_cache import StaticCache
 
 _EMPTY_OBJECT = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
 
@@ -64,6 +69,7 @@ class ContractWorkspace:
     remappings: list[str] = field(default_factory=list)  # "prefix=/abs/path/" for the compiler
     project_root: Path | None = None
     on_event: Callable[..., None] | None = None  # RunControl.emit, to report static runs
+    static_cache: StaticCache | None = None
     _static: dict[str, StaticRun] = field(default_factory=dict)
     _locks: dict[str, threading.Lock] = field(default_factory=lambda: {t: threading.Lock() for t in STATIC_TOOLS})
 
@@ -110,6 +116,13 @@ class ContractWorkspace:
             raise ValueError(f"Unknown file {file!r}. Files: {', '.join(self.files)}")
         return self.files[key]
 
+    def fingerprint(self) -> str:
+        """Changes when any loaded file does, also one that's too long to be shown to the agents."""
+        digest = hashlib.sha256()
+        for name, src in self.files.items():
+            digest.update(json.dumps([name, src.text]).encode())
+        return digest.hexdigest()
+
     def render_sources(self, max_lines: int = 1500) -> str:
         """Line-numbered source for the prompt: the audited file, then its imports while they fit."""
         if len(self.files) == 1:
@@ -136,12 +149,16 @@ class ContractWorkspace:
                 if tool == "slither" and self.remappings:
                     extra = {"remappings": self.remappings, "project_root": self.project_root}
                 emit = self.on_event or (lambda kind, **data: None)
+                options = {**extra, **self.static_options.get(tool, {})}
+
+                def analyse() -> StaticRun:
+                    return STATIC_TOOLS[tool](self.path, self.source, files=self.files, **options)
+
                 emit("static_start", tool=tool)
-                run = STATIC_TOOLS[tool](self.path, self.source, files=self.files, **extra,
-                                         **self.static_options.get(tool, {}))
+                run = self.static_cache.run(tool, self, options, analyse) if self.static_cache else analyse()
                 self._static[tool] = run
                 emit("static_done", tool=tool, ok=run.ok, findings=len(run.findings), error=run.error,
-                     duration_s=round(run.duration_s, 2))
+                     duration_s=round(run.duration_s, 2), cached=run.cached)
             return self._static[tool]
 
     def static_runs(self) -> list[StaticRun]:

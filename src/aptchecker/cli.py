@@ -29,6 +29,12 @@ def _load_env() -> None:
     load_dotenv()
 
 
+def _add_static_cache_option(p) -> None:
+    p.add_argument("--no-static-cache", action="store_true",
+                   help="run slither/mythril even if there is a result for the same files, versions and options "
+                        "(kept in ~/.cache/aptchecker, or in --cache-dir)")
+
+
 def _add_audit_options(p: argparse.ArgumentParser) -> None:
     g = p.add_argument_group("model")
     g.add_argument("--provider", default=os.environ.get("APTCHECKER_PROVIDER", "anthropic"), choices=PROVIDERS)
@@ -45,7 +51,8 @@ def _add_audit_options(p: argparse.ArgumentParser) -> None:
     a.add_argument("--top-k", type=int, default=5, help="max findings per auditor")
     a.add_argument("--max-turns", type=int, default=16)
     a.add_argument("--cache-dir", default=None,
-                   help="keep finished agent runs here and reuse them (free re-runs, controlled ablations)")
+                   help="keep finished agent runs and static-analysis results here and reuse them (free re-runs, "
+                        "controlled ablations)")
     a.add_argument("--token-budget", type=int, default=None,
                    help="soft limit on tokens per contract; agents over it get one last turn to submit")
     a.add_argument("--no-critic", action="store_true", help="skip the critic agent (ablation)")
@@ -56,6 +63,7 @@ def _add_audit_options(p: argparse.ArgumentParser) -> None:
                    help="static analyzers to use (pass --static with no value to disable)")
     s.add_argument("--static-mode", default="agent", choices=["agent", "prompt", "off"],
                    help="agent: auditors call tools on demand; prompt: results pasted into the prompt; off")
+    _add_static_cache_option(s)
     s.add_argument("--no-static-candidates", action="store_true",
                    help="do not send raw static-analysis findings to the critic")
 
@@ -68,7 +76,8 @@ def _config_from_args(args: argparse.Namespace) -> AuditConfig:
         static_candidates=bool(args.static_tools) and not args.no_static_candidates,
         use_critic=not args.no_critic, max_turns=args.max_turns, max_tokens=args.max_tokens, effort=args.effort,
         auditor_temperature=args.auditor_temperature, cache_dir=args.cache_dir,
-        token_budget=args.token_budget, static_only=getattr(args, "static_only", False),
+        static_cache=not args.no_static_cache, token_budget=args.token_budget,
+        static_only=getattr(args, "static_only", False),
         ranker=RankerConfig(dedupe=not args.no_dedupe))
 
 
@@ -100,6 +109,7 @@ def print_progress(kind: str, data: dict) -> None:
                                  f"done, {data['turns']} turns, {data['tokens']:,} tokens")
     elif kind == "static_done":
         line = f"{data['findings']} finding(s)" if data["ok"] else f"failed: {data['error']}"
+        line += ", reused from cache" if data["cached"] else ""
     elif kind in ("agent_start", "static_start"):
         line = "started"
     else:
@@ -233,9 +243,11 @@ def cmd_compare(args: argparse.Namespace) -> int:
 
 def cmd_static(args: argparse.Namespace) -> int:
     from .tools.static import summarize_for_agent
+    from .tools.static_cache import open_static_cache
     from .tools.workspace import ContractWorkspace
 
     ws = ContractWorkspace.load(args.contract)  # so imports and remappings work here too
+    ws.static_cache = open_static_cache(None, not args.no_static_cache)
     for tool in args.tools:
         run = ws.static(tool)
         print(run.model_dump_json(indent=2) if args.json else summarize_for_agent(run, max_items=100))
@@ -264,7 +276,8 @@ def cmd_serve(args: argparse.Namespace) -> int:
     from .web import serve
 
     try:
-        return serve(args.port, args.root, cache_dir=args.cache_dir, open_browser=args.open)
+        return serve(args.port, args.root, cache_dir=args.cache_dir, static_cache=not args.no_static_cache,
+                     open_browser=args.open)
     except OSError as exc:
         print(f"error: can't listen on port {args.port}: {exc.strerror}", file=sys.stderr)
         return 2
@@ -297,6 +310,7 @@ def build_parser() -> argparse.ArgumentParser:
     w.add_argument("--port", type=int, default=8765)
     w.add_argument("--root", default="aptchecker-report/web", help="folder where audits and their sources are kept")
     w.add_argument("--cache-dir", default=None, help="reuse finished agent runs from this folder")
+    _add_static_cache_option(w)
     w.add_argument("--open", action="store_true", help="open the page in your browser")
     w.set_defaults(func=cmd_serve)
 
@@ -332,6 +346,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("contract")
     s.add_argument("--tools", nargs="+", default=["slither"], choices=["slither", "mythril"])
     s.add_argument("--json", action="store_true")
+    _add_static_cache_option(s)
     s.set_defaults(func=cmd_static)
 
     d = sub.add_parser("doctor", help="check which tools and credentials are available")
