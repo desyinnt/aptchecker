@@ -14,7 +14,7 @@ from .agents.ranker import RankerConfig, rank
 from .cache import AgentCache, CachedProvider
 from .control import RunControl, WarmUp
 from .llm import GenerationConfig, LLMProvider, get_provider
-from .models import AuditReport, Finding, TokenUsage
+from .models import AuditReport, Finding, StaticRun, TokenUsage
 from .prompts import LENSES
 from .tools.injection import injection_note, scan_files
 from .tools.static import DEFAULT_STATIC_TOOLS, tool_available
@@ -71,6 +71,14 @@ def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
         else:
             errors.append(f"{tool} is not installed; continuing without it")
     return tools
+
+
+def _worth_a_review(run: StaticRun) -> list[Finding]:
+    """The findings that become candidates next to those of the auditors. The critic reviews every candidate, so
+    minor findings of the built-in detectors only stay in the report's static_runs."""
+    if run.tool != "builtin":
+        return run.findings
+    return [f for f in run.findings if f.severity not in ("low", "informational")]
 
 
 def _warm_up(provider: LLMProvider | None, agents: int) -> WarmUp | None:
@@ -132,8 +140,10 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     for run in static_runs:
         if not run.ok:
             errors.append(f"{run.tool}: {run.error}")
-        elif cfg.static_candidates or cfg.static_only:
+        elif cfg.static_only:
             candidates.extend(run.findings)
+        elif cfg.static_candidates:
+            candidates.extend(_worth_a_review(run))
     candidates.extend(flagged)
     for i, f in enumerate(candidates, 1):
         f.id = f"F{i}"

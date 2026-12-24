@@ -2,11 +2,13 @@
 
 import re
 
+import pytest
+
 from aptchecker.agents.auditor import FindingsSubmission
 from aptchecker.agents.base import run_agent
 from aptchecker.gate import audit_failed
 from aptchecker.llm import AssistantTurn, GenerationConfig, ScriptedProvider, ToolCall
-from aptchecker.models import StaticRun
+from aptchecker.models import Finding, StaticRun
 from aptchecker.pipeline import AuditConfig, audit_contract
 from aptchecker.tools.static import STATIC_TOOLS
 from aptchecker.tools.workspace import ContractWorkspace
@@ -160,3 +162,23 @@ def test_static_runs_keep_a_fixed_order(wallet_path, monkeypatch):
     ws.static("slither")
     ws.static("builtin")
     assert [run.tool for run in ws.static_runs()] == ["builtin", "slither"]
+
+
+@pytest.mark.parametrize("use_critic", [True, False])  # the same candidates, or comparing the two says little
+def test_minor_builtin_findings_are_not_reviewed(wallet_path, monkeypatch, use_critic):
+    def fake(tool):
+        return lambda path, source=None, **options: StaticRun(tool=tool, ok=True, findings=[
+            Finding(function_name=severity, vulnerability="x", severity=severity, source=tool)
+            for severity in ("high", "medium", "low", "informational")])
+
+    for tool in ("builtin", "slither"):
+        monkeypatch.setitem(STATIC_TOOLS, tool, fake(tool))
+    monkeypatch.setattr("aptchecker.pipeline.tool_available", lambda name: True)
+    cfg = AuditConfig(num_auditors=1, static_mode="off", use_critic=use_critic)
+    report = audit_contract(wallet_path, cfg, ScriptedProvider(policy))
+    static = [(c.source, c.severity) for c in report.candidates if not c.source.startswith("auditor:")]
+    assert static == [("builtin", "high"), ("builtin", "medium"), ("slither", "high"), ("slither", "medium"),
+                      ("slither", "low"), ("slither", "informational")]
+    assert len(report.reviews) == (len(report.candidates) if use_critic else 0)
+    assert [len(run.findings) for run in report.static_runs] == [4, 4]
+    assert len(audit_contract(wallet_path, AuditConfig(static_only=True)).candidates) == 8
