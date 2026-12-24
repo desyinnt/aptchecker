@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any, Callable, Optional
 
 from ..models import TokenUsage
 
@@ -59,9 +59,15 @@ class LLMError(RuntimeError):
 class ChatSession(ABC):
     def __init__(self) -> None:
         self.usage = TokenUsage()
+        self.on_reply_start: Callable[[], None] | None = None  # called when a reply starts to arrive
+
+    def _reply_started(self) -> None:
+        if self.on_reply_start is not None:
+            self.on_reply_start()
 
     @abstractmethod
-    def add_user(self, text: str) -> None: ...
+    def add_user(self, text: str, shared: str = "") -> None:
+        """`shared` goes before `text`: the part other agents send too, word for word, so it can be cached."""
 
     @abstractmethod
     def add_tool_results(self, results: list[ToolResult], note: str | None = None) -> None:
@@ -73,6 +79,8 @@ class ChatSession(ABC):
 
 class LLMProvider(ABC):
     name: str = "base"
+    # True if parallel requests can only reuse a common beginning once the first reply has started
+    warm_up_first: bool = False
 
     def __init__(self, model: str):
         self.model = model

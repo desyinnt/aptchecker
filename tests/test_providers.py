@@ -14,12 +14,16 @@ TOOLS = [ToolSpec("get_function", "d", {"type": "object", "properties": {}})]
 class _Stream:
     def __init__(self, message):
         self._message = message
+        self._events = iter(["message_start", "message_stop"])
 
     def __enter__(self):
         return self
 
     def __exit__(self, *exc):
         return False
+
+    def __next__(self):
+        return next(self._events)
 
     def get_final_message(self):
         return self._message
@@ -70,12 +74,34 @@ def test_anthropic_session_shapes_requests():
     assert session.usage.requests == 2 and session.usage.cache_read_input_tokens == 6
 
 
+def test_cache_breakpoints_and_the_start_of_a_reply():
+    done = NS(content=[NS(type="text", text="ok")], stop_reason="end_turn", usage=_usage())
+    client = FakeAnthropic([done, done])
+    session = AnthropicSession(client, "claude-opus-5-6", "sys", TOOLS, GenerationConfig(), use_fallbacks=False)
+    session.add_user("your role", shared="the contract")
+    order = []
+    stream = _Stream(done)
+    client.messages.stream = lambda **kw: client.calls.append(kw) or stream
+    stream.get_final_message = lambda: order.append("complete") or done
+    session.on_reply_start = lambda: order.append(f"started, {len(list(stream._events))} event(s) left")
+    session.send()
+    assert order == ["started, 1 event(s) left", "complete"]
+    before = [dict(m) for m in session.messages]
+    session.add_user("go on")
+    session.send()
+    assert session.messages[:len(before)] == before  # append-only, or thinking blocks are rejected
+    req = client.calls[-1]
+    assert [b["text"] for b in req["messages"][0]["content"]] == ["the contract", "your role"]
+    marked = str(req["system"]).count("cache_control") + str(req["messages"]).count("cache_control")
+    assert marked == 2 and req["cache_control"]  # the API allows 4 in total
+
+
 @pytest.mark.parametrize("model, expected", [("claude-opus-5-6", True), ("claude-sonnet-5-6", True),
                                              ("claude-sonnet-5", False), ("claude-haiku-5-5", False)])
 def test_models_with_server_side_fallback(monkeypatch, model, expected):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "test")
     provider = AnthropicProvider(model)
-    assert provider._use_fallbacks is expected
+    assert provider._use_fallbacks is expected and provider.warm_up_first
 
 
 def test_zero_data_retention_gets_a_hint():

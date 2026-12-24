@@ -1,8 +1,8 @@
 """Keep finished agent runs on disk so they can be reused.
 
 The key covers everything that goes into a run: provider and model, generation
-settings, system prompt, task (which includes the whole contract), tool
-definitions and the turn limit. Change any of it and you get a fresh run.
+settings, system prompt, task, every loaded source file, tool definitions and the
+turn limit. Change any of it and you get a fresh run.
 
 Two things this buys:
   * re-running a benchmark after a crash or a config typo costs nothing, and
@@ -77,6 +77,7 @@ class CachedProvider(LLMProvider):
         self.inner = inner
         self.cache = cache
         self.name = inner.name
+        self.warm_up_first = inner.warm_up_first
 
     def start(self, system: str, tools: list[ToolSpec], gen: GenerationConfig) -> ChatSession:
         return self.inner.start(system, tools, gen)

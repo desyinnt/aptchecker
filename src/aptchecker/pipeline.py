@@ -12,7 +12,7 @@ from .agents.auditor import run_auditor
 from .agents.critic import run_critic
 from .agents.ranker import RankerConfig, rank
 from .cache import AgentCache, CachedProvider
-from .control import RunControl
+from .control import RunControl, WarmUp
 from .llm import GenerationConfig, LLMProvider, get_provider
 from .models import AuditReport, Finding, TokenUsage
 from .prompts import LENSES
@@ -73,6 +73,10 @@ def _available_static(cfg: AuditConfig, errors: list[str]) -> list[str]:
     return tools
 
 
+def _warm_up(provider: LLMProvider | None, agents: int) -> WarmUp | None:
+    return WarmUp() if provider is not None and provider.warm_up_first and agents > 1 else None
+
+
 def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: LLMProvider | None = None, *,
                    control: RunControl | None = None, confine_to: str | Path | None = None) -> AuditReport:
     """Audit one contract. `control` reports progress and can cancel; `confine_to` keeps imports in a folder."""
@@ -106,12 +110,13 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     # If we need slither/mythril output anyway (critic, prompt or static-only mode), start it now. Runs
     # are cached, so an auditor asking for the same tool meanwhile just waits for it.
     prestart = static_tools if (cfg.static_candidates or cfg.static_only or cfg.static_mode == "prompt") else []
+    warm_up = _warm_up(provider, len(lenses))
     with ThreadPoolExecutor(max_workers=max(1, len(lenses) + len(prestart))) as pool:
         static_futures = [pool.submit(ws.static, t) for t in prestart]
         auditor_futures = [pool.submit(run_auditor, provider, ws, lens, top_k=cfg.top_k,
                                        static_tools=agent_static, static_mode=cfg.static_mode,
                                        gen=auditor_gen, max_turns=cfg.max_turns, notes=notes,
-                                       control=control) for lens in lenses]
+                                       control=control, warm_up=warm_up) for lens in lenses]
         audits = [f.result() for f in auditor_futures]
         for f in static_futures:
             f.result()
@@ -137,9 +142,11 @@ def audit_contract(path: str | Path, cfg: AuditConfig | None = None, provider: L
     reviews = []
     if use_critic and candidates:
         batches = [candidates[i:i + cfg.critic_batch_size] for i in range(0, len(candidates), cfg.critic_batch_size)]
+        warm_up = _warm_up(provider, len(batches))
         with ThreadPoolExecutor(max_workers=len(batches)) as pool:
             futures = [pool.submit(run_critic, provider, ws, batch, gen=critic_gen, max_turns=cfg.max_turns,
-                                   name=f"critic:{n}" if len(batches) > 1 else "critic", control=control)
+                                   name=f"critic:{n}" if len(batches) > 1 else "critic", control=control,
+                                   warm_up=warm_up)
                        for n, batch in enumerate(batches, 1)]
             for fut in futures:
                 batch_reviews, trace = fut.result()

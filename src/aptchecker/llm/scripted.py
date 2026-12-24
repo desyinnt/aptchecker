@@ -24,8 +24,8 @@ class ScriptedSession(ChatSession):
         self.system = system
         self.transcript: list[dict] = []
 
-    def add_user(self, text: str) -> None:
-        self.transcript.append({"type": "user", "text": text})
+    def add_user(self, text: str, shared: str = "") -> None:
+        self.transcript.append({"type": "user", "text": f"{shared}\n\n{text}" if shared else text})
 
     def add_tool_results(self, results: list[ToolResult], note: str | None = None) -> None:
         for r in results:
@@ -37,6 +37,7 @@ class ScriptedSession(ChatSession):
     def send(self) -> AssistantTurn:
         self.usage.requests += 1
         turn = self._policy(self.role, self.system, self.transcript)
+        self._reply_started()
         for call in turn.tool_calls:
             if not call.id:
                 call.id = f"call_{next(self._ids)}"

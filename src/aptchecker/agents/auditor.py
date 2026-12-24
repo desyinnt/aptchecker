@@ -6,10 +6,10 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ..control import RunControl
+from ..control import RunControl, WarmUp
 from ..llm.base import GenerationConfig, LLMProvider, ToolSpec
 from ..models import AgentTrace, Finding
-from ..prompts import Lens, auditor_system_prompt, auditor_task
+from ..prompts import Lens, auditor_role, auditor_system_prompt, auditor_task
 from ..taxonomy import CATEGORIES
 from ..tools.workspace import ContractWorkspace
 from .base import run_agent
@@ -84,23 +84,21 @@ class FindingsSubmission:
 
 def run_auditor(provider: LLMProvider, ws: ContractWorkspace, lens: Lens, *, top_k: int, static_tools: list[str],
                 static_mode: str, gen: GenerationConfig, max_turns: int,
-                notes: list[str] | None = None,
-                control: RunControl | None = None) -> tuple[list[Finding], AgentTrace]:
+                notes: list[str] | None = None, control: RunControl | None = None,
+                warm_up: WarmUp | None = None) -> tuple[list[Finding], AgentTrace]:
     agent_tools = list(static_tools) if static_mode == "agent" else []
     summaries = None
     if static_mode == "prompt" and static_tools:
         from ..tools.static import summarize_for_agent
 
         summaries = [summarize_for_agent(ws.static(t)) for t in static_tools]
-    system = auditor_system_prompt(lens, top_k, list(static_tools), static_mode)
-    task = auditor_task(ws.name, ws.source.pragma, ws.render_sources(), len(ws.source.lines), summaries,
-                        imported=ws.imported_files)
+    system = auditor_system_prompt(top_k, list(static_tools), static_mode)
+    shared = auditor_task(ws.name, ws.source.pragma, ws.render_sources(), len(ws.source.lines), summaries,
+                          imported=ws.imported_files, notes=notes)
     submission = FindingsSubmission(source=f"auditor:{lens.id}", top_k=top_k)
-    if notes:
-        task += "\n\n" + "\n\n".join(notes)
-    trace = run_agent(provider, name=f"auditor:{lens.id}", system=system, task=task,
+    trace = run_agent(provider, name=f"auditor:{lens.id}", system=system, shared=shared, task=auditor_role(lens),
                       tools=ws.tools(agent_tools), submission=submission, gen=gen, max_turns=max_turns,
-                      control=control)
+                      control=control, warm_up=warm_up, sources=ws.fingerprint())
     findings = submission.result()
     for f in findings:
         f.file = ws.canonical_file(f.file)

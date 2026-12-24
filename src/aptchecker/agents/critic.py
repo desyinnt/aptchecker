@@ -6,10 +6,10 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from ..control import RunControl
+from ..control import RunControl, WarmUp
 from ..llm.base import GenerationConfig, LLMProvider, ToolSpec
 from ..models import AgentTrace, CriticReview, Finding
-from ..prompts import CRITIC_SYSTEM_PROMPT, critic_task
+from ..prompts import CRITIC_SYSTEM_PROMPT, critic_contract, critic_task
 from ..tools.workspace import ContractWorkspace
 from .base import run_agent
 
@@ -101,10 +101,12 @@ def format_candidates(findings: list[Finding], max_code_lines: int = 40) -> str:
 
 
 def run_critic(provider: LLMProvider, ws: ContractWorkspace, findings: list[Finding], *, gen: GenerationConfig,
-               max_turns: int, name: str = "critic",
-               control: RunControl | None = None) -> tuple[list[CriticReview], AgentTrace]:
+               max_turns: int, name: str = "critic", control: RunControl | None = None,
+               warm_up: WarmUp | None = None) -> tuple[list[CriticReview], AgentTrace]:
     submission = ReviewsSubmission([f.id for f in findings])
-    task = critic_task(ws.name, ws.render_sources(), format_candidates(findings))
-    trace = run_agent(provider, name=name, system=CRITIC_SYSTEM_PROMPT, task=task, tools=ws.tools(),
-                      submission=submission, gen=gen, max_turns=max_turns, control=control)
+    trace = run_agent(provider, name=name, system=CRITIC_SYSTEM_PROMPT,
+                      shared=critic_contract(ws.name, ws.render_sources()),
+                      task=critic_task(format_candidates(findings)), tools=ws.tools(),
+                      submission=submission, gen=gen, max_turns=max_turns, control=control, warm_up=warm_up,
+                      sources=ws.fingerprint())
     return submission.result(), trace

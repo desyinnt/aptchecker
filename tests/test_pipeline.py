@@ -25,7 +25,7 @@ def n_assistant(transcript):
 def policy(role, system, transcript):
     turn = n_assistant(transcript)
     if role == "auditor":
-        economic = "asset-flow" in system
+        economic = "asset-flow" in transcript[0]["text"]
         if turn == 0:
             assert transcript[0]["type"] == "user" and "migrateTo" in transcript[0]["text"]
             return AssistantTurn(tool_calls=[ToolCall("", "get_function", {"name": "migrateTo", "contract": ""})],

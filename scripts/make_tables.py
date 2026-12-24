@@ -16,7 +16,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from aptchecker.eval import load_dataset  # noqa: E402
-from aptchecker.prompts import CRITIC_SYSTEM_PROMPT, LENSES, auditor_system_prompt  # noqa: E402
+from aptchecker.prompts import CRITIC_SYSTEM_PROMPT, LENSES, auditor_role, auditor_system_prompt  # noqa: E402
 from aptchecker.taxonomy import CATEGORIES, label_categories  # noqa: E402
 
 SUBSETS = [("swc", "SWC Registry"), ("cve", "CVE contracts"), ("solidifi", "SolidiFI"), ("all", "All")]
@@ -193,7 +193,7 @@ def main() -> None:
         return ("\\begin{footnotesize}\n\\begin{verbatim}\n" + "\n".join(lines)
                 + "\n\\end{verbatim}\n\\end{footnotesize}\n")
 
-    auditor = auditor_system_prompt(LENSES["generalist"], 5, ["slither", "mythril"], "agent")
+    auditor = auditor_system_prompt(5, ["slither", "mythril"], "agent") + "\n" + auditor_role(LENSES["generalist"])
     (out / "prompt_auditor.tex").write_text(verbatim(auditor))
     (out / "prompt_critic.tex").write_text(verbatim(CRITIC_SYSTEM_PROMPT))
     lens_items = []
