@@ -5,10 +5,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from ..models import CriticReview, Finding, RankedFinding
+from ..models import CriticReview, Finding, RankedFinding, claimed_score
 from ..tools.solidity import normalize_function_name
-
-_SEVERITY_POINTS = {"critical": 9, "high": 7, "medium": 5, "low": 3, "informational": 1}
 
 
 @dataclass
@@ -24,8 +22,8 @@ class RankerConfig:
 
 def score(review: CriticReview | None, finding: Finding, cfg: RankerConfig) -> float:
     if review is None:
-        # no critic review: use the severity the auditor claimed, on the same 0-9 scale
-        return float(_SEVERITY_POINTS.get(finding.severity, 3))
+        # no critic review: go by the claimed severity, and by how sure a static tool was
+        return claimed_score(finding)
     return round(cfg.w_correctness * review.correctness + cfg.w_severity * review.severity
                  + cfg.w_profitability * review.profitability, 4)
 
@@ -53,7 +51,7 @@ def rank(findings: list[Finding], reviews: list[CriticReview], cfg: RankerConfig
             continue
         scored.append((s, f, review))
     # best first; on ties prefer reviewed > auditor > earlier
-    scored.sort(key=lambda t: (-t[0], t[2] is None, t[1].source.startswith(("slither", "mythril")), order[t[1].id]))
+    scored.sort(key=lambda t: (-t[0], t[2] is None, t[1].is_static, order[t[1].id]))
 
     groups: dict[tuple[str, ...], RankedFinding] = {}
     ranked: list[RankedFinding] = []

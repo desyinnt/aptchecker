@@ -29,6 +29,24 @@ def test_rank_scores_dedupes_and_filters():
     assert len(no_dedupe) == 4
 
 
+def test_unreviewed_static_findings_are_ranked_by_severity_and_confidence():
+    def static(fid, func, source, sev, confidence, cat="access_control"):
+        f = F(fid, func, cat, source=source, sev=sev)
+        f.confidence = confidence
+        return f
+
+    findings = [static("F1", "a", "slither", "high", "low"), static("F2", "b", "slither", "medium", "high"),
+                static("F3", "c", "slither", "high", "medium"), static("F4", "d", "builtin", "high", "high"),
+                static("F5", "c", "builtin", "high", "high"), F("F6", "e", "logic_error")]
+    ranked = rank(findings, [])
+    # an auditor's claim (F6) counts in full, and wins a tie
+    assert [(r.finding.id, r.score) for r in ranked] == [("F6", 7), ("F4", 7), ("F5", 7), ("F2", 5), ("F1", 3.5)]
+    # both tools reported c: the item keeps the better of the two scores
+    assert ranked[2].merged_ids == ["F5", "F3"]
+    # a critic's review replaces all that
+    assert rank(findings[:2], [R("F1", 9, 9, 9)])[0].score == 9
+
+
 def test_unknown_category_and_severity_are_normalized():
     f = Finding(function_name="f", vulnerability="v", category="Integer-Overflow", severity="Warning", lines="12")
     assert f.category == "integer_overflow" and f.severity == "low" and f.lines == [12]

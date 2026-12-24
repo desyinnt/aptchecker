@@ -15,7 +15,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from ..models import Finding, StaticRun
+from ..models import Finding, StaticRun, sort_static
 from .solidity import SoliditySource, resolve_solc_version
 
 SLITHER_CATEGORY = {
@@ -41,7 +41,6 @@ SLITHER_CATEGORY = {
 }
 SLITHER_SEVERITY = {"High": "high", "Medium": "medium", "Low": "low",
                     "Informational": "informational", "Optimization": "informational"}
-_IMPACT_ORDER = {"high": 0, "medium": 1, "low": 2, "informational": 3, "critical": -1}
 
 # fallback when there's no usable pragma - most old contracts are 0.4.x
 DEFAULT_SOLC_VERSION = "0.4.26"
@@ -102,10 +101,6 @@ def _pick_file(reported: str, files: dict[str, SoliditySource] | None, root: Pat
     if key in files and key != main:
         return key, files[key]
     return "", default
-
-
-def _sort_static(findings: list[Finding]) -> list[Finding]:
-    return sorted(findings, key=lambda f: (_IMPACT_ORDER.get(f.severity, 9), f.lines[:1] or [0]))
 
 
 def run_slither(path: str | Path, source: SoliditySource | None = None, *, timeout: int = 300,
@@ -228,10 +223,11 @@ def normalize_slither(data: dict, source: SoliditySource | None = None, *, inclu
             function_name=func_name or "(contract)", file=file,
             vulnerability=f"{check} ({det.get('impact', '?')} impact, {det.get('confidence', '?')} confidence)",
             category=SLITHER_CATEGORY.get(check, "other"),
-            severity=severity, lines=lines[:50], code=code, reason=description[:1500],
+            severity=severity, confidence=det.get("confidence"), lines=lines[:50], code=code,
+            reason=description[:1500],
             source="slither", evidence=[f"slither:{check}"],
         ))
-    return _sort_static(findings)
+    return sort_static(findings)
 
 
 def run_mythril(path: str | Path, source: SoliditySource | None = None, *, timeout: int = 600,
@@ -294,11 +290,11 @@ def normalize_mythril(data: dict, source: SoliditySource | None = None, *,
             function_name=func or "(contract)", file=file,
             vulnerability=f"{issue.get('title', 'Mythril issue')} (SWC-{swc})" if swc else issue.get("title", ""),
             category=MYTHRIL_SWC_CATEGORY.get(swc, "other"),
-            severity=str(issue.get("severity", "medium")).lower(),
+            severity=str(issue.get("severity", "medium")).lower(), confidence=issue.get("confidence"),
             lines=lines, code=code, reason=" ".join(str(issue.get("description", "")).split())[:1500],
             source="mythril", evidence=[f"mythril:SWC-{swc}"] if swc else ["mythril"],
         ))
-    return _sort_static(findings)
+    return sort_static(findings)
 
 
 STATIC_TOOLS = {"slither": run_slither, "mythril": run_mythril}

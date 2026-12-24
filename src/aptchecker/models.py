@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
@@ -9,17 +10,20 @@ from pydantic import BaseModel, Field, field_validator
 from .taxonomy import CATEGORY_IDS
 
 Severity = Literal["critical", "high", "medium", "low", "informational"]
+Confidence = Literal["", "high", "medium", "low"]
 Verdict = Literal["confirmed", "plausible", "rejected"]
+STATIC_SOURCES = ("builtin", "slither", "mythril")
 
 
 class Finding(BaseModel):
-    # a possible bug, from an auditor or from slither/mythril
+    # a possible bug, from an auditor or from a static tool
     id: str = ""
     function_name: str
     file: str = ""  # imported file the finding is in; empty means the audited file itself
     vulnerability: str = Field(description="Short title of the vulnerability")
     category: str = "other"
     severity: Severity = "medium"
+    confidence: Confidence = ""  # how sure the static tool is; empty for auditors and in older reports
     lines: list[int] = Field(default_factory=list)
     code: str = ""
     reason: str = ""
@@ -27,6 +31,11 @@ class Finding(BaseModel):
     recommendation: str = ""
     source: str = "llm"
     evidence: list[str] = Field(default_factory=list)
+
+    @property
+    def is_static(self) -> bool:
+        """Reported by one of the static tools rather than by an auditor."""
+        return self.source.startswith(STATIC_SOURCES)
 
     @field_validator("category", mode="before")
     @classmethod
@@ -43,6 +52,12 @@ class Finding(BaseModel):
         text = aliases.get(text, text)
         return text if text in {"critical", "high", "medium", "low", "informational"} else "medium"
 
+    @field_validator("confidence", mode="before")
+    @classmethod
+    def _normalize_confidence(cls, value: object) -> str:
+        text = str(value or "").strip().lower()
+        return text if text in ("high", "medium", "low") else ""
+
     @field_validator("lines", mode="before")
     @classmethod
     def _normalize_lines(cls, value: object) -> list[int]:
@@ -57,6 +72,25 @@ class Finding(BaseModel):
             except (TypeError, ValueError):
                 continue
         return sorted(set(out))
+
+
+_SEVERITY_POINTS = {"critical": 9, "high": 7, "medium": 5, "low": 3, "informational": 1}
+# Roughly "sure", "probably" and "a coin flip". With these a doubtful High ranks below a certain Medium.
+_CONFIDENCE_FACTOR = {"high": 1.0, "medium": 0.75, "low": 0.5, "": 1.0}
+
+
+def claimed_score(f: Finding) -> float:
+    """Severity as claimed, on the critic's 0-9 scale, discounted by the tool's own confidence."""
+    confidence = f.confidence
+    if not confidence:  # results stored before the field existed have it in the title: "(High impact, Low confidence)"
+        m = re.search(r"\((?:\w+) impact, (high|medium|low) confidence\)", f.vulnerability, re.IGNORECASE)
+        confidence = m.group(1).lower() if m else ""
+    return _SEVERITY_POINTS[f.severity] * _CONFIDENCE_FACTOR[confidence]
+
+
+def sort_static(findings: list[Finding]) -> list[Finding]:
+    """Order for the output of a static tool: highest claimed score first, then by line."""
+    return sorted(findings, key=lambda f: (-claimed_score(f), f.lines[:1] or [0]))
 
 
 class CriticReview(BaseModel):
