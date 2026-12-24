@@ -293,8 +293,8 @@ default the critic also reviews the raw analyzer findings, as in v1, so a correc
 repeated can still reach the top of the ranking. Minor findings of the built-in detectors skip the review and are listed
 unreviewed.
 
-Each candidate also carries a note from an automatic comparison with the code facts, for example that a call on one line
-comes before a state write on another, or that a condition on \code{msg.sender} was found and what it says. An earlier
+Most candidates also carry a note from an automatic comparison with the code facts, for example that a call on one line
+comes before a state write on another, or which condition on \code{msg.sender} was found. An earlier
 version could also mark a finding as contradicted by the code. We removed that: it applied to none of the Slither and
 prototype findings we have on record, while hand-written examples showed that it could discredit real vulnerabilities.
 The note is evidence for the critic and the reader and never changes a score.
