@@ -21,6 +21,28 @@ _HEADER_KEYWORDS = {
 
 
 @dataclass
+class Variable:
+    """A state variable, parameter or local. `type` has its whitespace squeezed: 'mapping(address => uint256)'."""
+    name: str
+    type: str
+    line: int = 0
+    visibility: str = "default"
+    constant: bool = False  # constant or immutable
+    location: str = ""  # memory | storage | calldata
+    value: str = ""
+
+
+@dataclass
+class Statement:
+    """One statement of a function body. For if/loop/try, `text` is the condition (or the call)."""
+    kind: str  # simple | if | loop | update | unchecked | assembly | try
+    text: str  # comments and string contents are blanked out
+    start: int  # offset of `text` in the source
+    body: list["Statement"] = field(default_factory=list)
+    orelse: list["Statement"] = field(default_factory=list)
+
+
+@dataclass
 class FunctionInfo:
     contract: str
     name: str
@@ -32,6 +54,10 @@ class FunctionInfo:
     modifiers: list[str]
     payable: bool
     source: str
+    params: list[Variable] = field(default_factory=list)
+    returns: list[Variable] = field(default_factory=list)
+    masked_header: str = ""  # header without comments, for looking at modifier arguments
+    body_span: tuple[int, int] | None = None  # offsets just inside the braces; None for a bare declaration
 
     @property
     def qualified_name(self) -> str:
@@ -45,6 +71,9 @@ class ContractInfo:
     start_line: int
     end_line: int
     bases: list[str] = field(default_factory=list)
+    abstract: bool = False
+    state_vars: list[Variable] = field(default_factory=list)
+    structs: list[str] = field(default_factory=list)
 
 
 def mask_comments_and_strings(text: str) -> str:
@@ -97,6 +126,47 @@ _FUNC_RE = re.compile(
 )
 
 
+_NOT_STATE_VARS = re.compile(r"(function|modifier|constructor|fallback|receive|event|error|using|type|struct|enum|"
+                             r"pragma|import)\b")
+_VARIABLE_RE = re.compile(
+    r"(?P<type>[A-Za-z_$][\w$.]*(?:\s*\((?P<mapping>.*?)\)(?=\s*(?:\[|\w)))?(?:\s+payable\b)?(?:\s*\[[^\]]*\])*)"
+    r"(?P<attributes>(?:\s*\b(?:public|private|internal|constant|immutable|transient|memory|storage|calldata|"
+    r"override(?:\s*\([^)]*\))?|indexed)\b)*)"
+    r"(?:\s*(?P<name>[A-Za-z_$][\w$]*))?\s*(?:=(?!=)\s*(?P<value>.*))?$", re.DOTALL)
+_NOT_TYPES = {"return", "delete", "emit", "throw", "new", "else", "revert", "break", "continue", "import"}
+
+
+def parse_variable(text: str, line: int = 0) -> Variable | None:
+    """'uint256 public constant X = 5', 'address payable to', 'Item storage item = items[i]'. None if it isn't one."""
+    m = _VARIABLE_RE.match(text.strip())
+    if not m or m.group("type").split("(")[0].strip() in _NOT_TYPES:
+        return None
+    if (m.group("mapping") is not None) != m.group("type").startswith("mapping"):
+        return None
+    attributes = re.findall(r"\w+", m.group("attributes") or "")
+    return Variable(
+        name=m.group("name") or "", type=" ".join(m.group("type").split()).replace("mapping (", "mapping("), line=line,
+        visibility=next((v for v in _VISIBILITY if v in attributes), "default"),
+        constant="constant" in attributes or "immutable" in attributes,
+        location=next((loc for loc in ("memory", "storage", "calldata") if loc in attributes), ""),
+        value=(m.group("value") or "").strip())
+
+
+def split_top_level(text: str, separator: str = ",") -> list[tuple[int, str]]:
+    """Split on `separator` outside brackets, as (offset, piece) pairs."""
+    parts, depth, start = [], 0, 0
+    for i, ch in enumerate(text):
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        elif ch == separator and depth == 0:
+            parts.append((start, text[start:i]))
+            start = i + 1
+    parts.append((start, text[start:]))
+    return parts
+
+
 class SoliditySource:
     def __init__(self, text: str, path: str | None = None):
         self.text = text.replace("\r\n", "\n")
@@ -139,9 +209,45 @@ class SoliditySource:
             if re.search(r"\bis\b", bases_text):
                 bases = [b.strip().split("(")[0].strip() for b in bases_text.split("is", 1)[1].split(",")]
             info = ContractInfo(m.group(2), m.group(1).split()[-1], self.line_of(m.start()),
-                                self.line_of(close_idx), [b for b in bases if b])
+                                self.line_of(close_idx), [b for b in bases if b],
+                                abstract=m.group(1).startswith("abstract"))
             self.contracts.append(info)
+            self._parse_state(info, open_idx + 1, close_idx)
             self._parse_members(info, open_idx, close_idx)
+
+    def _parse_state(self, contract: ContractInfo, pos: int, end: int) -> None:
+        while pos < end:
+            pos = self._skip_space(pos, end)
+            stop = self._find(pos, end, ";{")
+            member = self.masked[pos:stop]
+            if stop < end and self.masked[stop] == "{":
+                stop = self._match_brace(stop)
+            elif not _NOT_STATE_VARS.match(member):
+                var = parse_variable(member, self.line_of(pos))
+                if var and var.name:
+                    contract.state_vars.append(var)
+            if member.startswith("struct"):
+                contract.structs.append(member.split()[-1])
+            pos = stop + 1
+
+    def _skip_space(self, pos: int, end: int) -> int:
+        while pos < end and self.masked[pos].isspace():
+            pos += 1
+        return pos
+
+    def _find(self, pos: int, end: int, wanted: str) -> int:
+        """First of the `wanted` characters at or after pos, outside any brackets opened on the way."""
+        depth = 0
+        while pos < end:
+            c = self.masked[pos]
+            if depth == 0 and c in wanted:
+                return pos
+            if c in "([{":
+                depth += 1
+            elif c in ")]}":
+                depth -= 1
+            pos += 1
+        return end
 
     def _parse_members(self, contract: ContractInfo, open_idx: int, close_idx: int) -> None:
         body_depth = self._depth[open_idx] + 1
@@ -170,14 +276,129 @@ class SoliditySource:
             else:
                 end_idx = end_header
             header = " ".join(self.text[m.start():end_header].split())
+            masked_header = " ".join(self.masked[m.start():end_header].split())
             visibility = next((v for v in _VISIBILITY if re.search(rf"\b{v}\b", header)), "default")
+            has_body = self.masked[end_header:end_header + 1] == "{"
             self.functions.append(FunctionInfo(
                 contract=contract.name, name=name, kind=kind,
                 start_line=self.line_of(m.start()), end_line=self.line_of(end_idx),
                 header=header, visibility=visibility, modifiers=_header_modifiers(header),
                 payable=bool(re.search(r"\bpayable\b", header)),
                 source=self.text[self._line_starts[self.line_of(m.start()) - 1]:end_idx + 1],
+                params=self._parse_params(m.start(), end_header),
+                returns=self._parse_params(self._returns_at(m.start(), end_header), end_header),
+                masked_header=masked_header, body_span=(end_header + 1, end_idx) if has_body else None,
             ))
+
+    def _returns_at(self, start: int, end: int) -> int:
+        m = re.compile(r"\breturns\b").search(self.masked, start, end)
+        return m.end() if m else end
+
+    def _parse_params(self, start: int, end: int) -> list[Variable]:
+        open_idx = self.masked.find("(", start, end)
+        if open_idx < 0:
+            return []
+        close_idx = self._find(open_idx + 1, end, ")")
+        params = []
+        for offset, piece in split_top_level(self.masked[open_idx + 1:close_idx]):
+            if piece.strip():
+                line = self.line_of(open_idx + 1 + offset + len(piece) - len(piece.lstrip()))
+                params.append(parse_variable(piece, line) or Variable("", piece.strip(), line))
+        return params
+
+    def statements(self, f: FunctionInfo) -> list[Statement]:
+        """The body as a tree of statements; empty for a declaration without a body."""
+        out: list[Statement] = []
+        if f.body_span:
+            pos, end = f.body_span
+            while (pos := self._skip_space(pos, end)) < end:
+                pos = self._statement(pos, end, out)
+        return out
+
+    def _statement(self, pos: int, end: int, out: list[Statement]) -> int:
+        """Parse the statement at pos, append it to `out` and return the offset behind it."""
+        pos = self._skip_space(pos, end)
+        if pos >= end:
+            return end
+        if self.masked[pos] == "{":
+            close = self._match_brace(pos)
+            inner = pos + 1
+            while (inner := self._skip_space(inner, close)) < close:
+                inner = self._statement(inner, close, out)
+            return close + 1
+        word = re.compile(r"\w*").match(self.masked, pos).group()
+        if word in ("if", "while", "for"):
+            open_idx = self.masked.find("(", pos, end)
+            if open_idx < 0:
+                return end
+            close = self._find(open_idx + 1, end, ")")
+            return self._conditional(word, open_idx + 1, close, end, out)
+        if word == "do":
+            loop = Statement("loop", "", pos)
+            after = self._skip_space(self._statement(pos + 2, end, loop.body), end)
+            stop = self._find(after, end, ";")
+            open_idx = self.masked.find("(", after, stop)
+            if open_idx >= 0:
+                loop.text, loop.start = self.masked[open_idx + 1:self._find(open_idx + 1, stop, ")")], open_idx + 1
+            out.append(loop)
+            return stop + 1
+        if word in ("unchecked", "assembly", "try"):
+            return self._block(word, pos, end, out)
+        stop = self._find(pos, end, ";}")
+        if self.masked[pos:stop].strip():
+            out.append(Statement("simple", self.masked[pos:stop].rstrip(), pos))
+        return max(stop + 1, pos + 1)
+
+    def _conditional(self, word: str, start: int, close: int, end: int, out: list[Statement]) -> int:
+        update = None
+        if word == "for":
+            pieces = [(start + offset, piece) for offset, piece in split_top_level(self.masked[start:close], ";")]
+            if pieces[0][1].strip():
+                self._simple(pieces[0], "simple", out)
+            if len(pieces) == 3 and pieces[2][1].strip():
+                update = pieces[2]
+            start, text = pieces[1] if len(pieces) > 1 else (start, "")
+        else:
+            text = self.masked[start:close]
+        node = Statement("if" if word == "if" else "loop", text.strip(), start + len(text) - len(text.lstrip()))
+        out.append(node)
+        pos = self._statement(close + 1, end, node.body)
+        if update:
+            self._simple(update, "update", node.body)
+        after = self._skip_space(pos, end)
+        if word == "if" and re.compile(r"else\b").match(self.masked, after):
+            return self._statement(after + 4, end, node.orelse)
+        return pos
+
+    @staticmethod
+    def _simple(piece: tuple[int, str], kind: str, out: list[Statement]) -> None:
+        offset, text = piece
+        out.append(Statement(kind, text.strip(), offset + len(text) - len(text.lstrip())))
+
+    def _block(self, word: str, pos: int, end: int, out: list[Statement]) -> int:
+        """unchecked { }, assembly { } and try f() returns (..) { } catch { }"""
+        open_idx = self.masked.find("{", pos, end)
+        if word == "try":  # skip the braces of call options, as in try c.f{value: 1}() { }
+            while 0 <= open_idx < end and re.search(r"[\w\]]$", self.masked[pos:open_idx].rstrip()):
+                open_idx = self.masked.find("{", self._match_brace(open_idx) + 1, end)
+        if open_idx < 0:
+            return end
+        close = self._match_brace(open_idx)
+        node = Statement(word, "", pos)
+        out.append(node)
+        if word == "assembly":
+            node.text, node.start = self.masked[open_idx + 1:close], open_idx + 1
+            return close + 1
+        if word == "try":
+            text = re.split(r"\breturns\b", self.masked[pos + 3:open_idx])[0]
+            node.text, node.start = text.strip(), pos + 3 + len(text) - len(text.lstrip())
+        after = self._statement(open_idx, end, node.body)
+        while word == "try" and re.compile(r"catch\b").match(self.masked, self._skip_space(after, end)):
+            handler = self.masked.find("{", after, end)
+            if handler < 0:
+                return end
+            after = self._statement(handler, end, node.orelse)
+        return after
 
     @property
     def pragma(self) -> str | None:
