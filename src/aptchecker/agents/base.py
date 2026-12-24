@@ -28,6 +28,8 @@ class Submission(Protocol):
 
     def has_result(self) -> bool: ...
 
+    # Optional: `settled`, true if the result is good enough to stop although accept() asked for something
+
 
 # Some models answer with JSON in plain text instead of calling the tool.
 def extract_json_object(text: str) -> dict | None:
@@ -162,9 +164,10 @@ def _converse(provider: LLMProvider, *, name: str, system: str, shared: str, tas
             if complete:
                 break
             had_last_call, last_call = last_call, control.over_budget
+            settled = getattr(submission, "settled", False)
             if turn.tool_calls:
                 if had_last_call:
-                    trace.error = OUT_OF_BUDGET
+                    trace.error = None if settled else OUT_OF_BUDGET
                     break
                 note = None
                 if last_call:
@@ -177,19 +180,22 @@ def _converse(provider: LLMProvider, *, name: str, system: str, shared: str, tas
                 continue
             # no tool call - maybe the answer is sitting in the text as JSON
             recovered = extract_json_object(turn.text)
+            problem = ""
             if recovered is not None:
                 submit_calls.append(recovered)
-                ok, _ = submission.accept(recovered)
+                ok, message = submission.accept(recovered)
                 if ok:
                     break
+                settled = getattr(submission, "settled", False)
+                problem = message + " "
             if had_last_call:
-                trace.error = OUT_OF_BUDGET
+                trace.error = None if settled else OUT_OF_BUDGET
                 break
             if nudges >= 2:
-                trace.error = f"agent ended without calling {terminal}"
+                trace.error = None if settled else f"agent ended without calling {terminal}"
                 break
             nudges += 1
-            session.add_user(f"Please call the {terminal} tool now with your final answer.")
+            session.add_user(f"{problem}Please call the {terminal} tool now with your final answer.")
         else:
             if not submission.has_result():
                 trace.error = f"no submission after {max_turns} turns"

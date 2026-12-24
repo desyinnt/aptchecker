@@ -7,11 +7,13 @@ import time
 import pytest
 
 from aptchecker.agents.auditor import run_auditor
+from aptchecker.agents.critic import format_candidates
 from aptchecker.cache import AgentCache, CachedProvider
 from aptchecker.control import RunControl, WarmUp
 from aptchecker.llm import AssistantTurn, GenerationConfig, LLMError, ScriptedProvider, ToolCall
 from aptchecker.llm.anthropic_provider import AnthropicSession
 from aptchecker.llm.openai_provider import OpenAISession
+from aptchecker.models import Finding
 from aptchecker.pipeline import AuditConfig, audit_contract
 from aptchecker.prompts import LENSES
 from aptchecker.tools.workspace import ContractWorkspace
@@ -114,6 +116,14 @@ def test_critic_batches_share_the_contract(wallet_path):
     critics = [r.messages[0]["content"] for r in provider.requests[1:]]
     assert len(critics) == 3 and all(c[0] == critics[0][0] for c in critics)
     assert len({c[1]["text"] for c in critics}) == 3
+
+
+def test_critic_only_gets_code_it_cannot_see():
+    seen = Finding(id="F1", function_name="f", vulnerability="v", code="function f() {}")
+    hidden = Finding(id="F2", function_name="g", vulnerability="v", file="lib/Big.sol", code="function g() {}")
+    text = format_candidates([seen, hidden], shown=["", "lib/Small.sol"])
+    assert "function f() {}" not in text and "function g() {}" in text
+    assert "function f() {}" in format_candidates([seen])
 
 
 # --- who goes first

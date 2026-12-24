@@ -123,19 +123,27 @@ class ContractWorkspace:
             digest.update(json.dumps([name, src.text]).encode())
         return digest.hexdigest()
 
+    def shown_files(self, max_lines: int = 1500) -> list[str]:
+        """What fits in the prompt: the audited file, then its imports while there is room."""
+        shown, used = [], 0
+        for name, src in self.files.items():
+            if not used or used + len(src.lines) <= max_lines:
+                shown.append(name)
+                used += len(src.lines)
+        return shown
+
     def render_sources(self, max_lines: int = 1500) -> str:
-        """Line-numbered source for the prompt: the audited file, then its imports while they fit."""
+        """Line-numbered source for the prompt."""
         if len(self.files) == 1:
             text = self.source.numbered()
         else:
-            parts, used = [], 0
+            parts, shown = [], self.shown_files(max_lines)
             for name, src in self.files.items():
-                if used and used + len(src.lines) > max_lines:
+                if name not in shown:
                     parts.append(f"// ===== {name} ({len(src.lines)} lines, not shown: read it with get_function "
                                  f"or read_lines) =====")
                     continue
                 parts.append(f"// ===== {name} =====\n{src.numbered()}")
-                used += len(src.lines)
             text = "\n\n".join(parts)
         if self.unresolved_imports:
             text += "\n\n// imports that are not available here: " + ", ".join(self.unresolved_imports)
