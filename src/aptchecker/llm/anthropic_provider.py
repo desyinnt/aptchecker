@@ -16,11 +16,28 @@ _FALLBACK_PREFIXES = ("claude-opus-5", "claude-sonnet-5-5", "claude-sonnet-5-6",
 _EFFORT_PREFIXES = ("claude-opus-4-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8", "claude-opus-5",
                     "claude-sonnet-4-6", "claude-sonnet-5", "claude-haiku-5", "claude-fable", "claude-mythos")
 
+# If the first model is stopped in the middle of a stream, its blocks stay in the reply, before a `fallback` block.
+# These must not be sent back, and its tool calls get no result:
+# https://platform.claude.com/docs/en/build-with-claude/refusals-and-fallback/server-side-fallback/responses#send-the-turn-back
+_DECLINED_BLOCKS = ("thinking", "redacted_thinking", "connector_text", "tool_use")
+
 DEFAULT_ANTHROPIC_MODEL = "claude-opus-5-6"
 # 5.6 needs 30-day data retention; organisations with zero retention that aren't exempt can still use this one
 _NO_RETENTION_MODEL = "claude-opus-5-5"
 
 _CACHE_HERE = {"type": "ephemeral"}
+
+
+def _without_declined(content: list) -> list:
+    """Drop what a declined model left behind. Its text and the `fallback` blocks stay where they are."""
+    last = max((i for i, block in enumerate(content) if block.type == "fallback"), default=0)
+    return [block for i, block in enumerate(content) if i >= last or block.type not in _DECLINED_BLOCKS]
+
+
+def _attempts(usage) -> list:
+    """The token counts of every model that ran. After a fallback, the totals in `usage` cover only the last one."""
+    iterations = getattr(usage, "iterations", None) or []
+    return iterations if any(i.type == "fallback_message" for i in iterations) else [usage]
 
 
 class AnthropicSession(ChatSession):
@@ -93,21 +110,22 @@ class AnthropicSession(ChatSession):
         except anthropic.APIConnectionError as exc:
             raise LLMError(f"Cannot reach the Anthropic API: {exc}") from exc
 
-        usage = message.usage
-        self.usage.input_tokens += usage.input_tokens or 0
-        self.usage.output_tokens += usage.output_tokens or 0
-        self.usage.cache_read_input_tokens += getattr(usage, "cache_read_input_tokens", 0) or 0
-        self.usage.cache_creation_input_tokens += getattr(usage, "cache_creation_input_tokens", 0) or 0
+        for usage in _attempts(message.usage):
+            self.usage.input_tokens += usage.input_tokens or 0
+            self.usage.output_tokens += usage.output_tokens or 0
+            self.usage.cache_read_input_tokens += getattr(usage, "cache_read_input_tokens", 0) or 0
+            self.usage.cache_creation_input_tokens += getattr(usage, "cache_creation_input_tokens", 0) or 0
         self.usage.requests += 1
 
         if message.stop_reason == "refusal":
             details = getattr(message, "stop_details", None)
             return AssistantTurn(stop_reason="refusal", refusal_category=getattr(details, "category", None))
 
-        # append the turn as-is, thinking blocks included - the API wants them back unchanged
-        self.messages.append({"role": "assistant", "content": message.content})
+        # apart from a declined model's blocks, the API wants the turn back unchanged, thinking included
+        content = _without_declined(message.content)
+        self.messages.append({"role": "assistant", "content": content})
         text_parts, calls = [], []
-        for block in message.content:
+        for block in content:
             if block.type == "text":
                 text_parts.append(block.text)
             elif block.type == "tool_use":
