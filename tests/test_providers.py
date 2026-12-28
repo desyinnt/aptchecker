@@ -121,6 +121,34 @@ def test_fallback_before_any_output_is_sent_back_unchanged():
     assert session.messages[-1]["content"] == content and [c.id for c in turn.tool_calls] == ["tu_1"]
 
 
+def _attempt(kind, tokens_in, tokens_out, read=0, created=0):
+    return NS(type=kind, input_tokens=tokens_in, output_tokens=tokens_out, cache_read_input_tokens=read,
+              cache_creation_input_tokens=created)
+
+
+@pytest.mark.parametrize("stop_reason", ["end_turn", "refusal"])  # the last model can decline too
+def test_tokens_of_declined_models_are_counted(stop_reason):
+    usage = _attempt("total", 400, 60, 7, 30)  # what the API reports at the top: the last attempt only
+    usage.iterations = [_attempt("message", 500, 20, 1, 100), _attempt("message", 450, 0),
+                        _attempt("fallback_message", 400, 60, 7, 30)]
+    client = FakeAnthropic([NS(content=[], stop_reason=stop_reason, usage=usage)])
+    session = AnthropicSession(client, "claude-opus-5-6", "sys", TOOLS, GenerationConfig(), use_fallbacks=True)
+    session.add_user("audit this")
+    session.send()
+    assert session.usage.model_dump() == {"input_tokens": 1350, "output_tokens": 80, "cache_read_input_tokens": 8,
+                                          "cache_creation_input_tokens": 130, "requests": 1}
+
+
+def test_without_a_fallback_the_totals_are_counted_once():
+    usage = _attempt("total", 400, 60)
+    usage.iterations = [_attempt("message", 400, 1)]
+    client = FakeAnthropic([NS(content=[], stop_reason="end_turn", usage=usage)])
+    session = AnthropicSession(client, "claude-opus-5-6", "sys", TOOLS, GenerationConfig(), use_fallbacks=True)
+    session.add_user("audit this")
+    session.send()
+    assert (session.usage.input_tokens, session.usage.output_tokens) == (400, 60)
+
+
 @pytest.mark.parametrize("given, arguments, error", [
     ('{"name": "f"}', {"name": "f"}, None), ('["f"]', {}, "tool input was not a JSON object"),
     ("{", {}, "tool input was not a JSON object"), (["f"], {}, "tool input was not a JSON object")])

@@ -34,6 +34,12 @@ def _without_declined(content: list) -> list:
     return [block for i, block in enumerate(content) if i >= last or block.type not in _DECLINED_BLOCKS]
 
 
+def _attempts(usage) -> list:
+    """The token counts of every model that ran. After a fallback, the totals in `usage` cover only the last one."""
+    iterations = getattr(usage, "iterations", None) or []
+    return iterations if any(i.type == "fallback_message" for i in iterations) else [usage]
+
+
 class AnthropicSession(ChatSession):
     def __init__(self, client, model: str, system: str, tools: list[ToolSpec], gen: GenerationConfig,
                  use_fallbacks: bool):
@@ -104,11 +110,11 @@ class AnthropicSession(ChatSession):
         except anthropic.APIConnectionError as exc:
             raise LLMError(f"Cannot reach the Anthropic API: {exc}") from exc
 
-        usage = message.usage
-        self.usage.input_tokens += usage.input_tokens or 0
-        self.usage.output_tokens += usage.output_tokens or 0
-        self.usage.cache_read_input_tokens += getattr(usage, "cache_read_input_tokens", 0) or 0
-        self.usage.cache_creation_input_tokens += getattr(usage, "cache_creation_input_tokens", 0) or 0
+        for usage in _attempts(message.usage):
+            self.usage.input_tokens += usage.input_tokens or 0
+            self.usage.output_tokens += usage.output_tokens or 0
+            self.usage.cache_read_input_tokens += getattr(usage, "cache_read_input_tokens", 0) or 0
+            self.usage.cache_creation_input_tokens += getattr(usage, "cache_creation_input_tokens", 0) or 0
         self.usage.requests += 1
 
         if message.stop_reason == "refusal":
